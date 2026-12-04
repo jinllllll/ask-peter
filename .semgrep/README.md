@@ -23,3 +23,4 @@ pip install -r .semgrep/requirements.txt
 semgrep --test --config .semgrep/rules/ .semgrep/tests/
 semgrep scan --config .semgrep/rules/ --exclude .semgrep --metrics=off
 ```
+
