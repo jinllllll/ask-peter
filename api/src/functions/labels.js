@@ -1,5 +1,5 @@
 import { app } from '@azure/functions';
-import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from '../client.js';
+import { clientIp, noClientIp, crossSiteBlocked, readBody, BodyTooLarge } from '../client.js';
 import { countLabel, dayKey, visitorHash, LIMITS } from '../ratelimit.js';
 import { BTJ, putLabel, putFeedback, getCalibration, purgeBriefly, verifyLabelRef } from '../labels.js';
 import { purgeShares } from '../share.js';
@@ -52,7 +52,9 @@ app.http('label', {
     }
 
     try {
-      const visitor = visitorHash(clientIp(req).ip, dayKey());
+      const client = clientIp(req);
+      if (noClientIp(client)) return json(503, { error: 'unavailable', message: 'Saving is temporarily unavailable.' });
+      const visitor = visitorHash(client.ip, dayKey());
       const rl = await countLabel(visitor, item.mode);
       if (!rl.ok) {
         return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: { perVisitorPerHour: LIMITS.labelsPerVisitorPerHour } },

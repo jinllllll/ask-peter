@@ -12,5 +12,5 @@ app.http('contactStart', {
   methods: ['GET'],
   authLevel: 'anonymous',
   route: 'contact/start',
-  handler: () => handleFormStart(),
+  handler: req => handleFormStart(req),
 });

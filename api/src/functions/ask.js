@@ -1,7 +1,7 @@
 import { app } from '@azure/functions';
 import { runAgent, spendFor } from '../agent.js';
-import { checkAndCount, addSpend, reserveSpend, secondsToUtcMidnight, LIMITS, checkAndCountCanary, reserveCanaryRun, settleCanaryRun } from '../ratelimit.js';
-import { clientIp, normalizeIp, crossSiteBlocked, readBody, BodyTooLarge, cleanQuestion } from '../client.js';
+import { checkAndCount, addSpend, reserveSpend, secondsToUtcMidnight, LIMITS, checkAndCountCanary, reserveCanaryRun, settleCanaryRun, visitorHash, dayKey } from '../ratelimit.js';
+import { clientIp, normalizeIp, crossSiteBlocked, readBody, BodyTooLarge, cleanQuestion, noClientIp, debugVisitorHeadersOn } from '../client.js';
 import { signLabelRef, countJudgedLive, verdictOf, purgeBriefly, recordAttack } from '../labels.js';
 import { ATTACKS, attackOutcome, shownText } from '../defenses.js';
 import { visitorView, visitorTranscript, traceEvent } from '../gate_view.js';
@@ -27,10 +27,10 @@ const enc = new TextEncoder();
 // Opt-in diagnostics for verifying the edge's headers on a deployment (no IPs, only a salted bucket prefix).
 const debugExpect = (req, c) => {
   const want = normalizeIp(req.headers.get('x-debug-expect-ip'));
-  const xff = (req.headers.get('x-forwarded-for') || '').split(',').map(normalizeIp).filter(Boolean);
+  const xff = (req.headers.get((process.env.CLIENT_IP_HEADER || 'x-forwarded-for').toLowerCase()) || '').split(',').map(normalizeIp).filter(Boolean);
   return want ? xff.map(v => (v === want ? 'match' : 'other')).join(',') : 'n/a';
 };
-const debugHeaders = (c, rl) => (process.env.DEBUG_VISITOR_HEADERS === 'true'
+const debugHeaders = (c, rl) => (debugVisitorHeadersOn()
   ? { 'X-Debug-Visitor-Source': c.source, 'X-Debug-Xff-Count': String(c.xffCount), 'X-Debug-Visitor-Bucket': rl?.bucket || '',
       'X-Debug-Xff-Kinds': c.xffKinds, 'X-Debug-Azure-ClientIp': `${c.hasAzure}/last=${c.lastEqualsAzure}/first=${c.firstEqualsAzure}` }
   : {});
@@ -71,7 +71,10 @@ app.http('ask', {
       /* anything else falls through to validation */
     }
     if (!question || question.length > MAX_QUESTION) {
-      const dbg = process.env.DEBUG_VISITOR_HEADERS === 'true' ? { 'X-Debug-Expect': debugExpect(req) } : {};
+      // A rejected question costs nothing and counts nothing, so it's how FALLBACK.md step 6 compares buckets.
+      const c = debugVisitorHeadersOn() ? clientIp(req) : null;
+      const dbg = c ? { 'X-Debug-Expect': debugExpect(req), 'X-Debug-Visitor-Source': c.source,
+        'X-Debug-Visitor-Bucket': c.missing ? 'none' : visitorHash(c.ip, dayKey()).slice(0, 8) } : {};
       return json(400, { error: 'bad_question', message: `Ask a question of 1–${MAX_QUESTION} characters.` }, { ...dbg, ...canaryHeaders });
     }
 
@@ -90,7 +93,8 @@ app.http('ask', {
     try {
       let rl;
       const client = clientIp(req);
-      if (process.env.DEBUG_VISITOR_HEADERS === 'true') client.xffKinds += ` | expect:${debugExpect(req, client)}`;
+      if (noClientIp(client)) return json(503, { error: 'unavailable', message: 'The live agent is temporarily offline.' });
+      if (debugVisitorHeadersOn()) client.xffKinds += ` | expect:${debugExpect(req, client)}`;
       const tRl = performance.now();
       try {
         // The canary has its own daily bucket instead of the per-visitor hourly one; the site-wide caps apply to both.

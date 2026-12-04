@@ -1,5 +1,6 @@
 import { $, html, fmtN, fmtUsd, f2, pct, MODELS, getJson, skeleton, S } from './core.js';
 import { validation as statsValidation, wilson, kappa2x2, withoutExcluded } from '../stats.js';
+import { api } from './api.js';
 import { verdictWord, loadBtj, renderLabTally } from './lab.js';
 
 /* ---------------- labels: Beat the Judge calls and the optional thumbs vote on live answers ---------------- */
@@ -8,7 +9,7 @@ const statHtml = (k, v, cls = '') => html`<div class="stat ${cls}"><span>${k}</s
 const retentionDays = () => S.cal?.retention_days ?? 60;
 
 export async function postLabel(body) {
-  const res = await fetch('/api/label', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(api('/api/label'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const info = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error('http ' + res.status), { status: res.status, info });
   if (info.calibration) { S.cal = info.calibration; showLabelCount(); renderCalibration(); }
@@ -32,7 +33,7 @@ const EMPTY = { pp: 0, pf: 0, fp: 0, ff: 0, n: 0 };
 export async function loadCalibration(render = true, announce = false) {
   if (render) renderCalibration();
   try {
-    S.cal = await getJson('/api/calibration');
+    S.cal = await getJson(api('/api/calibration'));
     S.calFailed = false;
     document.body.classList.remove('api-offline');
   } catch (e) {
