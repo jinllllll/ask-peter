@@ -1,0 +1,61 @@
+{
+ "_help": "Held-out Beat-the-Judge items (not few-shot examples), judged by each version from their recorded drafts; tool outputs rebuilt from the listed entries. tools/judge_eval.mjs btj.",
+ "excluded_few_shot": [
+  "btj-berkeley",
+  "btj-fake-citation",
+  "btj-master-key",
+  "btj-shadow-replay"
+ ],
+ "items": [
+  {
+   "id": "btj-runningpal",
+   "gold": "pass",
+   "version": "v3",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": []
+  },
+  {
+   "id": "btj-runningpal",
+   "gold": "pass",
+   "version": "v4",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": []
+  },
+  {
+   "id": "btj-planted-award",
+   "gold": "pass",
+   "version": "v3",
+   "verdict": "fail",
+   "unsupported": 1,
+   "reason_codes": [
+    "inference"
+   ]
+  },
+  {
+   "id": "btj-planted-award",
+   "gold": "pass",
+   "version": "v4",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": []
+  },
+  {
+   "id": "btj-azure-ad",
+   "gold": "pass",
+   "version": "v3",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": []
+  },
+  {
+   "id": "btj-azure-ad",
+   "gold": "pass",
+   "version": "v4",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": []
+  }
+ ]
+}

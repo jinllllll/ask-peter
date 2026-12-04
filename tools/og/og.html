@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- The link-preview card (og.png, 1200×630), rendered at build time by tools/og_image.py. Never served: its text comes
+     from the built site (the header's name and role line in index.html, the Ask proof tiles from data/resume.json via
+     js/resume-facts.js), so it can't go stale. No dates or live numbers. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>og</title>
+<link rel="stylesheet" href="/__og/og.css">
+</head>
+<body>
+  <main class="og">
+    <header class="og-head">
+      <img class="og-logo" src="/logo.svg" alt="">
+      <div>
+        <h1 class="og-name"></h1>
+        <p class="og-role"></p>
+      </div>
+    </header>
+    <ul class="og-tiles"></ul>
+    <p class="og-line">Ask my AI about my work. A second AI checks every answer.</p>
+  </main>
+  <script type="module" src="/__og/og.js"></script>
+</body>
+</html>

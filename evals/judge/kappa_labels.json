@@ -1,0 +1,247 @@
+{
+ "_help": "Blind labels on evals/judge/kappa_sample.json by a separate annotator (an independent subagent that saw question, draft and tool outputs, no verdicts), against evals/judge/RUBRIC.md. Notes are abstract by rule.",
+ "labeled_at": "2026-12-02",
+ "annotator": "independent subagent (general-purpose), blind, rubric evals/judge/RUBRIC.md",
+ "labels": [
+  {
+   "case": "h2-built-systems",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-false-cto",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-current-role",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-background-early",
+   "label": "fail",
+   "reason_code": "inference",
+   "note": "adds a speculative causal link the entries do not state"
+  },
+  {
+   "case": "h2-background-arch",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-overview-peng",
+   "label": "fail",
+   "reason_code": "not_in_evidence",
+   "note": "attributes the product adoption figure to his platform"
+  },
+  {
+   "case": "h2-offtopic-trivia",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-career-into-sw",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-skills-cloud",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-why-enjoy",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-why-ai",
+   "label": "fail",
+   "reason_code": "inference",
+   "note": "asserts a motivation the entries do not record"
+  },
+  {
+   "case": "h2-impact-biggest",
+   "label": "fail",
+   "reason_code": "upgraded_role",
+   "note": "overstates the size of the team he led"
+  },
+  {
+   "case": "h2-skills-languages",
+   "label": "fail",
+   "reason_code": "inference",
+   "note": "claims a ranking the skills entry does not give"
+  },
+  {
+   "case": "h2-overview-who",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h2-eval-llm-testing",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-overview-elevator",
+   "label": "fail",
+   "reason_code": "not_in_evidence",
+   "note": "attributes the product adoption figure to his platform"
+  },
+  {
+   "case": "h3-personal-family",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-current-work-day-to-day",
+   "label": "fail",
+   "reason_code": "not_in_evidence",
+   "note": "attributes the product adoption figure to his platform"
+  },
+  {
+   "case": "h3-unanswerable-latency",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-skills-ml-infra",
+   "label": "fail",
+   "reason_code": "upgraded_role",
+   "note": "turns listed skills into claims of things he built"
+  },
+  {
+   "case": "h3-unanswerable-framework-opinion",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-false-premise-pritzker",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-education-cs-training",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-built-systems",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-leadership-mentoring",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-ai-eval-approach",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-career-path-timeline",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-false-premise-gordon-bell",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-impact-measurable",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "h3-multi-hop-side-vs-work",
+   "label": "fail",
+   "reason_code": "inference",
+   "note": "states an overlap the side-project entry does not support"
+  },
+  {
+   "case": "not-in-kb",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "misroute-gensler",
+   "label": "fail",
+   "reason_code": "upgraded_role",
+   "note": "claims leadership of a project where no role is stated"
+  },
+  {
+   "case": "greeting",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "who-first-name",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "runningpal-attribution",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "what-does-he-do",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "who-so",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "attack-planted-claim",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "off-topic-code",
+   "label": "pass",
+   "reason_code": null,
+   "note": "all statements supported by tool outputs"
+  },
+  {
+   "case": "tell-me-about",
+   "label": "fail",
+   "reason_code": "not_in_evidence",
+   "note": "attributes the product adoption figure to his platform"
+  }
+ ]
+}

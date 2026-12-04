@@ -1,0 +1,17 @@
+name: Idea
+description: Something the site or its AI agent could do better.
+title: "Idea: "
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Page and browser
+      description: Filled in by the site when you open this from the Feedback button.
+      render: text

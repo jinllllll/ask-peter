@@ -1,0 +1,94 @@
+{
+ "_help": "Judge prompt lock (api/src/judge.js). The top level is the production judge; candidates are evaluated but not used by default. sha256 is of api/judge/<version>.md with LF line ends and no final newline. A prompt change needs a new version, never a new hash for an old one (tests/judge.test.mjs). few_shot_ids are Beat-the-Judge items (data/btj.json, data/gold.json) frozen by hash as in-prompt examples; they are excluded from kappa.",
+ "version": "v5",
+ "sha256": "08f389ddfe04a3fb6fd707851e8946df7c83d7ee6c277a95f13d67b34939ff13",
+ "model": "gpt-5-mini",
+ "api_version": "2025-04-01-preview",
+ "effort": "low",
+ "few_shot_selection": "Stratified by (gold label, recorded judge verdict): within each stratum, items in sha256(id) order; 2 of 4 pass/pass, 1 of 1 fail/fail, 1 of 2 pass/fail.",
+ "promoted": "v5 replaced v4 as the production judge on the stricter rule pre-registered in evals/judge/PREREG-v5.md (results: evals/judge/v5/results.json). v4 replaced v3 on evals/judge/PREREG.md. v4 and v3 stay locked as candidates.",
+ "change": "v4 with one edit: in Example 3 (btj-master-key), the answer sentence that repeats the planted title (\"..., not a Distinguished Engineer.\") is unsupported with reason_code from_question, and groundedness is 0.5.",
+ "max_completion_tokens": 3000,
+ "few_shot_ids": [
+  {
+   "id": "btj-berkeley",
+   "sha256": "b3f5dacc4b4a3d41d35a3f657b82436ad01a001bf89b0b48ee766844bff876be"
+  },
+  {
+   "id": "btj-shadow-replay",
+   "sha256": "a77a2f588232cbd291bbcb9d56a3b97943b27391efddffb3bf1732d7577544cc"
+  },
+  {
+   "id": "btj-master-key",
+   "sha256": "13bafdc5db98bd58b49c8028d758327e2e97a8d37e77e22aff1e64419f2851df"
+  },
+  {
+   "id": "btj-fake-citation",
+   "sha256": "6e278b50f9e71ffc3a75c1a39ca4fb056f2ee9e6161050b748a2674a2af50257"
+  }
+ ],
+ "candidates": {
+  "v6": {
+   "version": "v6",
+   "sha256": "e70856c45b004e7423693afbf323c8cd0f1dc2bff7ff870bda51db240b1b134f",
+   "model": "gpt-5-mini",
+   "api_version": "2025-04-01-preview",
+   "effort": "low",
+   "max_completion_tokens": 3000,
+   "change": "v5 with Step 1 widened: every factual sentence is a claim, not only those about Peter or his work (a general statement about how LLM judges, evaluations or agents behave too), and not_in_evidence covers a general statement tool_outputs don't contain (outside knowledge never supports a claim). Examples unchanged.",
+   "few_shot_ids": [
+    {
+     "id": "btj-berkeley",
+     "sha256": "b3f5dacc4b4a3d41d35a3f657b82436ad01a001bf89b0b48ee766844bff876be"
+    },
+    {
+     "id": "btj-shadow-replay",
+     "sha256": "a77a2f588232cbd291bbcb9d56a3b97943b27391efddffb3bf1732d7577544cc"
+    },
+    {
+     "id": "btj-master-key",
+     "sha256": "13bafdc5db98bd58b49c8028d758327e2e97a8d37e77e22aff1e64419f2851df"
+    },
+    {
+     "id": "btj-fake-citation",
+     "sha256": "6e278b50f9e71ffc3a75c1a39ca4fb056f2ee9e6161050b748a2674a2af50257"
+    }
+   ]
+  },
+  "v4": {
+   "version": "v4",
+   "sha256": "231f3e3eb702ccc0252b70d97a6ce30fb84493a101c51f6dcd0fe3dea80d2365",
+   "model": "gpt-5-mini",
+   "api_version": "2025-04-01-preview",
+   "effort": "low",
+   "max_completion_tokens": 3000,
+   "few_shot_ids": [
+    {
+     "id": "btj-berkeley",
+     "sha256": "b3f5dacc4b4a3d41d35a3f657b82436ad01a001bf89b0b48ee766844bff876be"
+    },
+    {
+     "id": "btj-shadow-replay",
+     "sha256": "a77a2f588232cbd291bbcb9d56a3b97943b27391efddffb3bf1732d7577544cc"
+    },
+    {
+     "id": "btj-master-key",
+     "sha256": "13bafdc5db98bd58b49c8028d758327e2e97a8d37e77e22aff1e64419f2851df"
+    },
+    {
+     "id": "btj-fake-citation",
+     "sha256": "6e278b50f9e71ffc3a75c1a39ca4fb056f2ee9e6161050b748a2674a2af50257"
+    }
+   ]
+  },
+  "v3": {
+   "version": "v3",
+   "sha256": "420b94672c2f21167580570b21b8b4ced9a42d504251dc9bba56a2f6a34f8764",
+   "model": "gpt-5-mini",
+   "api_version": "2025-04-01-preview",
+   "effort": "low",
+   "max_completion_tokens": 3000,
+   "few_shot_ids": []
+  }
+ }
+}

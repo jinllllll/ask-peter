@@ -1,0 +1,162 @@
+# Free CI for a public repo: no model calls, no deploy, no secrets. The leak guard runs separately with the base
+# branch's code (.github/workflows/leak-guard.yml).
+# Every action is pinned to a full commit SHA (Dependabot keeps them current); every job gets read-only contents.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    # Job ids test and e2e are required checks in branch protection: keep them, with no custom name.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install API dependencies
+        working-directory: api
+        run: npm ci --ignore-scripts
+      - name: Unit tests
+        run: node --test tests/
+      - name: Fail-closed chaos tests (mocked model, no network)
+        run: node --test --experimental-test-module-mocks "tests/chaos/*.test.mjs"
+      - name: Offline checks (routing table, chip overlap, system card freshness)
+        run: node tools/offline_checks.mjs
+      - name: Experiment, judge and eval results and the public run index regenerate from their raw runs (seeded; any diff fails)
+        run: |
+          node tools/experiment_report.mjs --quiet
+          node tools/gate_precision.mjs --sample
+          node tools/gate_precision.mjs --score
+          node tools/experiment_docs.mjs
+          node tools/judge_eval.mjs report
+          node tools/judge_promote.mjs report
+          node tools/eval_results.mjs
+          node tools/redact_runs.mjs --check
+          node tools/runs_index.mjs --check
+          git diff --exit-code -- evals/experiments evals/judge evals/results.json
+      - name: Eval gate (committed evals/results.json; blocks on hard or below-threshold regression items, mixed judge versions, stale inputs, expired quarantines and changed held-out files; the quarantine set never blocks)
+        run: node tools/eval_gate.mjs
+
+  e2e:
+    # Browser tests against a plain static server: /api/ask is intercepted, so no API, model or cost.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          (cd api && npm ci --ignore-scripts)
+          python -m pip install --disable-pip-version-check --require-hashes -r tests/e2e/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Capture fail-closed streams from the real handler
+        env:
+          CHAOS_STREAMS_DIR: ${{ runner.temp }}/chaos
+        run: node --test --experimental-test-module-mocks "tests/chaos/*.test.mjs"
+      - name: Build the site folder the deploy ships (allowlist + import graph, asset stamping, the PDF résumé, then a completeness check)
+        run: |
+          node tools/build_dist.mjs "$RUNNER_TEMP/site"
+          node tools/stamp_dist.mjs "$RUNNER_TEMP/site" "$(git rev-parse --short HEAD)"
+          python tools/resume_pdf.py "$RUNNER_TEMP/site"
+          python tools/og_image.py "$RUNNER_TEMP/site"
+          node tools/build_dist.mjs --verify "$RUNNER_TEMP/site"
+          # Skips here: the figures denylist is local to the deploy machine, never in the repo or CI.
+          python tools/figures_guard.py "$RUNNER_TEMP/site" --tracked .
+      - name: Serve the built site
+        run: |
+          python -m http.server 4280 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >"$RUNNER_TEMP/http.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:4280/ && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/http.log"; exit 1
+      - name: Suggested questions never block
+        env:
+          BASE: http://127.0.0.1:4280/
+        run: python tests/e2e/chips_never_block.py
+      - name: Layout (the header name on one line and uncovered on every route; Beat the Judge keeps its height; phone chips never cut off)
+        env:
+          BASE: http://127.0.0.1:4280/
+        run: python tests/e2e/layout.py
+      - name: Failed runs show a clean withheld / try-again state
+        env:
+          BASE: http://127.0.0.1:4280/
+          CHAOS_STREAMS_DIR: ${{ runner.temp }}/chaos
+        run: python tests/chaos/browser_withheld.py
+      - name: Email Peter and Feedback (the built site with the production CSP; /api/contact mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/contact_form.py
+      - name: Share this run and the /t/{id} page (the built site with the production CSP and rewrite; /api/share mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/share.py
+      - name: Use my question as a test (the checkbox under a thumbs-down, with the production CSP; /api/label mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/quarantine.py
+      - name: Break the Gate challenge, hall of fame and the Reported break banner (the built site with the production CSP and rewrite; github.com stubbed)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/challenge.py
+      - name: Recruiter path (direct email off and on, the one-page PDF résumé, every page before a 5 s API, side projects unlinked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/recruiter.py
+      - name: Compare two eval runs (#/compare on the built site with the production CSP; defaults, switching runs, mismatched sets, no sideways overflow at 390 and 1280 px)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/compare.py
+
+  semgrep:
+    # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      SEMGREP_SEND_METRICS: 'off'
+      SEMGREP_ENABLE_VERSION_CHECK: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install Semgrep
+        run: python -m pip install --disable-pip-version-check --require-hashes -r .semgrep/requirements.txt
+      - name: Rule tests (.semgrep/tests)
+        run: semgrep --test --config .semgrep/rules/ .semgrep/tests/
+      - name: Reporting tier (WARNING, never blocks)
+        run: |
+          semgrep scan --config .semgrep/rules/ --severity WARNING --exclude .semgrep --json --output "$RUNNER_TEMP/warn.json" --quiet || true
+          python - "$RUNNER_TEMP/warn.json" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))['results']
+          for x in r:
+              msg = x['extra']['message'].replace('\n', ' ')
+              print(f"::warning file={x['path']},line={x['start']['line']},title={x['check_id'].split('.')[-1]}::{msg}")
+          print(f"{len(r)} warning(s)")
+          PY
+      - name: Blocking tier (ERROR)
+        run: semgrep scan --config .semgrep/rules/ --severity ERROR --exclude .semgrep --error

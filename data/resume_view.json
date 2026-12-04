@@ -1,0 +1,82 @@
+{
+ "_help": "How the Résumé page presents data/resume.json (generated from the knowledge base). Hand-edited. 'top' are the projects shown first (newest and most impactful first); the rest of that role's projects go under 'More projects'. 'hide' drops a card from the page. 'copy' rewrites an entry's title, summary or metrics in plain words for the page only, or keeps a résumé-style role line (\"Founding engineer (1 of 3)\") where the knowledge base spells it out for the agent; the agent still reads the knowledge base. 'titles' replaces an entry's generated job-title line (each title with its dates) where those dates would read as a contradiction; an empty string drops it (the Microsoft line above already lists the titles and dates). tests/resume_view.test.mjs checks every id exists, no rewrite adds a number the entry doesn't have, and every date in a titles line is one of the entry's (or Microsoft's) position dates.",
+ "top": {
+  "ms-copilot-studio": ["cs-offline-eval", "cs-online-eval", "cs-config-control-plane", "cs-shadow-replay", "cs-quality-hub"]
+ },
+ "hide": ["cs-agent-research", "one-embarcadero", "stockton-100"],
+ "titles": {
+  "ms-copilot-studio": ""
+ },
+ "copy": {
+  "ms-copilot-studio": {
+   "summary": "",
+   "metrics": []
+  },
+  "gensler": {
+   "metrics": ["Earlier: One Embarcadero Center lobby (2020 AIA San Francisco Interior Architecture Merit Award, Interior Design Best of Year 2020, cover of Architectural Record) · led the 100 Stockton facade design, now built"]
+  },
+  "cs-offline-eval": {
+   "role": "Founding engineer (1 of 3)",
+   "summary": "Offline evaluation platform that gates every model and orchestration release. Peter designed the run infrastructure: config-defined test suites, a scheduler and parallel workers."
+  },
+  "cs-online-eval": {
+   "role": "Founding engineer (1 of 4)",
+   "summary": "Captures what agents do in production and scores those conversations with LLM-as-a-judge evaluators."
+  },
+  "cs-config-control-plane": {
+   "summary": "Moved prompts, models and feature switches out of code into versioned settings with an audit trail, so a team can launch a shadow experiment on live traffic with an API call instead of a code deploy."
+  },
+  "cs-shadow-replay": {
+   "summary": "Replays real production conversations against a new prompt or model, reusing the recorded model inputs and outputs, to show what would have changed before anything ships."
+  },
+  "cs-quality-hub": {
+   "metrics": ["Hundreds of monthly users, plus AI agents", "Layered data pipelines, from raw events to clean daily quality facts", "De-identified data"]
+  },
+  "cs-quality-data-platform": {
+   "summary": "The data layer of the AI quality hub: a telemetry pipeline that turns raw agent runtime events into daily quality facts.",
+   "metrics": [
+    "Data can be reloaded safely without double-counting",
+    "Checks that no rows go missing before each step is saved, so data can't silently disappear",
+    "Runs in several regions and alerts when data goes stale",
+    "Recovers from failures on its own",
+    "Fills in historical or missing data safely, in small batches"
+   ]
+  },
+  "cs-agent-reliability": {
+   "summary": "Scorecards and health views showing how reliably agents behave in production, and how they work through each task.",
+   "metrics": [
+    "Reliability ratings for each agent, with breakdowns against service targets and one consistent view of failures",
+    "How agents work through a task: how often each model recovers from a tool error, which models suit which tools, how they handle hard cases, and how many turns a conversation takes"
+   ]
+  },
+  "cs-release-engineering": {
+   "summary": "Staged releases with approval gates, fast rollbacks that don't need a rebuild, signed binaries, and automatic recovery when health checks keep failing."
+  },
+  "cs-eval-tooling": {
+   "summary": "Run-detail views with turn-level pass rates, assertions split by intent, model scorecards with regression guards and drill-down from a scorecard cell to the failing test, and AI-generated daily quality briefs."
+  },
+  "cs-ai-native-team": {
+   "title": "Team leadership (AI quality hub)",
+   "summary": "Led the AI quality hub's 4-engineer core team: AI code review, agent skills for triage and review, and gated CI/CD. Built agent skills and automation for the team (scheduled AI PR-review loops, PR triage into sprints, approval reminders, auto-generated release notes and daily report generation) and a read-only GitHub App that surfaces PR status inside the hub."
+  }
+ },
+ "print": {
+  "_help": "The one-page PDF only (printLayout in js/resume.js). 'metrics' adds metric lines to a top project's line or a Microsoft team's block, each quoting another entry word for word ('quote', from 'source') and shown as 'text', which uses only the quote's numbers. 'roles' replaces a top project's role line: 'text' starts with the source entry's role and uses only numbers in 'quote', which its summary says word for word. 'skills' is the Skills section, one line each; every term after a label is a skill data/resume.json's Skills entry names. tests/resume_view.test.mjs checks all three.",
+  "metrics": {
+   "cs-quality-hub": [
+    { "text": "100+ contributors across many teams", "source": "cs-ai-native-team", "quote": "The platform grew to 100+ contributors across many teams" }
+   ],
+   "ms-bizapps-ai": [
+    { "text": "Deployed to millions of customer environments", "source": "d365-copilot-plugins", "quote": "Deployed to millions of customer environments" },
+    { "text": "North America rollout cut from weeks to days", "source": "d365-copilot-plugins", "quote": "North America rollout cut from weeks to days by moving to a faster deployment pipeline" }
+   ]
+  },
+  "roles": {
+   "cs-quality-hub": { "text": "Tech lead · led 4-engineer core team", "source": "cs-ai-native-team", "quote": "Led the AI quality hub's 4-engineer core team" }
+  },
+  "skills": [
+   { "label": "Languages & platforms", "terms": ["C#/.NET", "Python", "Java", "KQL", "Azure", "Azure Data Explorer (Kusto)", "MCP", "CI/CD"] },
+   { "label": "AI evaluation", "terms": ["offline and online evaluation", "LLM-as-a-judge", "release gating", "shadow and A/B experimentation"] }
+  ]
+ }
+}

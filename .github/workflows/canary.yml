@@ -1,0 +1,86 @@
+# Daily canary: once a day, asks production's /api/ask the suggested questions plus a planted-claim and an off-topic
+# question (evals/cases.json), once each, as the authenticated canary (tools/canary.mjs; set-up in docs/canary.md).
+# The server gives the canary its own 7-a-day bucket and spend budget under the site-wide caps, and records nothing
+# for it (no shares, labels, quarantine entries, attack tallies or live-calibration counts).
+# Results: pass/fail and verdict words only, never answer text. 14 days of them are kept in the Actions cache (like
+# uptime.yml) and published as the body of one "Canary status" issue. A drift alarm issue opens when the chip bar
+# fails 2 days running, or 2 or more verdicts change from the previous day 2 days running, and closes when that clears.
+# The token lives in the "canary" environment, which only main can use; manual runs are for the repository owner.
+# Its GITHUB_TOKEN can only read the code and write issues.
+name: canary
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: canary
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    if: github.repository == 'jinllllll/ask-peter' && (github.event_name == 'schedule' || github.triggering_actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: canary
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SITE: https://peterjin.dev
+      STATUS_TITLE: 'Canary status'
+      DRIFT_TITLE: 'Canary: answers drifted'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Restore the last 14 days
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .canary
+          key: canary-state-${{ github.run_id }}
+          restore-keys: canary-state-
+      - name: Ask the canary questions
+        id: run
+        env:
+          CANARY_TOKEN: ${{ secrets.CANARY_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node tools/canary.mjs run --state .canary
+      - name: Save the history
+        if: always() && steps.run.outputs.recorded == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .canary
+          key: canary-state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Update the status issue and the drift alarm
+        if: steps.run.outputs.recorded == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ALARM: ${{ steps.run.outputs.alarm }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          find_issue() {   # the open issue with exactly this title
+            gh issue list --state open --search "\"$1\" in:title" --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -n1
+          }
+          s=$(find_issue "$STATUS_TITLE")
+          if [ -z "$s" ]; then
+            url=$(gh issue create --title "$STATUS_TITLE" --body-file .canary/status.md)
+            gh issue pin "$url" || echo "::notice::Couldn't pin the status issue; pin it once by hand (docs/canary.md)."
+          else
+            gh issue edit "$s" --body-file .canary/status.md
+          fi
+          d=$(find_issue "$DRIFT_TITLE")
+          if [ "$ALARM" = true ]; then
+            if [ -z "$d" ]; then
+              gh issue create --title "$DRIFT_TITLE" --body-file .canary/drift.md
+            else
+              gh issue comment "$d" --body-file .canary/drift.md
+            fi
+          elif [ -n "$d" ]; then
+            gh issue comment "$d" --body "Cleared: no drift on the latest day ($RUN_URL)."
+            gh issue close "$d"
+          fi

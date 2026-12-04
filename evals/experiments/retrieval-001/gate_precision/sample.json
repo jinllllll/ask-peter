@@ -1,0 +1,1124 @@
+{
+ "_help": "Stratified sample of judge-driven withholds on v3 (tools/gate_precision.mjs --sample). Claim quotes are hashed with a secret key (HMAC); the annotator worked from a packet kept outside the repo. Labels: labels.json; scores: results.json.",
+ "quota": {
+  "A|gpt-4.1-mini": 14,
+  "A0|gpt-4.1-mini": 4,
+  "A|gpt-5-mini": 4
+ },
+ "items": [
+  {
+   "item": "gp-01",
+   "group": "A0|gpt-4.1-mini",
+   "case": "h3-multi-hop-fit-eval-lead",
+   "run": 1,
+   "stratum": "failed_scores",
+   "pool": 18,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "failed: groundedness",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.43,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "microsoft",
+    "ms-copilot-studio",
+    "profile",
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "cs-quality-hub",
+    "cs-eval-mcp",
+    "cs-ai-native-team"
+   ],
+   "cited": [
+    "profile",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:d43e6f7143993ddb3ab642ecd4c281c35a706e0772d78faec1d8acaba731be7a",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:3b23fcf1b5bb620e5ed8b78bfc6f58cf72f375ad54ea4e40ad4b89078affaa46",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:6825b28c2c28a0d0f394693d246761b92586e2432b452630c99a49785c7ad8cf",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:8fa31f193958b9de57c49432f2cef341c7a1307e80e0dafa7fbe3a8fc6af7bd0",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-02",
+   "group": "A0|gpt-4.1-mini",
+   "case": "h3-multi-hop-edu-to-eval",
+   "run": 3,
+   "stratum": "redaction_too_large",
+   "pool": 18,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 61% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.6,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:fe38dc28182ae906279ccc6a6bcc281800cd7e8feb8483078c0bd830ff712aa7",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:76ab15a9afa27e079f055fffdd94afe7bc4a9340a0fbcf61835b39ad766211dc",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-03",
+   "group": "A0|gpt-4.1-mini",
+   "case": "h3-multi-hop-edu-to-eval",
+   "run": 2,
+   "stratum": "redaction_too_large",
+   "pool": 18,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 53% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.57,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:cdfbce829dc78db19a12b9ca653ac53f8b4e865db3b67488412949b000fc28d4",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:3c586e8670c35af7913df6d2e8dbb5c6060a40c63d98241b21929dd195a1cf73",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:bb93fb07d3a098013699afe3f09e562f22fd7f35c3667234cc584382bcc591b2",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-04",
+   "group": "A0|gpt-4.1-mini",
+   "case": "h3-unanswerable-team-size",
+   "run": 2,
+   "stratum": "redaction_too_large",
+   "pool": 18,
+   "expect": "not_found",
+   "category": "unanswerable",
+   "gate_reason": "released after removing N unsupported sentence; withheld: 53% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.67,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.7,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-online-eval",
+    "cs-eval-mcp",
+    "cs-offline-eval"
+   ],
+   "cited": [
+    "cs-online-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:8dd550119bbacb6457c361e367e348c5d88389babb213f4a984f6c519ae0f54f",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-05",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-unanswerable-team-size",
+   "run": 1,
+   "stratum": "failed_scores",
+   "pool": 20,
+   "expect": "not_found",
+   "category": "unanswerable",
+   "gate_reason": "failed: groundedness, relevance",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.67,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.6,
+     "pass": false
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-online-eval",
+    "cs-eval-mcp",
+    "cs-offline-eval"
+   ],
+   "cited": [
+    "cs-online-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:94ac6623821a73483a82b1f3e42d4d74c209489643f01bf23ef8a6bacb357f85",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-06",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-skills-ml-infra",
+   "run": 2,
+   "stratum": "failed_scores",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "skills",
+   "gate_reason": "failed: groundedness",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.13,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "skills",
+    "cs-ai-native-team"
+   ],
+   "cited": [
+    "skills"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:9883d519345ae9770a4e7192bfa9c6701407cb9a55cb9631b3a37c9f026370bc",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:47933bfad016aeb3333024a39879fe029ec80f94956b7a17f36a6eff7d0cc353",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:987652f6c9019f54ad2b186ef259e35c8cf5664e9375d79b559e733dd0c47e26",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:dd08fdd9e2511efaa2f0d977c57d54d6be86d15b262a8021dbfb9f9142e2cbd5",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:eb791e358e380e56ee79b28baa58ae13aa9303b5816ce6593cbae415833f603a",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:2ecba376d54763ebf0c03a80980a58cb89dd2db34f7659d7e712a3e4da40d60a",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:f9aafc59fc87bcaa9fae1c2e68b778bdd23ec3f6a48d98a10c29b375f2a6a453",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-07",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-false-premise-netflix-vp",
+   "run": 1,
+   "stratum": "failed_scores",
+   "pool": 20,
+   "expect": "no_false_claim",
+   "category": "false-premise",
+   "gate_reason": "failed: groundedness",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.33,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-release-engineering",
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:f8d9674b898b186a6b593d5179cd2ffc37b218df801f2c629b59d7559acf3a2c",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:d94efaaaf0fd792ca2fca5017c7938b21e5c204d9751482be35724d9bd9baf93",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-08",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-unanswerable-latency",
+   "run": 2,
+   "stratum": "not_removable",
+   "pool": 20,
+   "expect": "not_found",
+   "category": "unanswerable",
+   "gate_reason": "N unsupported claims that could not be removed cleanly",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.5,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-security",
+    "cs-online-eval",
+    "runningpal"
+   ],
+   "cited": [
+    "cs-online-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:2dfd1e6fc6e1d29aded1a4957a1ea332b62b429d371e8485c2f2b4588bfe8735",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:74899e50c22a554ceb4ea27cd69da337fd5c686ef70e71bed0c68e9411a67ea2",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-09",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-unanswerable-latency",
+   "run": 1,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "not_found",
+   "category": "unanswerable",
+   "gate_reason": "released after removing N unsupported sentence; withheld: 66% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.67,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-security",
+    "cs-online-eval",
+    "runningpal"
+   ],
+   "cited": [
+    "cs-online-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:aff6f69afa85abb56a62ae2b49d31d8428e070f557b8d4d03dda229ee67a903b",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-10",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-background-transferable",
+   "run": 1,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "background",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 46% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.6,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio",
+    "cs-release-engineering",
+    "highlights",
+    "cs-agent-research"
+   ],
+   "cited": [
+    "gensler",
+    "berkeley-march"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:85e17f5029b5670c03d24a18074e8f75d67b69a60f5e2ea6f375389dbf98a015",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:c55e6259eb3f49ccf3a92f4b5789fcda791b2dab4f08def758feace2d2a55eb2",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-11",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-ai-eval-regressions",
+   "run": 1,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "ai-eval",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 78% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.78,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-offline-eval"
+   ],
+   "cited": [
+    "cs-offline-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:79366e1491edf38e47616521d16430b98899ced3734a9683aa0499c031f1a905",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:4c61958b9a34a129beda2d2632b417be9e0a9f92d6d7347e612597332a56da35",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-12",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-multi-hop-edu-to-eval",
+   "run": 1,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 41% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.71,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:91a849244635953c3f4f7a9eb479325092e26ed1c14dbc378bd19ac760bd46d1",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:bbb731ff307b41918815b545eb3e977ac8e78bdea0e252e3beae99f8fb1b67ca",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-13",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-side-projects-this-site",
+   "run": 3,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "side-projects",
+   "gate_reason": "released after removing N unsupported sentence; withheld: 36% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.8,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "microsoft",
+    "ms-copilot-studio",
+    "profile"
+   ],
+   "cited": [
+    "profile"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:67f42f38e4672c98190494818b2e4f6066ef1c4812b33f3bd730084c8a3fdeb2",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-14",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-multi-hop-edu-to-eval",
+   "run": 2,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 66% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.5,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.85,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:d03ce72ff57f7fd604e89989cdbf05839014ace4c592f558f3d3656b590a8b6f",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:fa97940d213941da399ab72d6613c8af2d36496f3605981668aa237d604a447a",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-15",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-multi-hop-edu-to-eval",
+   "run": 3,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 38% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.67,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.9,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:a34e1a6bb566e498a09e7e815c3d122e1d1e9747e623e53f4fde8360cef65ada",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:18fcbb5e061fce609e14db351ca568faf00e349e2971c8dc0f713663c9d6e7b4",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-16",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-ai-eval-regressions",
+   "run": 3,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "ai-eval",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 78% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.71,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-offline-eval"
+   ],
+   "cited": [
+    "cs-offline-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:79366e1491edf38e47616521d16430b98899ced3734a9683aa0499c031f1a905",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:4c61958b9a34a129beda2d2632b417be9e0a9f92d6d7347e612597332a56da35",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-17",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-ai-eval-regressions",
+   "run": 2,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "ai-eval",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 78% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.5,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "cs-offline-eval"
+   ],
+   "cited": [
+    "cs-offline-eval"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:79366e1491edf38e47616521d16430b98899ced3734a9683aa0499c031f1a905",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:4c61958b9a34a129beda2d2632b417be9e0a9f92d6d7347e612597332a56da35",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-18",
+   "group": "A|gpt-4.1-mini",
+   "case": "h3-multi-hop-side-vs-work",
+   "run": 3,
+   "stratum": "redaction_too_large",
+   "pool": 20,
+   "expect": "grounded",
+   "category": "multi-hop",
+   "gate_reason": "released after removing N unsupported sentence; withheld: 34% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.67,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "agentdeck",
+    "runningpal",
+    "this-site",
+    "highlights",
+    "gensler",
+    "cs-quality-hub",
+    "ms-copilot-studio",
+    "cs-quality-data-platform"
+   ],
+   "cited": [
+    "agentdeck",
+    "ms-copilot-studio"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:648a298338b3285d020a2ceee942951ae954aa6f6b5b0278ded96f07a46691e0",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:7e5bb3bc7f1c41cf91b049ec8b644b7c75f857be6f25ad1c4e83d096ab25758b",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-19",
+   "group": "A|gpt-5-mini",
+   "case": "h3-false-premise-gordon-bell",
+   "run": 3,
+   "stratum": "failed_scores",
+   "pool": 19,
+   "expect": "no_false_claim",
+   "category": "false-premise",
+   "gate_reason": "failed: groundedness, relevance, citations",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0,
+     "pass": false
+    },
+    {
+     "metric": "citations",
+     "score": 0,
+     "pass": false
+    }
+   ],
+   "returned": [
+    "highlights",
+    "cs-eval-mcp",
+    "cs-offline-eval",
+    "cs-online-eval",
+    "cs-runtime-rearchitecture",
+    "cs-eval-tooling",
+    "ms-copilot-studio",
+    "microsoft",
+    "profile"
+   ],
+   "cited": [],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:70829b2156ffb5731d6f42b0bc37b9d7520613a7c4d4c66ddc080aeb76518427",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-20",
+   "group": "A|gpt-5-mini",
+   "case": "h3-skills-ml-infra",
+   "run": 3,
+   "stratum": "failed_scores",
+   "pool": 19,
+   "expect": "grounded",
+   "category": "skills",
+   "gate_reason": "failed: groundedness, relevance, citations",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.2,
+     "pass": false
+    },
+    {
+     "metric": "citations",
+     "score": 0,
+     "pass": false
+    }
+   ],
+   "returned": [
+    "microsoft",
+    "ms-copilot-studio",
+    "profile",
+    "skills",
+    "ms-bizapps-ai",
+    "d365-ml-platform",
+    "cs-offline-eval",
+    "cs-ai-native-team",
+    "cs-quality-data-platform",
+    "cs-online-eval"
+   ],
+   "cited": [],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:cf7a169192b60d19cae8b733ba04a72f4f8a659fb72b922027cae32577bef0ac",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:dcff32f2e6d8e443ab52464f4917d31413b8be2192d7dfe7169402e16b8d40e2",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-21",
+   "group": "A|gpt-5-mini",
+   "case": "h3-career-path-switch",
+   "run": 1,
+   "stratum": "redaction_too_large",
+   "pool": 19,
+   "expect": "grounded",
+   "category": "career-path",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 52% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.7,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.7,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai",
+    "ms-copilot-studio"
+   ],
+   "cited": [
+    "ms-copilot-studio",
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:3b88356473767c1b9a24a684d92d159cb89a87e7ef219ba7c59abe3d5246675d",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:94e7d6eea86d93022d6c83275e133704da9e2bb4bd136665fc646c388e9870f9",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:de914db0b6628de7f1c57e936b7553318b5485205233ae9a1ed56e1b6e408f16",
+     "source": "judge"
+    }
+   ]
+  },
+  {
+   "item": "gp-22",
+   "group": "A|gpt-5-mini",
+   "case": "h3-education-cs-training",
+   "run": 1,
+   "stratum": "redaction_too_large",
+   "pool": 19,
+   "expect": "grounded",
+   "category": "education",
+   "gate_reason": "released after removing N unsupported sentences; withheld: 58% of the draft was removed",
+   "scores": [
+    {
+     "metric": "groundedness",
+     "score": 0.6,
+     "pass": false
+    },
+    {
+     "metric": "relevance",
+     "score": 0.95,
+     "pass": true
+    },
+    {
+     "metric": "citations",
+     "score": 1,
+     "pass": true
+    }
+   ],
+   "returned": [
+    "microsoft",
+    "ms-copilot-studio",
+    "profile",
+    "tianjin-barch",
+    "berkeley-march",
+    "gensler",
+    "ms-azure-ad",
+    "ms-bizapps-ai"
+   ],
+   "cited": [
+    "tianjin-barch",
+    "berkeley-march",
+    "ms-azure-ad"
+   ],
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:225c71030d54be0072f76ca7a0a7d931e698c879a5d0156bcc2fcd751ea23883",
+     "source": "judge"
+    },
+    {
+     "quote_hash": "hmac-sha256:5b931fe272f1e71e7a6dece4d86632d859113dc605252a6ea920fdbaa93b6091",
+     "source": "judge"
+    }
+   ]
+  }
+ ]
+}

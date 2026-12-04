@@ -1,0 +1,54 @@
+{
+ "schema_version": "3",
+ "event_types": [
+  "meta",
+  "plan",
+  "tool_call",
+  "tool_result",
+  "answer",
+  "judge",
+  "transcript"
+ ],
+ "runs": [
+  {
+   "id": "run_building_now",
+   "label": "What is Peter building now?",
+   "question": "What is Peter building now?",
+   "model": "gpt-4.1-mini",
+   "recorded_at": "2026-12-04T20:52:05.886Z",
+   "selected_from": 3
+  },
+  {
+   "id": "run_impact",
+   "label": "What's Peter's biggest impact?",
+   "question": "What's Peter's biggest impact?",
+   "model": "gpt-4.1-mini",
+   "recorded_at": "2026-12-04T20:52:50.358Z",
+   "selected_from": 3
+  },
+  {
+   "id": "run_eval_agents",
+   "label": "How does Peter evaluate AI agents?",
+   "question": "How does Peter evaluate AI agents?",
+   "model": "gpt-4.1-mini",
+   "recorded_at": "2026-12-04T20:56:57.358Z",
+   "selected_from": 3
+  },
+  {
+   "id": "run_built_zero",
+   "label": "What has Peter built from zero?",
+   "question": "What has Peter built from zero?",
+   "model": "gpt-4.1-mini",
+   "recorded_at": "2026-12-04T20:57:45.233Z",
+   "selected_from": 3
+  },
+  {
+   "id": "run_leadership",
+   "label": "How has Peter led teams?",
+   "question": "How has Peter led teams?",
+   "model": "gpt-4.1-mini",
+   "recorded_at": "2026-12-04T21:00:03.203Z",
+   "selected_from": 3
+  }
+ ]
+}

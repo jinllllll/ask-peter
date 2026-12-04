@@ -1,0 +1,78 @@
+# Uptime monitor: probes the site's API every 15 minutes. After 2 consecutive failed runs it opens an issue (or
+# comments on the open one); when the site answers again it comments and closes the issue. A run counts as failed
+# only if three probes, 20 s apart, all fail, so a single cold start or blip doesn't count.
+# The consecutive-failure count is kept in the Actions cache between runs. Needs no secrets; the token can only
+# write issues. Probes GET /api/health (api/src/health.js), the same check the deploy waits for.
+name: uptime
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  issues: write
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://peterjin.dev
+      TITLE: 'Uptime: peterjin.dev API is down'
+    steps:
+      - name: Restore the consecutive-failure count
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .uptime
+          key: uptime-state-${{ github.run_id }}
+          restore-keys: uptime-state-
+      - name: Probe the API
+        id: probe
+        run: |
+          probe() {   # prints the HTTP status of /api/health (000 when unreachable)
+            code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$SITE/api/health") || true
+            echo "${code:-000}"
+          }
+          ok=false; codes=""
+          for i in 1 2 3; do
+            code=$(probe); codes="$codes $code"
+            case "$code" in 2??) ok=true; break ;; esac
+            if [ "$i" -lt 3 ]; then sleep 20; fi
+          done
+          prev=$(cat .uptime/failures 2>/dev/null || echo 0)
+          case "$prev" in ''|*[!0-9]*) prev=0 ;; esac
+          if [ "$ok" = true ]; then n=0; else n=$((prev + 1)); fi
+          mkdir -p .uptime && echo "$n" > .uptime/failures
+          echo "HTTP:$codes; consecutive failed runs: $n"
+          { echo "ok=$ok"; echo "failures=$n"; echo "codes=${codes# }"; } >> "$GITHUB_OUTPUT"
+      - name: Save the count
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .uptime
+          key: uptime-state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OK: ${{ steps.probe.outputs.ok }}
+          FAILURES: ${{ steps.probe.outputs.failures }}
+          CODES: ${{ steps.probe.outputs.codes }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n1)
+          if [ "$OK" = true ]; then
+            if [ -n "$n" ]; then
+              gh issue comment "$n" --body "Recovered: the API answered again ($RUN_URL)."
+              gh issue close "$n"
+            fi
+          elif [ "$FAILURES" -ge 2 ]; then
+            body="The API failed $FAILURES consecutive checks (HTTP $CODES), each 3 probes 20 s apart: $RUN_URL"
+            if [ -z "$n" ]; then
+              gh issue create --title "$TITLE" --body "$body"
+            elif [ "$FAILURES" -eq 2 ]; then
+              gh issue comment "$n" --body "$body"
+            fi
+          fi

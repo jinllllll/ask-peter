@@ -1,0 +1,321 @@
+{
+ "id": "run_impact",
+ "label": "What's Peter's biggest impact?",
+ "question": "What's Peter's biggest impact?",
+ "mode": "recorded",
+ "model": "gpt-4.1-mini",
+ "recorded_at": "2026-12-02T02:21:40.061Z",
+ "selected_from": 3,
+ "events": [
+  {
+   "seq": 1,
+   "type": "meta",
+   "t_ms": 0,
+   "latency_ms": 0,
+   "mode": "recorded",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "max_steps": 5,
+   "prices": {
+    "gpt-4.1-mini": {
+     "in": 0.4,
+     "out": 1.6
+    },
+    "gpt-5-mini": {
+     "in": 0.25,
+     "out": 2
+    }
+   },
+   "started_at": "2026-12-02T02:21:40.061Z"
+  },
+  {
+   "seq": 2,
+   "type": "plan",
+   "t_ms": 2.5,
+   "latency_ms": 0,
+   "step": 0,
+   "model": "router",
+   "tokens": null,
+   "routed": "impact",
+   "summary": "Router (code, no model call): impact question, so it pre-fetched ms-copilot-studio, cs-offline-eval, cs-online-eval, cs-config-control-plane."
+  },
+  {
+   "seq": 3,
+   "type": "tool_call",
+   "t_ms": 2.9,
+   "latency_ms": 0,
+   "step": 0,
+   "call_id": "route_1",
+   "tool": "get_project",
+   "args": {
+    "id": "ms-copilot-studio"
+   }
+  },
+  {
+   "seq": 4,
+   "type": "tool_result",
+   "t_ms": 2.9,
+   "latency_ms": 0.2,
+   "step": 0,
+   "call_id": "route_1",
+   "tool": "get_project",
+   "ok": true,
+   "result": {
+    "id": "ms-copilot-studio",
+    "type": "role",
+    "title": "Copilot Studio — AI Evaluation & Agent Quality",
+    "period": "Dec 2024 – present",
+    "org": "Microsoft · Copilot Studio",
+    "role": "Tech lead of the AI quality and experimentation platform",
+    "summary": "Copilot Studio (used by 230,000+ organizations, including 90% of the Fortune 500) is Microsoft's enterprise platform for building LLM agents. Peter builds the platforms that evaluate, experiment on and improve those agents in production.",
+    "metrics": [
+     "Copilot Studio is used by 230,000+ organizations, including 90% of the Fortune 500"
+    ],
+    "tags": [
+     "copilot studio",
+     "ai evaluation",
+     "agent quality",
+     "current",
+     "now"
+    ],
+    "positions": [
+     {
+      "title": "Senior Software Engineer",
+      "from": "2024-12",
+      "to": "present"
+     }
+    ],
+    "references": [
+     {
+      "what": "Microsoft Build 2025 blog, May 19 2025: \"more than 230,000 organizations—including 90% of the Fortune 500—use Copilot Studio\"",
+      "url": "https://www.microsoft.com/en-us/copilot/blog/2025/05/19/introducing-microsoft-365-copilot-tuning-multi-agent-orchestration-and-more-from-microsoft-build-2025/"
+     }
+    ]
+   },
+   "bytes": 1062
+  },
+  {
+   "seq": 5,
+   "type": "tool_call",
+   "t_ms": 3.1,
+   "latency_ms": 0,
+   "step": 0,
+   "call_id": "route_2",
+   "tool": "get_project",
+   "args": {
+    "id": "cs-offline-eval"
+   }
+  },
+  {
+   "seq": 6,
+   "type": "tool_result",
+   "t_ms": 3.1,
+   "latency_ms": 0.1,
+   "step": 0,
+   "call_id": "route_2",
+   "tool": "get_project",
+   "ok": true,
+   "result": {
+    "id": "cs-offline-eval",
+    "type": "project",
+    "title": "Offline evaluation platform",
+    "period": "",
+    "org": "Microsoft · Copilot Studio",
+    "role": "Founding engineer (1 of 3)",
+    "summary": "Offline evaluation platform that gates every model and orchestration release (a change to the models or to the logic that plans the agent's steps). Peter designed the run infrastructure: config-defined test suites, a scheduler and parallel workers.",
+    "metrics": [
+     "Change-to-eval time cut from weeks to minutes",
+     "Thousands of evaluation runs a week",
+     "Thousands of scenarios",
+     "Gates every model and orchestration release"
+    ],
+    "tags": [
+     "offline evaluation",
+     "eval",
+     "release gating",
+     "test suites",
+     "scheduler",
+     "platform"
+    ],
+    "status": "active",
+    "as_of": "2026-11"
+   },
+   "bytes": 702
+  },
+  {
+   "seq": 7,
+   "type": "tool_call",
+   "t_ms": 3.2,
+   "latency_ms": 0,
+   "step": 0,
+   "call_id": "route_3",
+   "tool": "get_project",
+   "args": {
+    "id": "cs-online-eval"
+   }
+  },
+  {
+   "seq": 8,
+   "type": "tool_result",
+   "t_ms": 3.3,
+   "latency_ms": 0.1,
+   "step": 0,
+   "call_id": "route_3",
+   "tool": "get_project",
+   "ok": true,
+   "result": {
+    "id": "cs-online-eval",
+    "type": "project",
+    "title": "Online evaluation platform",
+    "period": "",
+    "org": "Microsoft · Copilot Studio",
+    "role": "Founding engineer (1 of 4)",
+    "summary": "Online evaluation platform: an event-driven pipeline that captures agent traces (planner steps, tool calls, retrieval) and scores production conversations with configurable LLM-as-a-judge evaluators.",
+    "metrics": [
+     "Scores millions of production conversations a day"
+    ],
+    "tags": [
+     "online evaluation",
+     "eval",
+     "llm-as-a-judge",
+     "judge",
+     "tracing",
+     "observability",
+     "event-driven"
+    ],
+    "status": "active",
+    "as_of": "2026-11"
+   },
+   "bytes": 575
+  },
+  {
+   "seq": 9,
+   "type": "tool_call",
+   "t_ms": 3.5,
+   "latency_ms": 0,
+   "step": 0,
+   "call_id": "route_4",
+   "tool": "get_project",
+   "args": {
+    "id": "cs-config-control-plane"
+   }
+  },
+  {
+   "seq": 10,
+   "type": "tool_result",
+   "t_ms": 3.5,
+   "latency_ms": 0,
+   "step": 0,
+   "call_id": "route_4",
+   "tool": "get_project",
+   "ok": true,
+   "result": {
+    "id": "cs-config-control-plane",
+    "type": "project",
+    "title": "Agent runtime configuration control plane",
+    "period": "",
+    "org": "Microsoft · Copilot Studio",
+    "role": "Sole architect",
+    "summary": "Moved prompts, models and feature flags into versioned config with shadow overrides and an audit trail, so a shadow experiment launches with an API call instead of a code deploy.",
+    "metrics": [
+     "Shadow-experiment launch cut from days (a code deploy) to minutes (an API call)",
+     "Powers shadow experiments across multiple services"
+    ],
+    "tags": [
+     "experimentation",
+     "shadow experiments",
+     "config",
+     "control plane",
+     "feature flags",
+     "prompts"
+    ],
+    "status": "active",
+    "as_of": "2026-11"
+   },
+   "bytes": 669
+  },
+  {
+   "seq": 11,
+   "type": "answer",
+   "t_ms": 3.6,
+   "latency_ms": 2124.2,
+   "step": 1,
+   "model": "gpt-4.1-mini",
+   "tokens": {
+    "in": 2576,
+    "out": 173
+   },
+   "text": "Peter is tech lead of the AI quality and experimentation platform at Copilot Studio (used by 230,000+ organizations, including 90% of the Fortune 500), Microsoft's platform for building LLM agents.\n- **Offline evaluation platform** (founding engineer): gates every model and orchestration release (a change to the models or to the logic that plans the agent's steps); thousands of runs a week; cut change-to-eval time from weeks to minutes.\n- **Online evaluation platform** (founding engineer): scores millions of production conversations a day.\n- **Experimentation control plane** (sole architect): powers shadow experiments across multiple services, launched without a code deploy.",
+   "citations": [
+    "ms-copilot-studio",
+    "cs-offline-eval",
+    "cs-online-eval",
+    "cs-config-control-plane"
+   ],
+   "invalid_citations": [],
+   "ai_generated": true,
+   "generator": "gpt-4.1-mini",
+   "finish_reason": "stop"
+  },
+  {
+   "seq": 12,
+   "type": "judge",
+   "t_ms": 2129.1,
+   "latency_ms": 5252.9,
+   "evaluator": "llm-judge (gpt-5-mini) + citation check",
+   "model": "gpt-5-mini",
+   "tokens": {
+    "in": 1688,
+    "out": 588
+   },
+   "unsupported_claims": [],
+   "claims": [],
+   "gate": {
+    "passed": true,
+    "reason": "all checks passed"
+   },
+   "scores": [
+    {
+     "metric": "groundedness",
+     "kind": "llm",
+     "score": 1,
+     "threshold": 0.7,
+     "pass": true,
+     "rationale": "All factual claims in the answer are directly supported by the provided tool outputs."
+    },
+    {
+     "metric": "relevance",
+     "kind": "llm",
+     "score": 0.95,
+     "threshold": 0.7,
+     "pass": true,
+     "rationale": "Concise, directly addresses the question by highlighting the most relevant projects and impacts from the profile."
+    },
+    {
+     "metric": "citations",
+     "kind": "code",
+     "score": 1,
+     "threshold": 1,
+     "pass": true,
+     "rationale": "All 4 cited ids were returned by tools in this run."
+    }
+   ],
+   "confidence": {
+    "unit": "sentence",
+    "buckets": [
+     "high",
+     "high",
+     "high",
+     "high"
+    ],
+    "least": 1
+   }
+  },
+  {
+   "seq": 13,
+   "type": "transcript",
+   "t_ms": 7395.2,
+   "latency_ms": 0
+  }
+ ]
+}

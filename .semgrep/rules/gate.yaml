@@ -1,0 +1,54 @@
+# ERROR tier (blocks the PR): model or agent output reaching a client response without the judge gate.
+# WARNING tier (reported only): raw completions read outside the agent module, where nothing gates them.
+rules:
+  - id: ungated-model-output
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Agent or model output reaches the client without passing the judge gate. Send answers and verdicts through
+      visitorView(), transcripts through visitorTranscript(), and live trace events through traceEvent().
+    metadata:
+      tier: blocking
+      category: security
+      cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+    mode: taint
+    pattern-sources:
+      - pattern: runAgent(...)
+      - pattern: $LLM.chat.completions.create(...)
+      - pattern: $RES.choices
+    pattern-sanitizers:
+      - pattern: visitorView(...)
+      - pattern: visitorTranscript(...)
+      - pattern: traceEvent(...)
+      # Signed feedback reference: verdict and scores only, never text (see api/src/labels.js).
+      - pattern: signLabelRef(...)
+    pattern-sinks:
+      - pattern: send(...)
+      - pattern: $CTRL.enqueue(...)
+      - pattern: $CTRL.write(...)
+      - patterns:
+          - pattern-inside: json($STATUS, $BODY, ...)
+          - pattern: $BODY
+      - patterns:
+          - pattern-inside: '{ ..., jsonBody: $X, ... }'
+          - pattern: $X
+      - patterns:
+          - pattern-inside: 'return { ..., body: $X, ... }'
+          - pattern: $X
+
+  - id: model-output-read-outside-agent
+    severity: WARNING
+    languages: [javascript]
+    message: >-
+      A raw model completion is read outside api/src/agent.js. Only the agent module produces gated answers; make sure
+      this text goes through the judge gate before any visitor sees it.
+    metadata:
+      tier: reporting
+      category: security
+    paths:
+      include: ["api/", "*.js"]
+      exclude: ["api/src/agent.js"]
+    pattern-either:
+      - pattern: $RES.choices[$I].message.content
+      - pattern: $RES.choices[$I].message.tool_calls
+      - pattern: $RES.choices[$I].delta

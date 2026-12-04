@@ -1,0 +1,341 @@
+{
+ "_help": "Built by tools/runs_index.mjs from evals/runs/*.jsonl; do not edit. Each run's per-question outcomes are in data/runs/<id>.json.",
+ "format": {
+  "index": "runs: newest first; each set has the judge version that judged it (null: logged before judge versions), questions (n), scored runs, passed runs and infra errors (left out).",
+  "run": "sets.<set>.q: one entry per question, in case-id order: c = case id, p = each run passed (1) or not (0), g / r = the judge's groundedness / relevance score for that run (null when the judge gave none). Runs are in run order."
+ },
+ "runs": [
+  {
+   "id": "2026-12-04T20-50-27-637Z",
+   "ran_at": "2026-12-04T20:50:27.637Z",
+   "log": "evals/runs/2026-12-04T20-50-27-637Z.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 49,
+     "runs": 195,
+     "passed": 195,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 119,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 112,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-04T04-48-27-995Z",
+   "ran_at": "2026-12-04T04:48:27.995Z",
+   "log": "evals/runs/2026-12-04T04-48-27-995Z-regression+heldout-v2+heldout-v3.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 49,
+     "runs": 195,
+     "passed": 194,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 115,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 108,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-04T01-16-51-447Z",
+   "ran_at": "2026-12-04T01:16:51.447Z",
+   "log": "evals/runs/2026-12-04T01-16-51-447Z-regression.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 49,
+     "runs": 195,
+     "passed": 194,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-04T00-23-19-795Z",
+   "ran_at": "2026-12-04T00:23:19.795Z",
+   "log": "evals/runs/2026-12-04T00-23-19-795Z-regression+heldout-v2+heldout-v3.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 49,
+     "runs": 195,
+     "passed": 193,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 114,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 113,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-03T02-24-09-343Z",
+   "ran_at": "2026-12-03T02:24:09.343Z",
+   "log": "evals/runs/2026-12-03T02-24-09-343Z-regression+heldout-v2+heldout-v3.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 47,
+     "runs": 185,
+     "passed": 184,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 119,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 111,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-03T01-36-30-666Z",
+   "ran_at": "2026-12-03T01:36:30.666Z",
+   "log": "evals/runs/2026-12-03T01-36-30-666Z-regression+heldout-v2+heldout-v3.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 45,
+     "runs": 175,
+     "passed": 175,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 110,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 108,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-02T21-26-59-879Z",
+   "ran_at": "2026-12-02T21:26:59.879Z",
+   "log": "evals/runs/2026-12-02T21-26-59-879Z-regression+heldout-v2+heldout-v3.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 166,
+     "passed": 166,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 115,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 109,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-02T21-04-39-521Z",
+   "ran_at": "2026-12-02T21:04:39.521Z",
+   "log": "evals/runs/2026-12-02T21-04-39-521Z.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 166,
+     "passed": 164,
+     "infra": 0
+    },
+    "heldout-v1": {
+     "judge": "v5",
+     "n": 35,
+     "runs": 105,
+     "passed": 104,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 112,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 109,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-02T20-42-22-420Z",
+   "ran_at": "2026-12-02T20:42:22.420Z",
+   "log": "evals/runs/2026-12-02T20-42-22-420Z.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 166,
+     "passed": 162,
+     "infra": 0
+    },
+    "heldout-v1": {
+     "judge": "v5",
+     "n": 35,
+     "runs": 105,
+     "passed": 103,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 110,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 116,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-02T16-09-31-383Z",
+   "ran_at": "2026-12-02T16:09:31.383Z",
+   "log": "evals/runs/2026-12-02T16-09-31-383Z-regression.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v4",
+     "n": 32,
+     "runs": 83,
+     "passed": 83,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-01T23-34-59-071Z",
+   "ran_at": "2026-12-01T23:34:59.071Z",
+   "log": "evals/runs/2026-12-01T23-34-59-071Z.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": null,
+     "n": 32,
+     "runs": 83,
+     "passed": 82,
+     "infra": 0
+    },
+    "heldout-v1": {
+     "judge": null,
+     "n": 35,
+     "runs": 105,
+     "passed": 99,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": null,
+     "n": 42,
+     "runs": 125,
+     "passed": 108,
+     "infra": 0
+    }
+   }
+  },
+  {
+   "id": "2026-12-01T22-03-54-293Z",
+   "ran_at": "2026-12-01T22:03:54.293Z",
+   "log": "evals/runs/2026-12-01T22-03-54-293Z-heldout-v2.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "heldout-v2": {
+     "judge": null,
+     "n": 42,
+     "runs": 42,
+     "passed": 37,
+     "infra": 0
+    }
+   }
+  }
+ ]
+}

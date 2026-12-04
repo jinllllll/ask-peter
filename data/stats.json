@@ -1,0 +1,116 @@
+{
+ "evals": {
+  "ran_at": "2026-12-04T20:50:27.637Z",
+  "cases": 136,
+  "cases_passed": 119,
+  "runs": 452,
+  "passed": 428,
+  "median_usd": 0.0029,
+  "p95_seconds": 13.5,
+  "p95_where": "eval harness: one machine calling the model API; not measured in visitors' browsers",
+  "sample": 450,
+  "pass_rates": {
+   "overall": {
+    "passed": 426,
+    "runs": 450,
+    "p": 0.9467,
+    "lo": 0.9219,
+    "hi": 0.9639
+   },
+   "regression": {
+    "passed": 195,
+    "runs": 195,
+    "p": 1,
+    "lo": 0.9807,
+    "hi": 1
+   },
+   "heldout": {
+    "passed": 231,
+    "runs": 255,
+    "p": 0.9059,
+    "lo": 0.8638,
+    "hi": 0.9359
+   },
+   "heldout_v2": {
+    "passed": 119,
+    "runs": 126,
+    "p": 0.9444,
+    "lo": 0.8898,
+    "hi": 0.9728
+   },
+   "heldout_v3": {
+    "passed": 112,
+    "runs": 129,
+    "p": 0.8682,
+    "lo": 0.7991,
+    "hi": 0.9161
+   },
+   "routed": {
+    "passed": 63,
+    "runs": 63,
+    "p": 1,
+    "lo": 0.9425,
+    "hi": 1
+   },
+   "unrouted": {
+    "passed": 363,
+    "runs": 387,
+    "p": 0.938,
+    "lo": 0.9094,
+    "hi": 0.958
+   }
+  },
+  "pass_rates_ci": "Wilson 95% over runs. Repeated runs of one question are not independent, so these intervals are optimistic; clustered resamples questions (bootstrap, 2,000 resamples, seed 7) and is the one the System card shows.",
+  "pass_rates_clustered": {
+   "overall": {
+    "questions": 134,
+    "runs": 450,
+    "passed": 426,
+    "p": 0.9467,
+    "lo": 0.917,
+    "hi": 0.9733
+   },
+   "regression": {
+    "questions": 49,
+    "runs": 195,
+    "passed": 195,
+    "p": 1,
+    "lo": 1,
+    "hi": 1
+   },
+   "heldout_v2": {
+    "questions": 42,
+    "runs": 126,
+    "passed": 119,
+    "p": 0.9444,
+    "lo": 0.881,
+    "hi": 0.9921
+   },
+   "heldout_v3": {
+    "questions": 43,
+    "runs": 129,
+    "passed": 112,
+    "p": 0.8682,
+    "lo": 0.7907,
+    "hi": 0.9302
+   },
+   "routed": {
+    "questions": 19,
+    "runs": 63,
+    "passed": 63,
+    "p": 1,
+    "lo": 1,
+    "hi": 1
+   },
+   "unrouted": {
+    "questions": 115,
+    "runs": 387,
+    "passed": 363,
+    "p": 0.938,
+    "lo": 0.9029,
+    "hi": 0.9669
+   }
+  },
+  "judge_version": "v5"
+ }
+}

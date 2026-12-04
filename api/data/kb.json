@@ -1,0 +1,858 @@
+{
+  "schema_version": "1",
+  "source": "PengJin_Resume_v3.pdf (facts only; contact email intentionally omitted)",
+  "person": {
+    "name": "Peter Jin (Peng Jin)",
+    "location": "Seattle, WA",
+    "headline": "Senior Software Engineer · Agentic Platforms & AI Evaluation Infrastructure",
+    "links": {
+      "github": "https://github.com/jinllllll",
+      "linkedin": "https://www.linkedin.com/in/peter-jin-410a00200/"
+    },
+    "aliases": [
+      "Peter Jin",
+      "Peng Jin",
+      "Peter",
+      "Peng"
+    ]
+  },
+  "as_of": "2026-11",
+  "entries": [
+    {
+      "id": "profile",
+      "type": "profile",
+      "title": "Profile",
+      "period": "",
+      "start": "",
+      "org": "",
+      "role": "Senior Software Engineer · Agentic Platforms & AI Evaluation Infrastructure",
+      "summary": "Platform engineer building the infrastructure that lets LLM agents be evaluated, experimented on and improved in production. 5+ years at Microsoft across agent evaluation and experimentation (Copilot Studio), ML model deployment (Dynamics 365) and large-scale distributed systems (Azure AD); now tech lead of Copilot Studio's AI quality and experimentation platform.",
+      "metrics": [],
+      "tags": [
+        "profile",
+        "about",
+        "summary",
+        "ai evaluation",
+        "experimentation",
+        "platform engineer"
+      ],
+      "short": "Tech lead building the platforms that evaluate, experiment on and improve LLM agents at Microsoft Copilot Studio."
+    },
+    {
+      "id": "highlights",
+      "type": "highlights",
+      "title": "Career highlights",
+      "period": "",
+      "start": "",
+      "org": "",
+      "role": "Summary of the highest-impact work, newest first, drawn from the other entries",
+      "summary": "Peter's highest-impact work, newest first. At Copilot Studio (Microsoft's platform for building LLM agents, used by 230,000+ organizations, including 90% of the Fortune 500) he is tech lead of the AI quality and experimentation platform. He was a founding engineer of both evaluation platforms, sole architect of the experimentation control plane and shadow replay, and tech lead of an internal AI quality hub. Before that he shipped AI plugins to millions of customer environments and worked on Azure AD's directory pipeline for millions of tenants.",
+      "metrics": [
+        "Offline evaluation platform (one of 3 founding engineers; total team size isn't stated): automated test runs that gate every model and orchestration release of Copilot Studio; thousands of evaluation runs a week over thousands of scenarios; change-to-eval time cut from weeks to minutes",
+        "Online evaluation platform (one of 4 founding engineers; total team size isn't stated): an event-driven pipeline that captures agent traces and scores millions of production conversations a day with LLM-as-a-judge evaluators",
+        "Experimentation control plane (sole architect): prompts, models and feature flags moved into versioned config, so a shadow experiment launches with an API call in minutes instead of a code deploy that took days; powers shadow experiments across multiple services",
+        "Shadow replay (sole architect): replays real production conversations against a candidate prompt or model; used by partner teams to investigate regressions",
+        "AI quality hub (tech lead): led an AI-native core team of 4; the platform grew to 100+ contributors across many teams; AI code review on nearly every PR; hundreds of monthly users; hundreds of merged pull requests of his own in 2026",
+        "Agent-quality data platform (designer): a telemetry pipeline turning raw agent runtime events into daily quality facts, built for reliability (replay-idempotent ingestion, row-count checks before every checkpoint, self-healing orchestration); multi-region, with freshness alerting",
+        "Evaluation data for AI agents through an MCP server (look up results, track down regressions and review failures); production reliability scorecards and trajectory analytics; studies on agent cost, retries and model–tool fit; security and compliance hardening",
+        "Side projects: AgentDeck (a dashboard for running fleets of coding agents) and runningPal (an agentic AI running coach; building a public eval study of its LLM judges)",
+        "Business Copilot AI Dataverse plugins (architected and shipped): deployed to millions of customer environments; North America rollout cut from weeks to days",
+        "Azure AD directory data platform: a high-throughput, in-order, no-loss change pipeline for millions of tenants; built a restart-safe data-repair system"
+      ],
+      "tags": [
+        "highlights",
+        "impact",
+        "biggest",
+        "shipped",
+        "built",
+        "accomplishments",
+        "achievements",
+        "from zero",
+        "founding",
+        "scale",
+        "led",
+        "overview",
+        "best work"
+      ]
+    },
+    {
+      "id": "microsoft",
+      "type": "role",
+      "title": "Microsoft",
+      "period": "May 2021 – present",
+      "start": "2021-05",
+      "org": "Microsoft, Redmond, WA",
+      "role": "",
+      "summary": "Three teams at Microsoft: Azure Active Directory's directory data platform, then Business Applications AI (Dynamics 365 / Power Platform), then Copilot Studio AI evaluation and agent quality.",
+      "metrics": [],
+      "tags": [
+        "microsoft",
+        "career",
+        "senior software engineer"
+      ],
+      "positions": [
+        {
+          "title": "Software Engineer II",
+          "from": "2021-05",
+          "to": "2024-09"
+        },
+        {
+          "title": "Senior Software Engineer",
+          "from": "2024-09",
+          "to": "present"
+        }
+      ]
+    },
+    {
+      "id": "ms-copilot-studio",
+      "type": "role",
+      "title": "Copilot Studio — AI Evaluation & Agent Quality",
+      "period": "Dec 2024 – present",
+      "start": "2024-12",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Tech lead of the AI quality and experimentation platform",
+      "summary": "Copilot Studio (used by 230,000+ organizations, including 90% of the Fortune 500) is Microsoft's enterprise platform for building LLM agents. Peter builds the platforms that evaluate, experiment on and improve those agents in production.",
+      "metrics": [
+        "Copilot Studio is used by 230,000+ organizations, including 90% of the Fortune 500"
+      ],
+      "tags": [
+        "copilot studio",
+        "ai evaluation",
+        "agent quality",
+        "current",
+        "now"
+      ],
+      "positions": [
+        {
+          "title": "Senior Software Engineer",
+          "from": "2024-12",
+          "to": "present"
+        }
+      ],
+      "references": [
+        {
+          "what": "Microsoft Build 2025 blog, May 19 2025: \"more than 230,000 organizations—including 90% of the Fortune 500—use Copilot Studio\"",
+          "url": "https://www.microsoft.com/en-us/copilot/blog/2025/05/19/introducing-microsoft-365-copilot-tuning-multi-agent-orchestration-and-more-from-microsoft-build-2025/"
+        }
+      ]
+    },
+    {
+      "id": "cs-offline-eval",
+      "type": "project",
+      "title": "Offline evaluation platform",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Founding engineer (one of 3 founding engineers)",
+      "summary": "Offline evaluation platform that gates every model and orchestration release (a change to the models or to the logic that plans the agent's steps). Peter designed the run infrastructure: config-defined test suites, a scheduler and parallel workers. He was one of 3 founding engineers; total team size isn't stated.",
+      "metrics": [
+        "Change-to-eval time cut from weeks to minutes",
+        "Thousands of evaluation runs a week",
+        "Thousands of scenarios",
+        "Gates every model and orchestration release"
+      ],
+      "tags": [
+        "offline evaluation",
+        "eval",
+        "release gating",
+        "test suites",
+        "scheduler",
+        "platform"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-online-eval",
+      "type": "project",
+      "title": "Online evaluation platform",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Founding engineer (one of 4 founding engineers)",
+      "summary": "Online evaluation platform: an event-driven pipeline that captures agent traces (planner steps, tool calls, retrieval) and scores production conversations with configurable LLM-as-a-judge evaluators. He was one of 4 founding engineers; total team size isn't stated.",
+      "metrics": [
+        "Scores millions of production conversations a day"
+      ],
+      "tags": [
+        "online evaluation",
+        "eval",
+        "llm-as-a-judge",
+        "judge",
+        "tracing",
+        "observability",
+        "event-driven"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-config-control-plane",
+      "type": "project",
+      "title": "Agent runtime configuration control plane",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Sole architect",
+      "summary": "Moved prompts, models and feature flags into versioned config with shadow overrides and an audit trail, so a shadow experiment launches with an API call instead of a code deploy.",
+      "metrics": [
+        "Shadow-experiment launch cut from days (a code deploy) to minutes (an API call)",
+        "Powers shadow experiments across multiple services"
+      ],
+      "tags": [
+        "experimentation",
+        "shadow experiments",
+        "config",
+        "control plane",
+        "feature flags",
+        "prompts"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-shadow-replay",
+      "type": "project",
+      "title": "Shadow experiment replay platform",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Sole architect",
+      "summary": "Counterfactual evaluation that replays real production conversations against a candidate prompt or model using recorded model I/O.",
+      "metrics": [
+        "Used by partner teams to investigate regressions"
+      ],
+      "tags": [
+        "counterfactual",
+        "replay",
+        "evaluation",
+        "eval",
+        "shadow experiments",
+        "regressions"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-quality-hub",
+      "type": "project",
+      "title": "AI quality hub (internal quality insights & experimentation platform)",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "UI, MCP and data layer",
+      "summary": "The hub where people and AI agents track quality (offline evals, judge scores, regressions, model scorecards), run shadow and A/B experiments and trace releases end to end.",
+      "metrics": [
+        "Hundreds of monthly users, plus AI agents",
+        "Bronze/silver/gold data pipelines",
+        "De-identified data"
+      ],
+      "tags": [
+        "quality hub",
+        "observability",
+        "dashboard",
+        "mcp",
+        "data pipelines",
+        "experimentation"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-ai-native-team",
+      "type": "project",
+      "title": "Team leadership (AI quality hub)",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Tech lead",
+      "summary": "Led the AI quality hub's 4-engineer core team on an AI-native workflow: AI code review, agent skills for triage and review, and gated CI/CD. Built agent skills and automation for the team (scheduled AI PR-review loops, PR triage into sprints, approval reminders, auto-generated release notes and daily report generation) and a read-only GitHub App that surfaces PR status inside the hub.",
+      "metrics": [
+        "AI code review on nearly every PR",
+        "The platform grew to 100+ contributors across many teams",
+        "Hundreds of merged pull requests in 2026 across the AI evaluation and observability platform"
+      ],
+      "tags": [
+        "leadership",
+        "tech lead",
+        "ai-native",
+        "team",
+        "code review",
+        "agents"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-quality-data-platform",
+      "type": "project",
+      "title": "Agent-quality data platform",
+      "period": "2026",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Designer",
+      "summary": "The data layer of the AI quality hub: a bronze-to-silver telemetry pipeline that turns raw agent runtime events into daily quality facts (LLM calls, time to first token and first answer, tool-call success, knowledge-retrieval calls and token usage); multi-region, with freshness alerting.",
+      "metrics": [
+        "Ingestion that can safely be replayed without double-counting (replay-idempotent)",
+        "Row-count verification before every checkpoint, to prevent silent data loss",
+        "Multi-region, with freshness alerting",
+        "A self-healing orchestrator",
+        "Safe chunked backfills and gap recovery"
+      ],
+      "tags": [
+        "data platform",
+        "telemetry",
+        "pipeline",
+        "reliability",
+        "observability",
+        "quality hub"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-agent-reliability",
+      "type": "project",
+      "title": "Production agent reliability and trajectory analytics",
+      "period": "2026",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Built",
+      "summary": "Reliability scorecards and runtime-health views for agents in production, plus agent-loop trajectory metrics.",
+      "metrics": [
+        "Composite reliability tiers, SLA breakdowns and reconciled failure signals",
+        "Trajectory metrics: tool-error recovery per model, model-tool fit, sensitivity on hard cases and turns per conversation"
+      ],
+      "tags": [
+        "reliability",
+        "scorecards",
+        "trajectory",
+        "agents",
+        "production",
+        "observability",
+        "runtime health"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-eval-tooling",
+      "type": "project",
+      "title": "Evaluation tooling engineers use daily",
+      "period": "2026",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Built",
+      "summary": "Run-detail views with turn-level pass rates, assertions split by intent (such as answer quality vs. citation quality), model scorecards with regression guards and drill-down from a scorecard cell to the failing test, and AI-generated daily quality briefs.",
+      "metrics": [],
+      "tags": [
+        "eval",
+        "evaluation",
+        "tooling",
+        "scorecards",
+        "regression",
+        "quality briefs"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-eval-mcp",
+      "type": "project",
+      "title": "Evaluation data for AI agents, through MCP",
+      "period": "2026",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Built",
+      "summary": "An MCP server that lets AI agents and engineers' own tools work with evaluation data: look up results, track down regressions and review failures.",
+      "metrics": [],
+      "tags": [
+        "mcp",
+        "agents",
+        "eval",
+        "evaluation",
+        "model context protocol",
+        "tooling"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-agent-research",
+      "type": "project",
+      "title": "Studies of agent behavior",
+      "period": "2026",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Wrote",
+      "summary": "Studies on agent cost, retries and model–tool fit.",
+      "metrics": [],
+      "tags": [
+        "research",
+        "studies",
+        "agents",
+        "cost",
+        "retries",
+        "model-tool fit"
+      ],
+      "status": "completed",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-release-engineering",
+      "type": "project",
+      "title": "Release engineering",
+      "period": "2026",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Built",
+      "summary": "Staged releases with approval gates, a guarded rollback pipeline that skips the rebuild, signed binaries, and auto-heal on sustained health-check failures.",
+      "metrics": [],
+      "tags": [
+        "release",
+        "ci/cd",
+        "rollback",
+        "deployment",
+        "reliability"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-runtime-rearchitecture",
+      "type": "project",
+      "title": "Agent runtime upgrade: evaluation",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Evaluation partner",
+      "summary": "Evaluation partner for an agent runtime upgrade: built old-vs-new scorecards and a daily quality report, and ran studies on agent cost, retries and model–tool fit.",
+      "metrics": [],
+      "tags": [
+        "agent runtime",
+        "scorecards",
+        "evaluation",
+        "eval",
+        "studies"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "cs-security",
+      "type": "project",
+      "title": "Security & compliance — evaluation and shadow services",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Copilot Studio",
+      "role": "Security & compliance champion",
+      "summary": "Security and compliance champion for the evaluation and shadow services.",
+      "metrics": [
+        "Led security and compliance hardening (threat models, identity, network isolation, supply chain)"
+      ],
+      "tags": [
+        "security",
+        "compliance",
+        "threat modeling",
+        "sdl"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "ms-bizapps-ai",
+      "type": "role",
+      "title": "Business Applications AI (Dynamics 365 / Power Platform)",
+      "period": "Aug 2022 – Nov 2024",
+      "start": "2022-08",
+      "org": "Microsoft · Business Applications AI",
+      "role": "",
+      "summary": "Productionized an internal ML training and release platform and shipped the Business Copilot AI Dataverse plugins.",
+      "metrics": [],
+      "tags": [
+        "dynamics 365",
+        "power platform",
+        "ml",
+        "machine learning"
+      ],
+      "positions": [
+        {
+          "title": "Software Engineer II",
+          "from": "2022-08",
+          "to": "2024-09"
+        },
+        {
+          "title": "Senior Software Engineer",
+          "from": "2024-09",
+          "to": "2024-11"
+        }
+      ]
+    },
+    {
+      "id": "d365-ml-platform",
+      "type": "project",
+      "title": "ML model deployment platform",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Business Applications AI",
+      "role": "",
+      "summary": "Productionized an internal ML training and release platform into a multi-team service for deploying real-time and batch inference models, with CI/CD and end-to-end model testing.",
+      "metrics": [
+        "Delivered the production identity and access model",
+        "Migrated all real-time models to shared production compute",
+        "Onboarded partner product teams"
+      ],
+      "tags": [
+        "ml platform",
+        "model deployment",
+        "inference",
+        "ci/cd",
+        "model testing"
+      ],
+      "status": "past",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "d365-copilot-plugins",
+      "type": "project",
+      "title": "Business Copilot AI Dataverse plugins",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Business Applications AI",
+      "role": "Architected and shipped",
+      "summary": "Architected and shipped the Business Copilot AI Dataverse plugins.",
+      "metrics": [
+        "Deployed to millions of customer environments",
+        "North America rollout cut from weeks to days by moving to a faster deployment pipeline"
+      ],
+      "tags": [
+        "copilot",
+        "plugins",
+        "dataverse",
+        "deployment"
+      ],
+      "status": "past",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "ms-azure-ad",
+      "type": "role",
+      "title": "Azure AD — Directory Data Platform",
+      "period": "May 2021 – Jul 2022",
+      "start": "2021-05",
+      "org": "Microsoft · Azure Active Directory (now Microsoft Entra ID)",
+      "role": "",
+      "summary": "Worked on the worldwide directory change-distribution pipeline: a high-throughput, in-order, no-loss change pipeline for millions of tenants.",
+      "metrics": [
+        "Millions of tenants"
+      ],
+      "tags": [
+        "azure ad",
+        "entra id",
+        "distributed systems",
+        "streaming"
+      ],
+      "positions": [
+        {
+          "title": "Software Engineer II",
+          "from": "2021-05",
+          "to": "2022-07"
+        }
+      ]
+    },
+    {
+      "id": "aad-data-repair",
+      "type": "project",
+      "title": "Restart-safe data-repair system",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Azure Active Directory",
+      "role": "Built",
+      "summary": "Built a restart-safe data-repair system for the directory change pipeline.",
+      "metrics": [],
+      "tags": [
+        "distributed systems",
+        "repair",
+        "reliability"
+      ],
+      "status": "past",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "aad-backfill",
+      "type": "project",
+      "title": "Tenant-data backfill & operations",
+      "period": "",
+      "start": "",
+      "org": "Microsoft · Azure Active Directory",
+      "role": "Led",
+      "summary": "Led the tenant-data backfill that kept a GA on schedule; built operator tooling and backup automation.",
+      "metrics": [
+        "Backfill done in 1 week"
+      ],
+      "tags": [
+        "backfill",
+        "operations",
+        "reliability"
+      ],
+      "status": "past",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "gensler",
+      "type": "role",
+      "title": "Gensler — Designer / Design & Technology Lead",
+      "period": "Aug 2016 – May 2021",
+      "start": "2016-08",
+      "org": "Gensler, San Francisco, CA",
+      "role": "",
+      "summary": "Design and technology lead on landmark projects. Built real-time parametric design software that let clients change a design live while visualization, cost estimates, fabrication and construction plans updated instantly.",
+      "metrics": [
+        "One Embarcadero Center lobby: 2020 AIA San Francisco Interior Architecture Merit Award",
+        "Led the 100 Stockton facade design, now built"
+      ],
+      "tags": [
+        "architecture",
+        "architect",
+        "design",
+        "parametric",
+        "computational design"
+      ],
+      "positions": [
+        {
+          "title": "Designer / Design & Technology Lead",
+          "from": "2016-08",
+          "to": "2021-05"
+        }
+      ]
+    },
+    {
+      "id": "one-embarcadero",
+      "type": "project",
+      "title": "One Embarcadero Center lobby",
+      "period": "",
+      "start": "",
+      "org": "Gensler, San Francisco, CA",
+      "role": "",
+      "summary": "Landmark lobby project at Gensler.",
+      "metrics": [
+        "2020 AIA San Francisco Interior Architecture Merit Award",
+        "Interior Design Best of Year 2020",
+        "Cover of Architectural Record"
+      ],
+      "tags": [
+        "architecture",
+        "award",
+        "interior",
+        "gensler"
+      ],
+      "status": "past",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "stockton-100",
+      "type": "project",
+      "title": "100 Stockton facade",
+      "period": "",
+      "start": "",
+      "org": "Gensler, San Francisco, CA",
+      "role": "Led the facade design",
+      "summary": "Facade design at Gensler, now built.",
+      "metrics": [],
+      "tags": [
+        "architecture",
+        "facade",
+        "gensler"
+      ],
+      "status": "past",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "berkeley-march",
+      "type": "education",
+      "title": "UC Berkeley — Master of Architecture",
+      "period": "2015 – 2016",
+      "start": "2015",
+      "org": "University of California, Berkeley",
+      "role": "Master of Architecture",
+      "summary": "Focus on digital and additive manufacturing; partnered with Autodesk on an end-to-end workflow spanning computational form-finding, real-time 3D visualization, real-time cost estimation, and construction and manufacturing tracking.",
+      "metrics": [],
+      "tags": [
+        "education",
+        "architecture",
+        "computational design",
+        "autodesk",
+        "berkeley"
+      ]
+    },
+    {
+      "id": "tianjin-barch",
+      "type": "education",
+      "title": "Tianjin University — Bachelor of Architecture",
+      "period": "2007 – 2011",
+      "start": "2007",
+      "org": "Tianjin University",
+      "role": "Bachelor of Architecture",
+      "summary": "Undergraduate degree in architecture.",
+      "metrics": [],
+      "tags": [
+        "education",
+        "architecture",
+        "tianjin"
+      ]
+    },
+    {
+      "id": "agentdeck",
+      "type": "project",
+      "title": "AgentDeck",
+      "period": "2026",
+      "start": "",
+      "org": "Side project, 2026",
+      "role": "",
+      "summary": "Web dashboard for running and coordinating fleets of Claude Code agents; a host agent routes work over MCP, with shared fleet memory, real-time completion reporting and a mobile view.",
+      "metrics": [],
+      "tags": [
+        "side project",
+        "agents",
+        "claude code",
+        "mcp",
+        "dashboard"
+      ],
+      "status": "completed",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "runningpal",
+      "type": "project",
+      "title": "runningPal",
+      "period": "2026 (in progress)",
+      "start": "",
+      "org": "Personal side project",
+      "role": "",
+      "summary": "Agentic AI running coach that reads Apple Health training data, remembers injuries and adapts training and recovery plans; building a public eval study of its LLM judges.",
+      "metrics": [],
+      "tags": [
+        "side project",
+        "running",
+        "coach",
+        "agents",
+        "llm judges",
+        "eval",
+        "personal",
+        "current",
+        "now"
+      ],
+      "status": "in progress",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "this-site",
+      "type": "project",
+      "title": "This website (peterjin.dev)",
+      "period": "2026",
+      "start": "",
+      "org": "Side project, 2026",
+      "role": "Built",
+      "summary": "An AI agent that answers questions about Peter from this knowledge base, with a second AI (an LLM judge) that checks every answer before it is shown. Visitors' calls in Beat the Judge feed a live calibration of the judge (agreement and Cohen's kappa, published on the site); the offline labels used to compare judge versions were annotated by AI, not people. It also has regression evals, canned attacks and a public incident log.",
+      "metrics": [],
+      "tags": [
+        "side project",
+        "this site",
+        "website",
+        "llm judge",
+        "evaluation",
+        "visitor labels",
+        "calibration",
+        "beat the judge"
+      ],
+      "status": "active",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "this-site-lessons",
+      "type": "project",
+      "title": "What building Ask Peter taught him about judging AI",
+      "period": "2026",
+      "start": "",
+      "org": "Side project, 2026 (this website)",
+      "role": "",
+      "summary": "Lessons Peter took from building this site's LLM judge, each drawn from results published on the site. On this project, the hard part of judging agent quality was not writing the judge but knowing how far to trust it: the judge needs tests of its own, a small test set can't tell two versions apart, and plain code checks catch mistakes the judge misses.",
+      "metrics": [
+        "The same judge can disagree with itself: judging the same 111 drafts twice, judge v3's end-to-end result changed on 9 and judge v4's on 2. An earlier count, 9 of 43 questions whose runs disagreed in experiment retrieval-001, mixed agent and judge variation.",
+        "Promoting a judge is a trade-off: on 43 held-out labels, judge v4 wrongly withheld 1 answer the labels said to release (v3: 7) but wrongly released 6 the labels said to withhold (v3: 5). Fewer false withholds came with a little more leniency.",
+        "The labels matter as much as the judge: 40 of the 43 labels that promoted judge v4 were made by an AI annotator, not people (the other 3 are Beat the Judge gold labels), so they are another model's calls, not ground truth. The live check compares the judge with visitors' own Pass/Flag calls in Beat the Judge.",
+        "A judge can accept a false premise: an answer to a question about a job at a made-up employer scored groundedness 1.0 from judge v4, and only the code citation check withheld it. Code now flags any answer sentence that repeats a name only the question used, and judge v5's example now marks such a sentence unsupported.",
+        "Small test sets can't settle close calls: experiment retrieval-001, which compared ways for the agent to find knowledge-base entries, was inconclusive. With 43 questions, the smallest difference it could detect was 10.2 to 17.7 points, so a 5-point margin was out of reach; showing one would take about 180 to 498 questions.",
+        "Code checks catch what the judge misses: a citation check confirms every cited source was actually read in that run, and code lines up each claim the judge supports with a passage of its source (284 of 355 claims, 80%, on logged answers). The judge also over-flags: of 22 sampled withheld answers, a separate AI annotator found 8 that were correct."
+      ],
+      "tags": [
+        "field",
+        "ai evaluation",
+        "evaluating ai",
+        "llm judge",
+        "llm-as-a-judge",
+        "judging",
+        "agent quality",
+        "lessons",
+        "learned",
+        "views",
+        "hardest part",
+        "pitfalls",
+        "eval design",
+        "labels",
+        "false premise",
+        "sample size",
+        "statistical power",
+        "retrieval evaluation",
+        "rag",
+        "citation check",
+        "grounding",
+        "this site"
+      ],
+      "as_of": "2026-12"
+    },
+    {
+      "id": "interests",
+      "type": "interest",
+      "title": "Outside work",
+      "period": "",
+      "start": "",
+      "org": "",
+      "role": "",
+      "summary": "Marathons, mountain biking and snowboarding.",
+      "metrics": [
+        "Marathons: Chicago 2026, San Francisco 2025"
+      ],
+      "tags": [
+        "interests",
+        "hobbies",
+        "outside work",
+        "personal",
+        "running",
+        "marathons",
+        "mountain biking",
+        "snowboarding"
+      ]
+    },
+    {
+      "id": "skills",
+      "type": "skills",
+      "title": "Skills",
+      "period": "",
+      "start": "",
+      "org": "",
+      "role": "",
+      "summary": "Languages: C#/.NET, Python, Java, KQL. Agents & LLM platforms: agent runtimes and harnesses, tool integration, Model Context Protocol (MCP), prompt and model configuration, agent tracing (planner steps, tool calls), agentic and multi-agent coding workflows (Claude Code, GitHub Copilot). AI evaluation & experimentation: offline and online evaluation, LLM-as-a-judge, agent and conversation evaluation, release gating, regression detection, shadow and A/B experimentation, counterfactual replay, synthetic test traffic.",
+      "metrics": [
+        "ML platform: real-time and batch model deployment, model CI/CD, end-to-end model testing, model registry and versioning",
+        "Distributed systems & data: event streaming, in-order and no-loss delivery, checkpointing and recovery, backfill and reconciliation, bronze/silver/gold data pipelines, Azure Data Explorer (Kusto), de-identification",
+        "Cloud & operations: Azure, CI/CD, incident response, threat modeling, SDL compliance"
+      ],
+      "tags": [
+        "skills",
+        "languages",
+        "tech stack"
+      ]
+    }
+  ]
+}

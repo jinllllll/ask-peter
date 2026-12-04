@@ -1,0 +1,79 @@
+{
+  "_help": "Career only, newest first: current work at the top, the oldest at the bottom. Entries with \"group\": \"earlier\" are collapsed into an \"Earlier\" section. To add a photo, put the file in images/timeline/ and set photo to its path (for example \"images/timeline/berkeley.jpg\"), alt to a short description of the image, and caption to an optional line shown under it. Leave photo null for no photo, and place empty where it would repeat the entry above. Side projects go in \"also\" and personal interests in \"outside\": each is a single light line at the bottom, never a milestone.",
+  "also": "AgentDeck, a dashboard for fleets of coding agents, and runningPal, an AI running coach.",
+  "outside": "Marathons (Chicago 2026, San Francisco 2025), mountain biking and snowboarding.",
+  "milestones": [
+    {
+      "id": "copilot-studio",
+      "year": "Now",
+      "place": "Redmond · on Copilot Studio since Dec 2024",
+      "title": "Copilot Studio: AI evaluation & agent quality",
+      "text": "Tech lead of the AI quality and experimentation platform: offline evals that gate every release of the models and of the agent's planning logic, and online evals scoring millions of conversations a day.",
+      "kb": "ms-copilot-studio",
+      "photo": null,
+      "alt": "",
+      "caption": ""
+    },
+    {
+      "id": "dynamics-ai",
+      "year": "2022",
+      "place": "",
+      "title": "Business Applications AI",
+      "text": "Shipped ML deployment and Copilot AI features used in millions of customer environments.",
+      "kb": "ms-bizapps-ai",
+      "photo": null,
+      "alt": "",
+      "caption": ""
+    },
+    {
+      "id": "azure-ad",
+      "year": "2021",
+      "place": "",
+      "title": "Azure AD: directory data platform",
+      "text": "In-order, no-loss delivery of directory changes for millions of tenants.",
+      "kb": "ms-azure-ad",
+      "photo": null,
+      "alt": "",
+      "caption": ""
+    },
+    {
+      "id": "gensler",
+      "year": "2016",
+      "place": "San Francisco",
+      "title": "Designer / Design & Technology Lead at Gensler",
+      "text": "Built real-time parametric design software.",
+      "kb": "gensler",
+      "photo": null,
+      "alt": "",
+      "caption": "",
+      "group": "earlier",
+      "label": "Gensler"
+    },
+    {
+      "id": "berkeley",
+      "year": "2015",
+      "place": "Berkeley",
+      "title": "Master of Architecture, UC Berkeley",
+      "text": "Digital and additive manufacturing; partnered with Autodesk on an end-to-end workflow from computational form-finding to construction tracking.",
+      "kb": "berkeley-march",
+      "photo": null,
+      "alt": "",
+      "caption": "",
+      "group": "earlier",
+      "label": "UC Berkeley"
+    },
+    {
+      "id": "tianjin",
+      "year": "2007",
+      "place": "Tianjin",
+      "title": "Architecture school",
+      "text": "Bachelor of Architecture at Tianjin University (2007–2011).",
+      "kb": "tianjin-barch",
+      "photo": null,
+      "alt": "",
+      "caption": "",
+      "group": "earlier",
+      "label": "Tianjin University"
+    }
+  ]
+}

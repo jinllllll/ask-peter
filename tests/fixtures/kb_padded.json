@@ -1,0 +1,1280 @@
+{
+ "_help": "Test fixture for retrieval-001's scaling probe: 60 invented distractor entries (ids zz-*) added to the real knowledge base named by base. Every entry here is synthetic and describes a fictional test persona, not Peter Jin. The API's knowledge-base loader (KB_FILE) rejects synthetic entries outside tests (NODE_ENV=test). Renamed after the probe ran: the logged runs used an earlier copy that listed these entries under Peter's name (see RESULTS.md).",
+ "synthetic": true,
+ "synthetic_subject": {
+  "name": "Avery Placeholder",
+  "fictional": true
+ },
+ "base": "../../api/data/kb.json",
+ "entries": [
+  {
+   "id": "zz-flaky-test-tracker",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Flaky test tracker",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "A small service that reruns failed CI tests, tags flaky ones and posts a weekly list to the owning repos.",
+   "metrics": [
+    "Flags tests that fail then pass on rerun"
+   ],
+   "tags": [
+    "ci/cd",
+    "flaky tests",
+    "testing",
+    "tooling"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-latency-heatmap",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Request latency heatmap",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A hackathon dashboard that renders p50/p99 request latency as a heatmap by endpoint and hour.",
+   "metrics": [],
+   "tags": [
+    "latency",
+    "dashboard",
+    "telemetry",
+    "hackathon"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-prompt-diff-cli",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Prompt diff CLI",
+   "period": "",
+   "start": "",
+   "org": "Open-source",
+   "role": "Wrote",
+   "summary": "A command-line tool that diffs two prompt templates and highlights changed variables and instructions.",
+   "metrics": [],
+   "tags": [
+    "prompts",
+    "cli",
+    "open source",
+    "tooling"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-schema-drift-alerts",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Schema drift alerts",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "Nightly job that compares table schemas against a checked-in contract and opens an issue when columns change.",
+   "metrics": [
+    "Runs nightly"
+   ],
+   "tags": [
+    "data quality",
+    "schema",
+    "alerts",
+    "pipeline"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-eval-notebook-kit",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Evaluation notebook starter kit",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Wrote",
+   "summary": "Template notebooks for loading test-set results, computing pass rates and plotting confusion matrices.",
+   "metrics": [],
+   "tags": [
+    "evaluation",
+    "notebooks",
+    "metrics",
+    "templates"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-talk-tracing-basics",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Talk: distributed tracing basics",
+   "period": "",
+   "start": "",
+   "org": "Conference talk",
+   "role": "Speaker",
+   "summary": "A meetup talk on spans, trace context propagation and sampling trade-offs for small services.",
+   "metrics": [],
+   "tags": [
+    "tracing",
+    "observability",
+    "talk",
+    "meetup"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-blog-canary-deploys",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Blog post: canary deploys on a budget",
+   "period": "",
+   "start": "",
+   "org": "Blog post",
+   "role": "Wrote",
+   "summary": "Blog post describing a simple canary rollout using weighted routing and a health-check script.",
+   "metrics": [],
+   "tags": [
+    "deployment",
+    "canary",
+    "ci/cd",
+    "blog"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-feature-store-poc",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Feature store proof of concept",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A two-day prototype of an offline/online feature store backed by Parquet files and a key-value cache.",
+   "metrics": [],
+   "tags": [
+    "ml",
+    "feature store",
+    "prototype",
+    "hackathon"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-log-sampler-lib",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Structured log sampler",
+   "period": "",
+   "start": "",
+   "org": "Open-source",
+   "role": "Wrote",
+   "summary": "A small library that samples structured logs by severity and key, keeping all errors and a fraction of info logs.",
+   "metrics": [
+    "Keeps every error-level log"
+   ],
+   "tags": [
+    "logging",
+    "telemetry",
+    "sampling",
+    "library"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-ab-calc-widget",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "A/B test calculator widget",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "Built",
+   "summary": "A browser widget that estimates sample size and minimum detectable effect for a two-arm experiment.",
+   "metrics": [],
+   "tags": [
+    "experimentation",
+    "a/b testing",
+    "statistics",
+    "web"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-onnx-export-guide",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "ONNX export guide",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Wrote",
+   "summary": "Internal wiki guide on exporting small PyTorch models to ONNX and checking output parity before serving.",
+   "metrics": [],
+   "tags": [
+    "ml deployment",
+    "onnx",
+    "inference",
+    "documentation"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-retry-budget-study",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Retry budget study",
+   "period": "",
+   "start": "",
+   "org": "Study group",
+   "role": "Wrote",
+   "summary": "A write-up comparing exponential backoff, jitter and retry budgets on a toy service under injected faults.",
+   "metrics": [],
+   "tags": [
+    "retries",
+    "reliability",
+    "resilience",
+    "study"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-dashboard-linter",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Dashboard linter",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "A script that checks dashboard JSON for missing units, unlabeled axes and stale queries.",
+   "metrics": [],
+   "tags": [
+    "dashboard",
+    "linting",
+    "observability",
+    "tooling"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-chatbot-eval-harness",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Toy chatbot evaluation harness",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "Built",
+   "summary": "A hobby harness that runs a fixed question set against a local chatbot and scores answers by keyword rubric.",
+   "metrics": [
+    "A few dozen fixed questions"
+   ],
+   "tags": [
+    "evaluation",
+    "chatbot",
+    "rubrics",
+    "llm"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-etl-dry-run",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "ETL dry-run mode",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "Added a dry-run flag to a batch ETL job that reports row counts and sample diffs without writing output.",
+   "metrics": [],
+   "tags": [
+    "etl",
+    "pipeline",
+    "data quality",
+    "batch"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-arch-decision-records",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Architecture decision record template",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Wrote",
+   "summary": "A lightweight ADR template and folder convention adopted by a small internal repo.",
+   "metrics": [],
+   "tags": [
+    "architecture",
+    "design",
+    "documentation",
+    "adr"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-gpu-cost-sheet",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "GPU cost estimation sheet",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A spreadsheet model estimating inference cost per request across batch sizes and instance types.",
+   "metrics": [],
+   "tags": [
+    "inference",
+    "cost",
+    "gpu",
+    "ml deployment"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-synthetic-data-gen",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Synthetic test data generator",
+   "period": "",
+   "start": "",
+   "org": "Open-source",
+   "role": "Wrote",
+   "summary": "A small package that generates fake but schema-valid records for pipeline integration tests.",
+   "metrics": [],
+   "tags": [
+    "test data",
+    "pipeline",
+    "testing",
+    "library"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-slo-burn-bot",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "SLO burn-rate chat bot",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A chat bot that posts error-budget burn rates for a demo service and links to the relevant dashboard.",
+   "metrics": [],
+   "tags": [
+    "slo",
+    "alerting",
+    "observability",
+    "bot"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-agent-tool-mock",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Agent tool-call mocking library",
+   "period": "",
+   "start": "",
+   "org": "Open-source",
+   "role": "Wrote",
+   "summary": "Test helpers that replace an agent's external tool calls with recorded fixtures for deterministic unit tests.",
+   "metrics": [],
+   "tags": [
+    "agents",
+    "tool calls",
+    "testing",
+    "mocking"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-talk-data-contracts",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Talk: data contracts in practice",
+   "period": "",
+   "start": "",
+   "org": "Conference talk",
+   "role": "Speaker",
+   "summary": "A short talk on writing producer-owned data contracts and validating them in CI.",
+   "metrics": [],
+   "tags": [
+    "data contracts",
+    "data quality",
+    "ci/cd",
+    "talk"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-embedding-viz",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Embedding visualizer",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "Built",
+   "summary": "A web page that projects text embeddings to 2D with UMAP and colors points by label.",
+   "metrics": [],
+   "tags": [
+    "embeddings",
+    "visualization",
+    "ml",
+    "web"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-pr-size-report",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Pull request size report",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "A weekly report summarizing pull request sizes and review turnaround for a small repo.",
+   "metrics": [],
+   "tags": [
+    "code review",
+    "metrics",
+    "reporting",
+    "tooling"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-blue-green-demo",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Blue-green deployment demo",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Built",
+   "summary": "Course project demonstrating blue-green deployment with a load balancer switch and smoke tests.",
+   "metrics": [],
+   "tags": [
+    "deployment",
+    "blue-green",
+    "ci/cd",
+    "course"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-queue-backpressure",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Queue backpressure experiment",
+   "period": "",
+   "start": "",
+   "org": "Study group",
+   "role": "Built",
+   "summary": "A study-group experiment measuring consumer lag when a message queue's producers outpace workers.",
+   "metrics": [],
+   "tags": [
+    "queues",
+    "backpressure",
+    "event-driven",
+    "latency"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-model-card-gen",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Model card generator",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A script that fills a model card template from training metadata and evaluation outputs.",
+   "metrics": [],
+   "tags": [
+    "ml",
+    "model cards",
+    "documentation",
+    "evaluation"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-rag-chunking-blog",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Blog post: chunking strategies for retrieval",
+   "period": "",
+   "start": "",
+   "org": "Blog post",
+   "role": "Wrote",
+   "summary": "Blog post comparing fixed-size, sentence and heading-based chunking on a small document set.",
+   "metrics": [],
+   "tags": [
+    "retrieval",
+    "rag",
+    "chunking",
+    "blog"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-trace-sampler-tuning",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Trace sampling tuning",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "Tuned tail-based trace sampling rules for a staging cluster to keep slow and failed requests.",
+   "metrics": [
+    "Keeps all traces with errors"
+   ],
+   "tags": [
+    "tracing",
+    "sampling",
+    "telemetry",
+    "observability"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-config-validator",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Config file validator",
+   "period": "",
+   "start": "",
+   "org": "Open-source",
+   "role": "Wrote",
+   "summary": "A JSON Schema based validator that checks service config files in pre-commit hooks.",
+   "metrics": [],
+   "tags": [
+    "config",
+    "validation",
+    "ci/cd",
+    "library"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-llm-judge-bias-notes",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Notes on LLM judge position bias",
+   "period": "",
+   "start": "",
+   "org": "Study group",
+   "role": "Wrote",
+   "summary": "Study-group notes reproducing position bias in pairwise LLM grading on a toy dataset.",
+   "metrics": [],
+   "tags": [
+    "llm-as-a-judge",
+    "evaluation",
+    "bias",
+    "study"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-dq-null-checks",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Null-rate data checks",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "Added null-rate and range checks to a daily ingestion job, with a summary table per run.",
+   "metrics": [],
+   "tags": [
+    "data quality",
+    "checks",
+    "ingestion",
+    "pipeline"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-cold-start-bench",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Serverless cold-start benchmark",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "Built",
+   "summary": "A benchmark comparing cold-start latency of small functions across runtimes and memory sizes.",
+   "metrics": [],
+   "tags": [
+    "latency",
+    "serverless",
+    "benchmark",
+    "performance"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-experiment-registry",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Experiment registry prototype",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A prototype registry that records experiment hypotheses, variants and end dates in one table.",
+   "metrics": [],
+   "tags": [
+    "experimentation",
+    "registry",
+    "prototype",
+    "hackathon"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-k8s-probe-guide",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Health probe guide",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Wrote",
+   "summary": "A short guide on choosing liveness and readiness probes, with examples of common misconfigurations.",
+   "metrics": [],
+   "tags": [
+    "kubernetes",
+    "health checks",
+    "reliability",
+    "documentation"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-agent-planner-sandbox",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Agent planner sandbox",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "Built",
+   "summary": "A sandbox that logs each planning step of a toy agent and replays it step by step in the browser.",
+   "metrics": [],
+   "tags": [
+    "agents",
+    "planner",
+    "replay",
+    "debugging"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-metric-naming-rfc",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Metric naming conventions RFC",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Wrote",
+   "summary": "An RFC proposing consistent metric names, units and label sets for service telemetry.",
+   "metrics": [],
+   "tags": [
+    "telemetry",
+    "metrics",
+    "conventions",
+    "design"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-batch-scoring-job",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Batch scoring job template",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "A reusable template for nightly batch model scoring with input validation and output checksums.",
+   "metrics": [],
+   "tags": [
+    "batch inference",
+    "ml deployment",
+    "pipeline",
+    "template"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-talk-eval-pitfalls",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Talk: common evaluation pitfalls",
+   "period": "",
+   "start": "",
+   "org": "Conference talk",
+   "role": "Speaker",
+   "summary": "A lightning talk on test-set leakage, overfitting to benchmarks and unstable metrics.",
+   "metrics": [],
+   "tags": [
+    "evaluation",
+    "benchmarks",
+    "talk",
+    "ml"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-cache-hit-dashboard",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Cache hit-rate dashboard",
+   "period": "",
+   "start": "",
+   "org": "Hackathon",
+   "role": "Built",
+   "summary": "A dashboard tracking cache hit rate and eviction counts for a demo API.",
+   "metrics": [],
+   "tags": [
+    "caching",
+    "dashboard",
+    "performance",
+    "telemetry"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-dependency-bot",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Dependency update bot config",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "Configured automated dependency update pull requests with grouped updates and a weekly schedule.",
+   "metrics": [],
+   "tags": [
+    "dependencies",
+    "ci/cd",
+    "automation",
+    "supply chain"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-feature-flag-cleanup",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Stale feature flag finder",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Built",
+   "summary": "A script that finds feature flags unchanged for months and lists their code references.",
+   "metrics": [],
+   "tags": [
+    "feature flags",
+    "cleanup",
+    "tooling",
+    "config"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-prompt-regression-suite",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Prompt regression suite",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "Built",
+   "summary": "A small suite that snapshots model outputs for fixed prompts and flags large changes between versions.",
+   "metrics": [],
+   "tags": [
+    "prompts",
+    "regression",
+    "testing",
+    "llm"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-event-schema-registry",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Event schema registry demo",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Built",
+   "summary": "Course project using a schema registry to enforce compatible changes to event payloads.",
+   "metrics": [],
+   "tags": [
+    "event-driven",
+    "schema",
+    "compatibility",
+    "course"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-load-test-scripts",
+   "type": "project",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Load test scripts",
+   "period": "",
+   "start": "",
+   "org": "Internal tools guild",
+   "role": "Wrote",
+   "summary": "Load test scripts that ramp traffic on a staging endpoint and record latency percentiles.",
+   "metrics": [],
+   "tags": [
+    "load testing",
+    "latency",
+    "performance",
+    "staging"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-cert-mlops",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "MLOps fundamentals certificate",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Certificate",
+   "summary": "Online course covering model packaging, monitoring for drift and automated retraining pipelines.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "course",
+    "mlops",
+    "certificate"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-course-dist-systems",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Distributed systems short course",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Course",
+   "summary": "Short course on consensus, replication and failure detection, with lab exercises.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "course",
+    "distributed systems"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-cert-cloud-architect",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Cloud architecture design course",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Certificate",
+   "summary": "Course on designing multi-tier cloud architectures, availability zones and cost trade-offs.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "course",
+    "architecture",
+    "cloud"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-course-causal-inference",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Causal inference workshop",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Workshop",
+   "summary": "Weekend workshop on A/B test analysis, difference-in-differences and variance reduction.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "workshop",
+    "experimentation",
+    "statistics"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-course-data-eng",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Data engineering bootcamp module",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Course",
+   "summary": "Module on medallion data layouts, incremental loads and data validation frameworks.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "course",
+    "data engineering",
+    "pipelines"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-course-llm-apps",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Building LLM applications course",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Course",
+   "summary": "Short course on retrieval-augmented generation, prompt design and basic evaluation of LLM apps.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "course",
+    "llm",
+    "rag"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-cert-k8s-basics",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Container orchestration basics certificate",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Certificate",
+   "summary": "Introductory certificate on containers, deployments, services and rolling updates.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "certificate",
+    "kubernetes",
+    "containers"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-course-sre",
+   "type": "education",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Site reliability engineering course",
+   "period": "",
+   "start": "",
+   "org": "Course",
+   "role": "Course",
+   "summary": "Course on SLOs, error budgets, incident response and postmortem writing.",
+   "metrics": [],
+   "tags": [
+    "education",
+    "course",
+    "sre",
+    "reliability"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-hobby-weather-logger",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Home weather logger",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "",
+   "summary": "A backyard weather logger that streams sensor readings to a small time-series dashboard.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "telemetry",
+    "sensors"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-hobby-board-games",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Board game night scorer",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "",
+   "summary": "A phone app for tracking board game scores and simple win-rate stats among friends.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "board games",
+    "app"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-interest-photography",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Landscape photography",
+   "period": "",
+   "start": "",
+   "org": "Hobby",
+   "role": "",
+   "summary": "Weekend landscape photography with a focus on long exposures and post-processing.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "photography",
+    "outdoors"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-interest-reading-group",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Systems paper reading group",
+   "period": "",
+   "start": "",
+   "org": "Study group",
+   "role": "",
+   "summary": "A monthly reading group discussing classic systems and machine learning papers.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "reading group",
+    "papers",
+    "systems"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-hobby-bike-telemetry",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Cycling ride telemetry",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "",
+   "summary": "A script that pulls ride data from a bike computer export and charts cadence and elevation.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "cycling",
+    "telemetry"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-interest-climbing",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Indoor bouldering",
+   "period": "",
+   "start": "",
+   "org": "Hobby",
+   "role": "",
+   "summary": "Regular indoor bouldering sessions and occasional outdoor trips.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "climbing",
+    "outdoors"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-hobby-home-lab",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Home lab server",
+   "period": "",
+   "start": "",
+   "org": "Hobby project",
+   "role": "",
+   "summary": "A home lab running a small container cluster for self-hosted tools and monitoring experiments.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "home lab",
+    "containers"
+   ],
+   "status": "completed",
+   "as_of": "2026-11"
+  },
+  {
+   "id": "zz-interest-cooking",
+   "type": "interest",
+   "synthetic": true,
+   "subject": "Avery Placeholder (fictional test persona)",
+   "title": "Cooking experiments",
+   "period": "",
+   "start": "",
+   "org": "Hobby",
+   "role": "",
+   "summary": "Trying regional recipes and keeping a simple recipe log with notes on each attempt.",
+   "metrics": [],
+   "tags": [
+    "interests",
+    "hobby",
+    "cooking",
+    "personal"
+   ],
+   "status": "past",
+   "as_of": "2026-11"
+  }
+ ]
+}

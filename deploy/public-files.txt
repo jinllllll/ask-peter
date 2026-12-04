@@ -1,0 +1,33 @@
+# Files the static site serves, relative to the repo root. tools/build_dist.mjs copies exactly these into the
+# deploy folder, then follows index.html, the ES-module imports and the CSS url()s and fails if anything they
+# reference was left out. Everything else (api/, evals/, tools/, tests/, docs) stays private to the repo.
+#
+#   path        one file
+#   dir/        a whole folder, recursively
+#   dir/*.ext   the folder's files with that extension, not recursive
+# Every entry must match at least one file, so a stale line fails the build too.
+#
+#   path (generated)   a file a later build step writes into the deploy folder; it is never in the repo.
+#                      References to it pass the build check; build_dist.mjs --verify fails if it is missing.
+
+index.html
+t.html
+styles.css
+app.js
+stats.js
+contact.js
+js/
+favicon.svg
+logo.svg
+staticwebapp.config.json
+data/*.json
+# Per-run outcomes for the eval run comparison (#/compare), from tools/runs_index.mjs.
+data/runs/
+data/traces/
+images/
+fonts/
+.well-known/
+# The one-page PDF résumé: tools/resume_pdf.py renders it from the built site (deploy/deploy-swa.ps1, CI e2e).
+resume.pdf (generated)
+# The link-preview image (og:image, 1200×630): tools/og_image.py renders it from the built site, after resume.pdf.
+og.png (generated)

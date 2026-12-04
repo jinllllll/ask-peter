@@ -1,0 +1,66 @@
+# Leak guard and lockfile host allowlist (required check: leak-guard).
+# Runs on pull_request_target, so the workflow file and the guard scripts come from the base branch, never from the
+# pull request. The PR's commits are fetched into a bare repository (git objects only, no working tree, nothing
+# checked out) and read with git; no PR-controlled code runs while the secrets are present. The secrets are an HMAC
+# key and the HMACs of the denylisted terms: the terms themselves never reach CI. They live in the `leak-guard`
+# environment, which only the main branch can use: pull_request_target and push-to-main runs qualify, a workflow on
+# any other branch doesn't. Dependabot-triggered runs read the Dependabot copies of the same secrets.
+# The scan also fails when a new commit's author or committer email isn't a GitHub noreply address.
+# Pull requests from forks are refused before any step touches the secrets: the environment's main-only rule is
+# checked against the base branch, so a fork would otherwise get them, and could probe which words are listed.
+# The log names only files and commits, never a term, its index or a line.
+name: leak-guard
+on:
+  pull_request_target:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: leak-guard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leak-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: leak-guard
+    permissions:
+      contents: read
+    env:
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+      BASE_REPO: ${{ github.repository }}
+      HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - name: Refuse pull requests from forks
+        if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error title=Leak guard::Pull requests from forks aren't scanned: the guard's secrets stay with this repository. A maintainer must re-push these commits to a branch of this repository and open the pull request from there."
+          exit 1
+      - name: Check out the guard scripts from the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: guard
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Fetch the commits to scan as git objects only (bare repository, no working tree)
+        run: |
+          git init --bare --quiet "$RUNNER_TEMP/scan.git"
+          git --git-dir="$RUNNER_TEMP/scan.git" fetch --no-tags --quiet "https://github.com/${HEAD_REPO}" "${HEAD}"
+          case "$BASE" in ''|0000000000000000000000000000000000000000) ;;
+            *) git --git-dir="$RUNNER_TEMP/scan.git" fetch --no-tags --quiet "https://github.com/${BASE_REPO}" "${BASE}" || true ;; esac
+      - name: Lockfile host allowlist (npm registry over https only, every lockfile and .npmrc)
+        env:
+          GIT_DIR: ${{ runner.temp }}/scan.git
+        run: node guard/.github/scripts/lockfile_hosts.mjs --rev "${HEAD}"
+      - name: Denylist scan of the tree and the new commits
+        if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GIT_DIR: ${{ runner.temp }}/scan.git
+          LEAK_GUARD_KEY: ${{ secrets.LEAK_GUARD_KEY }}
+          LEAK_GUARD_HASHES: ${{ secrets.LEAK_GUARD_HASHES }}
+        run: node guard/.github/scripts/leak_guard.mjs --rev "${HEAD}" "${BASE}..${HEAD}"

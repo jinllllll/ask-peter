@@ -1,0 +1,81 @@
+# ERROR tier (blocks the PR): visitor text, drafts, prompts, IPs or secrets reaching a log call in the API.
+# WARNING tier (reported only): bulk dumps of objects into API logs, which tend to carry those fields.
+rules:
+  - id: sensitive-data-in-logs
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      A log call receives raw visitor text, a draft or prompt, a visitor IP, a request body or a secret. Log
+      counts, ids, salted hashes (visitorHash) or fixed messages instead; logs are kept outside the gate.
+    metadata:
+      tier: blocking
+      category: privacy
+      cwe: "CWE-532: Insertion of Sensitive Information into Log File"
+    paths:
+      include: ["/api/", "/.semgrep/tests/"]
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern: $X
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^(question|questions|draft|drafts|prompt|prompts|raw|answerRaw|messages|jmessages|jdata|transcript|ip|clientIp|visitorIp|xff)$
+      - patterns:
+          - pattern: $O.$F
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(question|text|content|raw|draft|prompt|messages|released_text|removed|unsupported_claims|ip|body)$
+      - pattern: clientIp(...)
+      - pattern: normalizeIp(...)
+      - pattern: readBody(...)
+      - pattern: $REQ.headers.get(...)
+      - pattern: $REQ.json()
+      - pattern: $REQ.text()
+      - pattern: runAgent(...)
+      - pattern: $LLM.chat.completions.create(...)
+      - pattern: salt()
+      - patterns:
+          - pattern: process.env.$K
+          - metavariable-regex:
+              metavariable: $K
+              regex: .*(KEY|SECRET|TOKEN|PASSWORD|CONNECTION_STRING|SALT|SAS)
+    pattern-sanitizers:
+      - pattern: visitorHash(...)
+      # The per-run telemetry line (api/src/telemetry.js) is built from an allowlist of numbers and fixed words;
+      # tests/observability.test.mjs and the chaos suite check that no question, answer or IP reaches it.
+      - pattern: runLogLine(...)
+      - pattern: $X.length
+      - pattern: Boolean(...)
+      - pattern: typeof $X
+      - pattern: $H.digest(...)
+    pattern-sinks:
+      - pattern: console.$M(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $CTX.$M(...)
+              - pattern: $CTX.log.$M(...)
+          - metavariable-regex:
+              metavariable: $CTX
+              regex: ^(ctx|context|invocationContext)$
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(log|trace|debug|info|warn|error)$
+      - pattern: log(...)
+      - pattern: logger.$M(...)
+
+  - id: object-dump-in-api-logs
+    severity: WARNING
+    languages: [javascript]
+    message: >-
+      A whole object is serialized into an API log line. Objects in the API often carry visitor text, drafts or
+      IPs; log the specific safe fields instead.
+    metadata:
+      tier: reporting
+      category: privacy
+    paths:
+      include: ["/api/", "/.semgrep/tests/"]
+    pattern-either:
+      - pattern: console.$M(..., JSON.stringify(...), ...)
+      - pattern: $CTX.$M(..., JSON.stringify(...), ...)
+      - pattern: console.$M(..., `...${JSON.stringify(...)}...`, ...)
+      - pattern: $CTX.$M(..., `...${JSON.stringify(...)}...`, ...)

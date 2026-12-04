@@ -1,0 +1,18 @@
+name: Something looks broken
+description: A page, button, trace or layout on peterjin.dev doesn't work or looks wrong.
+title: "Bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Page and browser
+      description: Filled in by the site when you open this from the Feedback button.
+      render: text

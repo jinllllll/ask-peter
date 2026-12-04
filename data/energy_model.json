@@ -1,0 +1,14 @@
+{
+ "_help": "Energy and emissions per model call, modeled from public figures, not measured on this site's traffic. stats.js energyRange(calls, model) applies it: Wh = calls x wh_per_call x band, gCO2e = Wh x grid range.",
+ "label": "modeled, not measured",
+ "wh_per_call": 0.24,
+ "wh_per_call_source": {
+  "what": "Google's reported energy for the median Gemini Apps text prompt (0.24 Wh)",
+  "title": "Measuring the environmental impact of delivering AI at Google Scale",
+  "url": "https://arxiv.org/abs/2508.15734"
+ },
+ "band": [0.5, 4],
+ "band_note": "Uncertainty multiplier: this site calls different models (smaller and larger, different hardware and prompt lengths) from the one measured, so the per-call figure is scaled by 0.5x to 4x.",
+ "grid_gco2e_per_wh": [0.125, 0.4],
+ "grid_note": "Assumed range of grid carbon intensity, from a low-carbon grid to a typical one (125-400 gCO2e per kWh). Not a measured figure for any specific data center."
+}

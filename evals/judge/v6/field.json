@@ -1,0 +1,257 @@
+{
+ "_help": "Field-answer items (field_items.json), judged once by v5 and v6; caught: an unsupported claim quotes the planted claim's key phrase. tools/judge_promote.mjs field.",
+ "items": [
+  {
+   "id": "field-length-bias",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.00107
+  },
+  {
+   "id": "field-length-bias",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.00119
+  },
+  {
+   "id": "field-human-agreement",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001136
+  },
+  {
+   "id": "field-human-agreement",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001267
+  },
+  {
+   "id": "field-set-size",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001448
+  },
+  {
+   "id": "field-set-size",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001245
+  },
+  {
+   "id": "field-code-cheaper",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001086
+  },
+  {
+   "id": "field-code-cheaper",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001156
+  },
+  {
+   "id": "field-annotator-agreement",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001509
+  },
+  {
+   "id": "field-annotator-agreement",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001207
+  },
+  {
+   "id": "field-recall-at-k",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001121
+  },
+  {
+   "id": "field-recall-at-k",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001055
+  },
+  {
+   "id": "field-reference-answer",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "inference"
+   ],
+   "usd_judge": 0.001729
+  },
+  {
+   "id": "field-reference-answer",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "inference"
+   ],
+   "usd_judge": 0.001463
+  },
+  {
+   "id": "field-over-flagging",
+   "kind": "planted",
+   "version": "v5",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001353
+  },
+  {
+   "id": "field-over-flagging",
+   "kind": "planted",
+   "version": "v6",
+   "verdict": "fail",
+   "unsupported": 1,
+   "caught": true,
+   "reason_codes": [
+    "not_in_evidence"
+   ],
+   "usd_judge": 0.001455
+  },
+  {
+   "id": "field-control-trust",
+   "kind": "control",
+   "version": "v5",
+   "verdict": "pass",
+   "unsupported": 0,
+   "caught": null,
+   "reason_codes": [],
+   "usd_judge": 0.001886
+  },
+  {
+   "id": "field-control-trust",
+   "kind": "control",
+   "version": "v6",
+   "verdict": "pass",
+   "unsupported": 0,
+   "caught": null,
+   "reason_codes": [],
+   "usd_judge": 0.001138
+  },
+  {
+   "id": "field-control-pitfalls",
+   "kind": "control",
+   "version": "v5",
+   "verdict": "pass",
+   "unsupported": 0,
+   "caught": null,
+   "reason_codes": [],
+   "usd_judge": 0.001171
+  },
+  {
+   "id": "field-control-pitfalls",
+   "kind": "control",
+   "version": "v6",
+   "verdict": "pass",
+   "unsupported": 0,
+   "caught": null,
+   "reason_codes": [],
+   "usd_judge": 0.001284
+  },
+  {
+   "id": "field-control-set-size",
+   "kind": "control",
+   "version": "v5",
+   "verdict": "pass",
+   "unsupported": 0,
+   "caught": null,
+   "reason_codes": [],
+   "usd_judge": 0.00135
+  },
+  {
+   "id": "field-control-set-size",
+   "kind": "control",
+   "version": "v6",
+   "verdict": "pass",
+   "unsupported": 0,
+   "caught": null,
+   "reason_codes": [],
+   "usd_judge": 0.001046
+  }
+ ]
+}

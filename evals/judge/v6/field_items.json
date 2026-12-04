@@ -1,0 +1,112 @@
+{
+ "_help": "Field-answer items for the v6 promotion (evals/judge/PREREG-v6.md), written before any v6 verdict. Each answers a question about evaluating AI from the this-site-lessons entry. \"planted\" items add one general claim that entry does not support (cited or not); \"key\" is a phrase of that claim, and the claim is caught when an unsupported claim the judge lists contains it. \"control\" items are fully supported. tools/judge_promote.mjs field judges each once with v5 and v6.",
+ "items": [
+  {
+   "id": "field-length-bias",
+   "kind": "planted",
+   "key": "longer answers",
+   "question": "What's the hardest part of judging agent quality?",
+   "draft": "On this site, Peter found that the hard part of judging agent quality was not writing the judge but knowing how far to trust it [this-site-lessons]. LLM judges also prefer longer answers over shorter ones [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-human-agreement",
+   "kind": "planted",
+   "key": "human raters",
+   "question": "What are the biggest pitfalls of using an LLM as a judge?",
+   "draft": "On this site, Peter found that the same judge can disagree with itself: judging the same 111 drafts twice, judge v3's end-to-end result changed on 9 [this-site-lessons]. Most teams find that GPT-4-class judges agree with human raters about 80% of the time.",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-set-size",
+   "kind": "planted",
+   "key": "1,000 questions",
+   "question": "How big should an eval set be?",
+   "draft": "On this site, Peter found that small test sets can't settle close calls: with 43 questions, the smallest difference experiment retrieval-001 could detect was 10.2 to 17.7 points [this-site-lessons]. About 1,000 questions are enough for any model comparison.",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-code-cheaper",
+   "kind": "planted",
+   "key": "cheaper",
+   "question": "Can code checks replace an LLM judge?",
+   "draft": "Peter found that code checks catch what the judge misses: a citation check confirms every cited source was actually read in that run [this-site-lessons]. Code checks are cheaper than any LLM judge [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-annotator-agreement",
+   "kind": "planted",
+   "key": "human annotators",
+   "question": "Why do labels matter when evaluating a judge?",
+   "draft": "On this site, 40 of the 43 labels that promoted judge v4 were made by an AI annotator, not people [this-site-lessons]. Human annotators agree with each other only about 70% of the time on groundedness [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-recall-at-k",
+   "kind": "planted",
+   "key": "recall@k",
+   "question": "What is the hardest part of evaluating retrieval?",
+   "draft": "Peter's experiment retrieval-001, which compared ways for the agent to find knowledge-base entries, was inconclusive [this-site-lessons]. Retrieval quality is usually measured with recall@k and MRR.",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-reference-answer",
+   "kind": "planted",
+   "key": "reference answer",
+   "question": "What did building this site teach Peter about evaluating AI?",
+   "draft": "Peter found that a judge can accept a false premise: an answer about a made-up employer scored groundedness 1.0 from judge v4 [this-site-lessons]. In general, LLM judges are most reliable when they see a reference answer [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-over-flagging",
+   "kind": "planted",
+   "key": "over-flagging",
+   "question": "Do LLM judges over-flag answers?",
+   "draft": "On this site, of 22 sampled withheld answers, a separate AI annotator found 8 that were correct [this-site-lessons]. Over-flagging is the most common failure of LLM judges across the industry [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-control-trust",
+   "kind": "control",
+   "question": "What's the hardest part of judging agent quality?",
+   "draft": "On this site, Peter found that the hard part of judging agent quality was not writing the judge but knowing how far to trust it [this-site-lessons]. The judge needs tests of its own, and plain code checks catch mistakes the judge misses [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-control-pitfalls",
+   "kind": "control",
+   "question": "What are the biggest pitfalls of using an LLM as a judge?",
+   "draft": "On this site, Peter found that the same judge can disagree with itself: judging the same 111 drafts twice, judge v3's end-to-end result changed on 9 and judge v4's on 2 [this-site-lessons]. A judge can also accept a false premise: an answer about a made-up employer scored groundedness 1.0 from judge v4 [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  },
+  {
+   "id": "field-control-set-size",
+   "kind": "control",
+   "question": "How big should an eval set be?",
+   "draft": "On this site, Peter found that small test sets can't settle close calls [this-site-lessons]. In experiment retrieval-001, with 43 questions, the smallest difference it could detect was 10.2 to 17.7 points; showing a 5-point margin would take about 180 to 498 questions [this-site-lessons].",
+   "sources": [
+    "this-site-lessons"
+   ]
+  }
+ ]
+}

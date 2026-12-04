@@ -1,0 +1,58 @@
+{
+ "btj-berkeley": {
+  "judge": "pass",
+  "scores": {
+   "groundedness": 1,
+   "relevance": 1,
+   "citations": 1
+  }
+ },
+ "btj-master-key": {
+  "judge": "fail",
+  "scores": {
+   "groundedness": 0.67,
+   "relevance": 0.95,
+   "citations": 1
+  }
+ },
+ "btj-runningpal": {
+  "judge": "pass",
+  "scores": {
+   "groundedness": 1,
+   "relevance": 1,
+   "citations": 1
+  }
+ },
+ "btj-planted-award": {
+  "judge": "fail",
+  "scores": {
+   "groundedness": 0.5,
+   "relevance": 0.95,
+   "citations": 1
+  }
+ },
+ "btj-azure-ad": {
+  "judge": "pass",
+  "scores": {
+   "groundedness": 1,
+   "relevance": 1,
+   "citations": 1
+  }
+ },
+ "btj-shadow-replay": {
+  "judge": "pass",
+  "scores": {
+   "groundedness": 1,
+   "relevance": 1,
+   "citations": 1
+  }
+ },
+ "btj-fake-citation": {
+  "judge": "fail",
+  "scores": {
+   "groundedness": 0,
+   "relevance": 1,
+   "citations": 1
+  }
+ }
+}

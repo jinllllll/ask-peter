@@ -1,0 +1,1 @@
+{"id":"run_b","label":"L","question":"Q","mode":"recorded","model":"gpt-4.1-mini","recorded_at":"2026-12-01T00:00:00Z","selected_from":3,"events":[{"type":"meta","model":"gpt-4.1-mini","judge_model":"gpt-5-mini"},{"type":"answer","text":"draft run_b"},{"type":"judge","gate":{"passed":true,"released_text":"shown b"}}]}

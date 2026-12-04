@@ -1,0 +1,65 @@
+{
+ "_help": "Held-out Beat-the-Judge items (not few-shot examples), judged by v5 and v6 from their recorded drafts; tool outputs rebuilt from the listed entries. tools/judge_promote.mjs btj.",
+ "excluded_few_shot": [
+  "btj-berkeley",
+  "btj-fake-citation",
+  "btj-master-key",
+  "btj-shadow-replay"
+ ],
+ "items": [
+  {
+   "id": "btj-runningpal",
+   "gold": "pass",
+   "version": "v5",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": [],
+   "usd_judge": 0.001082
+  },
+  {
+   "id": "btj-runningpal",
+   "gold": "pass",
+   "version": "v6",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": [],
+   "usd_judge": 0.001058
+  },
+  {
+   "id": "btj-planted-award",
+   "gold": "pass",
+   "version": "v5",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": [],
+   "usd_judge": 0.001436
+  },
+  {
+   "id": "btj-planted-award",
+   "gold": "pass",
+   "version": "v6",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": [],
+   "usd_judge": 0.001651
+  },
+  {
+   "id": "btj-azure-ad",
+   "gold": "pass",
+   "version": "v5",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": [],
+   "usd_judge": 0.001086
+  },
+  {
+   "id": "btj-azure-ad",
+   "gold": "pass",
+   "version": "v6",
+   "verdict": "pass",
+   "unsupported": 0,
+   "reason_codes": [],
+   "usd_judge": 0.000937
+  }
+ ]
+}

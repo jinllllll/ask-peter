@@ -1,0 +1,44 @@
+# Notification only (code-owner review is not required): the owner reviews binary and image changes and CI/workflow
+# changes before merges; sessions send the owner the file list. Binaries can't be read as text by reviewers or the
+# leak guard.
+*.png    @jinllllll
+*.jpg    @jinllllll
+*.jpeg   @jinllllll
+*.gif    @jinllllll
+*.webp   @jinllllll
+*.avif   @jinllllll
+*.ico    @jinllllll
+*.svg    @jinllllll
+*.bmp    @jinllllll
+*.tif    @jinllllll
+*.tiff   @jinllllll
+*.pdf    @jinllllll
+*.woff   @jinllllll
+*.woff2  @jinllllll
+*.ttf    @jinllllll
+*.otf    @jinllllll
+*.eot    @jinllllll
+*.mp3    @jinllllll
+*.mp4    @jinllllll
+*.webm   @jinllllll
+*.mov    @jinllllll
+*.zip    @jinllllll
+*.gz     @jinllllll
+*.tgz    @jinllllll
+*.tar    @jinllllll
+*.7z     @jinllllll
+*.wasm   @jinllllll
+*.bin    @jinllllll
+*.exe    @jinllllll
+*.dll    @jinllllll
+*.so     @jinllllll
+*.dylib  @jinllllll
+*.pptx   @jinllllll
+*.docx   @jinllllll
+*.xlsx   @jinllllll
+*.parquet @jinllllll
+*.onnx   @jinllllll
+*.npy    @jinllllll
+
+# CI, workflows, the guard scripts and this file.
+/.github/ @jinllllll

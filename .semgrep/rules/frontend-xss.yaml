@@ -1,0 +1,94 @@
+# ERROR tier (blocks the PR): untrusted data (network, JSON, URL, form input) written as HTML in the front end
+# without the html`` tag, esc() or md(). raw() is for markup this code builds (icons, md() output) and must never
+# take fetched data; like any call on tainted data, this rule can't see inside it (taint_assume_safe_functions).
+# WARNING tier (reported only): HTML sinks fed by a bare variable, where escaping depends on every caller.
+rules:
+  - id: untrusted-data-in-innerhtml
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Untrusted data (an API response, fetched JSON, the URL or form input) is written as HTML. Escape it with
+      esc() (or md() for answer text) or set textContent instead.
+    metadata:
+      tier: blocking
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation"
+    paths:
+      exclude: ["/api/", "/tools/", "/tests/"]
+    mode: taint
+    options:
+      # Calls like data.items.map(i => `...${esc(i.x)}...`) return markup built from escaped parts; treating every
+      # call on fetched data as tainted would bury real findings. Direct flows (property reads, templates) count.
+      taint_assume_safe_functions: true
+      # Lookups into the page's own constant tables keyed by fetched ids (CHIP[t.id]) return constant markup.
+      taint_assume_safe_indexes: true
+    pattern-sources:
+      - pattern: fetch(...)
+      - pattern: getJson(...)
+      - pattern: liveEvents(...)
+      - pattern: JSON.parse(...)
+      - pattern: decodeURIComponent(...)
+      - pattern: $R.json()
+      - pattern: $R.text()
+      - pattern: location.$P
+      - pattern: window.location.$P
+      - pattern: document.cookie
+      - pattern: document.referrer
+      - pattern: localStorage.getItem(...)
+      - pattern: sessionStorage.getItem(...)
+      - pattern: new URLSearchParams(...)
+      - pattern: $EL.value
+      - pattern: $EV.data
+    pattern-sanitizers:
+      - pattern: esc(...)
+      - pattern: md(...)
+      # The escaping template tag (js/html.js): every interpolated value is escaped unless it is already markup.
+      - pattern: html`...`
+      - pattern: joined(...)
+      - pattern: encodeURIComponent(...)
+      - pattern: Number(...)
+      - pattern: parseInt(...)
+      - pattern: parseFloat(...)
+      - pattern: $N.toFixed(...)
+      - pattern: fmtMs(...)
+      - pattern: fmtN(...)
+      - pattern: fmtUsd(...)
+      - pattern: Math.$F(...)
+      - pattern: $X.length
+      - pattern: Boolean(...)
+      - pattern: $A === $B
+      - pattern: $A !== $B
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $EL.innerHTML = $X
+              - pattern: $EL.outerHTML = $X
+              - pattern: $EL.innerHTML += $X
+          - focus-metavariable: $X
+      - patterns:
+          - pattern: $EL.insertAdjacentHTML($POS, $X)
+          - focus-metavariable: $X
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+      - pattern: $RANGE.createContextualFragment(...)
+
+  - id: innerhtml-from-variable
+    severity: WARNING
+    languages: [javascript]
+    message: >-
+      An HTML sink takes a bare variable, so whether it is escaped depends on every caller. Prefer building the
+      markup here with esc() around each value, or use textContent.
+    metadata:
+      tier: reporting
+      category: security
+    paths:
+      exclude: ["/api/", "/tools/", "/tests/"]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $EL.innerHTML = $X
+              - pattern: $EL.insertAdjacentHTML($POS, $X)
+          - metavariable-regex:
+              metavariable: $X
+              # a bare identifier or property chain, e.g. html or run.html
+              regex: ^[A-Za-z_$][\w$]*(\??\.[A-Za-z_$][\w$]*)*$

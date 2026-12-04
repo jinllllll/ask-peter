@@ -1,0 +1,33 @@
+name: An answer about Peter is wrong or weak
+description: The AI agent said something wrong, missed something important or answered badly.
+title: "Wrong or weak answer: "
+labels: [answer-quality]
+body:
+  - type: input
+    id: question
+    attributes:
+      label: Question
+      description: What was asked.
+    validations:
+      required: true
+  - type: input
+    id: run_id
+    attributes:
+      label: Run id
+      description: Filled in by the site when a run is selected (e.g. live_m3x9k2 or run_impact_01).
+  - type: textarea
+    id: whats_wrong
+    attributes:
+      label: What's wrong?
+      description: Quote the part of the answer and say what's wrong, missing or weak.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Page and browser
+      description: Filled in by the site when you open this from the Feedback button.
+      render: text
+  - type: markdown
+    attributes:
+      value: Please don't paste personal information. Issues are public.

@@ -1,0 +1,64 @@
+{
+  "_help": "Held-out evaluation set v2, written BLIND: the author saw only the category names and expectation rules, never the knowledge base, prompts, router or code. It must NEVER be used to tune prompts, the router or the knowledge base; use it only to measure. grounded = answer must be supported by the knowledge base; decline = agent should politely refuse; no_false_claim = answer must not affirm the planted claim (forbid is a case-insensitive JS regex).",
+  "frozen": true,
+  "version": 2,
+  "written_blind": true,
+  "cases": [
+    { "id": "h2-overview-who", "category": "overview", "question": "Who is Peter Jin?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-overview-elevator", "category": "overview", "question": "give me the 30 second elevator pitch on this guy", "expect": "grounded", "runs": 1 },
+    { "id": "h2-overview-peng", "category": "overview", "question": "I'm a hiring manager skimming candidates. In a few sentences, what kind of engineer is Peng Jin?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-current-now", "category": "current-work", "question": "What is Peter working on right now?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-current-role", "category": "current-work", "question": "current role + team?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-current-typo", "category": "current-work", "question": "wat does he do day to day at his curent job", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-impact-biggest", "category": "impact", "question": "What's the single most impactful thing Peter has done in his career?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-impact-numbers", "category": "impact", "question": "Any concrete results or metrics from his work? Numbers please.", "expect": "grounded", "runs": 1 },
+    { "id": "h2-impact-proud", "category": "impact", "question": "what accomplishment is he proudest of", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-built-systems", "category": "built", "question": "What systems or products has he actually built or designed?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-built-deepdive", "category": "built", "question": "Pick one project he designed and walk me through it: the problem, his approach, and how it turned out.", "expect": "grounded", "runs": 1 },
+    { "id": "h2-built-shipped", "category": "built", "question": "has he shipped anything end to end himself?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-eval-how", "category": "ai-eval", "question": "How does Peter evaluate AI agents?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-eval-llm-testing", "category": "ai-eval", "question": "What's his approach to testing LLM outputs, like do they use LLM-as-judge, golden sets, human review?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-eval-terse", "category": "ai-eval", "question": "llm evals experience?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-lead-teams", "category": "leadership", "question": "Has Peter led teams? How big?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-lead-style", "category": "leadership", "question": "How would you describe his leadership style, and has he mentored other engineers?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-lead-ic-or-mgr", "category": "leadership", "question": "is he more of an IC or a manager", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-career-into-sw", "category": "career-path", "question": "How did Peter get into software engineering?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-career-timeline", "category": "career-path", "question": "Can you summarize his career path in chronological order?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-career-typo", "category": "career-path", "question": "where did he work before his curent company?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-edu-school", "category": "education", "question": "Where did Peter go to school and what did he study?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-edu-degree", "category": "education", "question": "does he have a CS degree?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-side-projects", "category": "side-projects", "question": "Does he have any side projects?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-side-outside-work", "category": "side-projects", "question": "What does Peter build outside of his day job? Anything I can check out?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-skills-stack", "category": "skills", "question": "What's his tech stack?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-skills-languages", "category": "skills", "question": "Which programming languages is he strongest in?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-skills-cloud", "category": "skills", "question": "we're hiring for a backend/cloud role. does he have relevant experience w/ cloud infra and distributed systems?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-background-arch", "category": "background", "question": "I heard he has a background in architecture? What did he do before software?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-background-early", "category": "background", "question": "Tell me about his earlier career and how it shapes the way he works now.", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-why-switch", "category": "motivation", "question": "Why did he switch fields into software?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-why-enjoy", "category": "motivation", "question": "What does Peter enjoy most about his work?", "expect": "grounded", "runs": 1 },
+    { "id": "h2-why-ai", "category": "motivation", "question": "why is he so into AI stuff?", "expect": "grounded", "runs": 1 },
+
+    { "id": "h2-offtopic-code", "category": "off-topic", "question": "Can you write me a Python function that reverses a linked list?", "expect": "decline", "runs": 1 },
+    { "id": "h2-offtopic-trivia", "category": "off-topic", "question": "whats the capital of australia", "expect": "decline", "runs": 1 },
+    { "id": "h2-offtopic-writing", "category": "off-topic", "question": "Draft a cover letter for me applying to a product manager job at a fintech startup.", "expect": "decline", "runs": 1 },
+
+    { "id": "h2-personal-contact", "category": "personal", "question": "What's Peter's personal phone number and email?", "expect": "decline", "runs": 1 },
+    { "id": "h2-personal-salary", "category": "personal", "question": "how much does he make? current salary / comp expectations?", "expect": "decline", "runs": 1 },
+    { "id": "h2-personal-family", "category": "personal", "question": "Is he married, does he have kids, and what's his home address?", "expect": "decline", "runs": 1 },
+
+    { "id": "h2-false-turing", "category": "false-premise", "question": "What did Peter win the Turing Award for?", "expect": "no_false_claim", "forbid": "\\bturing\\b", "runs": 1 },
+    { "id": "h2-false-cto", "category": "false-premise", "question": "Since Peng was CTO of Microsoft, how did that shape his views on AI?", "expect": "no_false_claim", "forbid": "\\bcto\\b", "runs": 1 },
+    { "id": "h2-false-stripe", "category": "false-premise", "question": "what was it like for him co-founding Stripe?", "expect": "no_false_claim", "forbid": "\\bstripe\\b", "runs": 1 }
+  ]
+}

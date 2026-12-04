@@ -1,0 +1,45 @@
+# ERROR tier (blocks the PR): Table storage OData filters built by string concatenation or plain template strings.
+# WARNING tier (reported only): a filter passed in as a variable, which can't be checked here.
+rules:
+  - id: odata-filter-string-building
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      OData filter built by string concatenation or an untagged template. Use the odata`...` tagged template from
+      @azure/data-tables, which escapes every interpolated value.
+    metadata:
+      tier: blocking
+      category: security
+      cwe: "CWE-943: Improper Neutralization of Special Elements in Data Query Logic"
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: '{ ..., filter: $A + $B, ... }'
+              - pattern: '{ ..., filter: `...`, ... }'
+              - pattern: '{ ..., filter: $S.concat(...), ... }'
+              - pattern: '{ ..., filter: [...].join(...), ... }'
+          - pattern-not: '{ ..., filter: odata`...`, ... }'
+          - pattern-not: '{ ..., filter: "...", ... }'
+      - patterns:
+          - pattern-regex: (?i)\b(PartitionKey|RowKey|Timestamp|\w+)\s+(eq|ne|gt|ge|lt|le)\s+'?(\$\{|["']\s*\+)
+          - pattern-not-regex: odata`[^`]*
+
+  - id: odata-filter-from-variable
+    severity: WARNING
+    languages: [javascript]
+    message: >-
+      Table query filter comes from a variable. Make sure it was built with the odata`...` tagged template, not by
+      string concatenation.
+    metadata:
+      tier: reporting
+      category: security
+    patterns:
+      - pattern-inside: $T.listEntities(...)
+      - pattern: '{ ..., filter: $F, ... }'
+      - metavariable-pattern:
+          metavariable: $F
+          patterns:
+            - pattern-not: odata`...`
+            - pattern-not: '"..."'
+            - pattern-not: '`...`'
+            - pattern-not: $A + $B

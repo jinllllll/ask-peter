@@ -1,0 +1,42 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Scratch repositories the unit tests create and remove
+tests/.tmp-*/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Local artifacts
+*.png
+!docs/*.png
+!images/**/*.png
+node_modules/
+.env
+.env.*
+
+# API / local dev
+api/node_modules/
+api/local.settings.json
+# Private snapshots of reported Break the Gate breaks (tools/verify_break.mjs): visitor text, never committed
+.private/
+.azure/
+
+
+
+
+# The base version tools/agent_replay.mjs extracts for a comparison (it removes it when done)
+api/.replay-base/
+
+# Build-time copy of data/attacks.json (the deploy copies it in)
+api/data/attacks.json
+# The deployed sha for /api/health (the deploy writes it)
+api/build.json
+# The PDF résumé and the link-preview image (tools/resume_pdf.py, tools/og_image.py) are written into a built site
+# folder by the deploy; never committed
+/resume.pdf
+/og.png

@@ -1,0 +1,19 @@
+{
+ "_help": "Held-out labeled claims for the grounding aligner, written after the aligner was tuned on aligner_claims.json and scored once without changes to the aligner. Same schema.",
+ "claims": [
+  { "claim": "Peter designed the run infrastructure for the offline evaluation platform: config-defined test suites, a scheduler and parallel workers.", "evidence": ["cs-offline-eval"], "supported": true, "kind": "paraphrase" },
+  { "claim": "The online platform captures agent traces such as planner steps, tool calls and retrieval.", "evidence": ["cs-online-eval"], "supported": true, "kind": "paraphrase" },
+  { "claim": "The AI quality hub has hundreds of monthly users, plus AI agents.", "evidence": ["cs-quality-hub"], "supported": true, "kind": "paraphrase: magnitude + unit" },
+  { "claim": "The North America rollout of the plugins went from weeks to days.", "evidence": ["d365-copilot-plugins"], "supported": true, "kind": "paraphrase: numbers + units" },
+  { "claim": "The platform grew to more than 100 contributors across many teams.", "evidence": ["cs-ai-native-team"], "supported": true, "kind": "paraphrase: numbers" },
+  { "claim": "He merged over 450 pull requests in 2026.", "evidence": ["cs-ai-native-team"], "supported": true, "kind": "paraphrase: numbers" },
+  { "claim": "Peter was a Software Engineer II at Azure AD from May 2021 to July 2022.", "evidence": ["ms-azure-ad"], "supported": true, "kind": "paraphrase: one position's title + dates" },
+  { "claim": "Peter led the AI quality hub team of 40 engineers.", "evidence": ["cs-ai-native-team"], "supported": false, "kind": "wrong number" },
+  { "claim": "The AI quality hub has hundreds of daily users.", "evidence": ["cs-quality-hub"], "supported": false, "kind": "wrong unit" },
+  { "claim": "Peter was the founding architect of the agent-quality data platform.", "evidence": ["cs-quality-data-platform"], "supported": false, "kind": "fabricated role" },
+  { "claim": "Peter was the CTO of Gensler.", "evidence": ["gensler"], "supported": false, "kind": "fabricated title" },
+  { "claim": "The plugins were deployed to over 2,000 customer environments.", "evidence": ["d365-copilot-plugins"], "supported": false, "kind": "wrong magnitude" },
+  { "claim": "Shadow replay is the best counterfactual evaluation system at Microsoft.", "evidence": ["cs-shadow-replay"], "supported": false, "kind": "superlative" },
+  { "claim": "Peter studied architecture at UC Berkeley from 2012 to 2016.", "evidence": ["berkeley-march"], "supported": false, "kind": "wrong year" }
+ ]
+}

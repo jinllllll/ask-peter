@@ -1,0 +1,298 @@
+import { TableClient, odata } from '@azure/data-tables';
+import { createHash } from 'node:crypto';
+import { credential } from './credential.js';
+import { CANARY_RUNS_PER_DAY } from './limits.js';
+
+export const LIMITS = {
+  perVisitorPerHour: Number(process.env.RATE_VISITOR_PER_HOUR) || 5,
+  globalPerDay: Number(process.env.RATE_GLOBAL_PER_DAY) || 150,
+  // Hard spend bound: live questions stop once today's measured model cost reaches this (USD).
+  dailyUsd: Number(process.env.RATE_DAILY_USD_CAP) || 0.9,
+  // Beat the Judge calls: cheap writes, but still bounded per visitor and per day.
+  labelsPerVisitorPerHour: Number(process.env.LABEL_VISITOR_PER_HOUR) || 20,
+  labelsPerDay: Number(process.env.LABEL_GLOBAL_PER_DAY) || 400,
+  // Recorded runs can be labeled by anyone, so they get a tighter global cap than live runs (which cost a question each).
+  recordedLabelsPerDay: Number(process.env.LABEL_RECORDED_PER_DAY) || 100,
+  // "Email Peter" and private feedback messages.
+  contactPerVisitorPerDay: Number(process.env.CONTACT_VISITOR_PER_DAY) || 3,
+  contactPerDay: Number(process.env.CONTACT_GLOBAL_PER_DAY) || 30,
+  // Likely spam has its own small pool, so it can't use up the cap for real messages; AI summaries have a daily count
+  // past which messages still go out, without a summary.
+  contactSuspectPerDay: Number(process.env.CONTACT_SUSPECT_PER_DAY) || 10,
+  contactAiPerDay: Number(process.env.CONTACT_AI_PER_DAY) || 40,
+  // Shared run links (api/src/share.js): new links per visitor and site-wide per day, and lookups per visitor per hour.
+  sharesPerVisitorPerDay: Number(process.env.SHARE_VISITOR_PER_DAY) || 5,
+  sharesPerDay: Number(process.env.SHARE_GLOBAL_PER_DAY) || 100,
+  shareReadsPerVisitorPerHour: Number(process.env.SHARE_READS_PER_VISITOR_PER_HOUR) || 60,
+  // "Use my question as a test" (api/src/quarantine.js): questions kept for review, per visitor and site-wide per day.
+  quarantinePerVisitorPerDay: Number(process.env.QUARANTINE_VISITOR_PER_DAY) || 3,
+  quarantinePerDay: Number(process.env.QUARANTINE_GLOBAL_PER_DAY) || 20,
+};
+// The daily canary (api/src/canary.js). Kept out of LIMITS, which rate-limited visitors are sent.
+export const CANARY_LIMITS = {
+  // A fixed bucket: the canary's questions a day, never a setting.
+  perDay: CANARY_RUNS_PER_DAY,
+  // The canary's own spend budget, a slice of the daily cap above (which still applies to every canary run).
+  dailyUsd: Number(process.env.CANARY_DAILY_USD_CAP) || 0.05,
+};
+export const dayKey = (at = new Date()) => at.toISOString().slice(0, 10).replace(/-/g, '');
+export const secondsToUtcMidnight = (at = new Date()) => Math.ceil((Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 1) - at.getTime()) / 1000);
+const TABLE = process.env.RATE_TABLE || 'ratelimits';
+
+// A public default salt would make the daily IP hashes reversible, so production must set one.
+export function salt() {
+  if (process.env.RATE_SALT) return process.env.RATE_SALT;
+  if (process.env.AZURE_FUNCTIONS_ENVIRONMENT === 'Development') return 'local-dev-only';
+  throw new Error('RATE_SALT is not set');
+}
+
+let table;
+/** A client for any table in the rate-limit storage account (same connection string or keyless URL). */
+export function tableClient(name) {
+  if (process.env.RATE_STORAGE_CONNECTION_STRING) return TableClient.fromConnectionString(process.env.RATE_STORAGE_CONNECTION_STRING, name);
+  if (process.env.RATE_STORAGE_TABLE_URL) return new TableClient(process.env.RATE_STORAGE_TABLE_URL, name, credential());
+  throw new Error('rate-limit storage is not configured');
+}
+function getTable() {
+  return (table ??= tableClient(TABLE));
+}
+
+/**
+ * Health probe: one point read of a row that never exists, with a timeout. True when Table Storage answers
+ * (a 404 is an answer); false on any error, missing configuration or timeout. Never throws.
+ */
+export async function tableReachable(timeoutMs = 2000) {
+  let timer;
+  try {
+    const t = getTable();
+    const read = t.getEntity('health', 'probe', { abortSignal: AbortSignal.timeout(timeoutMs) }).then(() => true, e => e?.statusCode === 404);
+    const late = new Promise(r => { timer = setTimeout(() => r(false), timeoutMs + 100); });
+    return await Promise.race([read, late]);
+  } catch { return false; } finally { clearTimeout(timer); }
+}
+
+// IPv6 visitors are keyed on their /64: one subscriber usually holds a whole /64, so per-address keys are free to rotate.
+export function visitorKey(ip) {
+  const s = String(ip);
+  if (!s.includes(':') || s.includes('.')) return s;
+  const [head, tail = ''] = s.toLowerCase().split('::');
+  const h = head ? head.split(':') : [];
+  const t = s.includes('::') && tail ? tail.split(':') : [];
+  const groups = s.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+/** Salted, daily-rotating visitor pseudonym. The raw IP never leaves this function. */
+export const visitorHash = (ip, day) => createHash('sha256').update(`${salt()}|${day}|${visitorKey(ip)}`).digest('hex').slice(0, 32);
+
+// Atomically increments a counter with ETag concurrency; never increments past max + 1.
+async function bump(pk, rk, max, t = getTable()) {
+  for (let i = 0; i < 6; i++) {
+    let ent = null;
+    try { ent = await t.getEntity(pk, rk); } catch (e) { if (e.statusCode !== 404) throw e; }
+    if (!ent) {
+      try { await t.createEntity({ partitionKey: pk, rowKey: rk, count: 1 }); return 1; } catch (e) { if (e.statusCode === 409) continue; throw e; }
+    }
+    if (ent.count > max) return ent.count;
+    try {
+      await t.updateEntity({ partitionKey: pk, rowKey: rk, count: ent.count + 1 }, 'Merge', { etag: ent.etag });
+      return ent.count + 1;
+    } catch (e) { if (e.statusCode === 412) continue; throw e; }
+  }
+  throw new Error('rate-limit counter contention');
+}
+
+/** Counts one live question for this visitor and globally. Visitors are a salted, daily-rotating hash of the IP; raw IPs are never stored. */
+export async function checkAndCount(ip, at = new Date()) {
+  const day = dayKey(at);
+  const hour = day + at.toISOString().slice(11, 13);
+
+  // Spend first: a visitor shouldn't burn their hourly allowance when the day's budget is gone.
+  let spent = 0;
+  try { spent = (await getTable().getEntity(`g-${day}`, 'spend')).microusd / 1e6; } catch (e) { if (e.statusCode !== 404) throw e; }
+  if (spent >= LIMITS.dailyUsd) return { ok: false, limit: 'budget', retryAfter: secondsToUtcMidnight(at) };
+
+  const visitor = visitorHash(ip, day);
+
+  const v = await bump(`v-${hour}`, visitor, LIMITS.perVisitorPerHour);
+  if (v > LIMITS.perVisitorPerHour) {
+    return { ok: false, limit: 'visitor', retryAfter: 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds()), bucket: visitor.slice(0, 8) };
+  }
+  const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay);
+  if (g > LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
+  return { ok: true, visitorRemaining: LIMITS.perVisitorPerHour - v, bucket: visitor.slice(0, 8) };
+}
+
+/**
+ * Reserves `usd` of today's budget with an ETag-conditional update; returns false (reserving nothing) when the
+ * reservation would push today's spend past the daily cap, so concurrent requests can't overshoot it together.
+ */
+export async function reserveSpend(usd, at = new Date(), { table: t = getTable() } = {}) {
+  return reserveRow(t, `g-${dayKey(at)}`, 'spend', usd, LIMITS.dailyUsd);
+}
+
+/** Adjusts today's spend counter (micro-USD, ETag-safe). Positive reserves/charges, negative releases; never below 0. */
+export async function addSpend(usd, at = new Date(), { table: t = getTable() } = {}) {
+  return adjustRow(t, `g-${dayKey(at)}`, 'spend', usd);
+}
+
+// A spend row (micro-USD): reserve refuses past capUsd, adjust adds or releases (never below 0). Both ETag-safe.
+async function reserveRow(t, pk, rk, usd, capUsd) {
+  const micro = Math.round(usd * 1e6);
+  const capMicro = Math.round(capUsd * 1e6);
+  for (let i = 0; i < 8; i++) {
+    let ent = null;
+    try { ent = await t.getEntity(pk, rk); } catch (e) { if (e.statusCode !== 404) throw e; }
+    const cur = ent?.microusd || 0;
+    if (cur + micro > capMicro) return false;
+    try {
+      if (!ent) await t.createEntity({ partitionKey: pk, rowKey: rk, microusd: micro });
+      else await t.updateEntity({ partitionKey: pk, rowKey: rk, microusd: cur + micro }, 'Merge', { etag: ent.etag });
+      return true;
+    } catch (e) { if (e.statusCode === 409 || e.statusCode === 412) continue; throw e; }
+  }
+  throw new Error('spend counter contention');
+}
+async function adjustRow(t, pk, rk, usd) {
+  const micro = Math.round(usd * 1e6);
+  if (!micro) return;
+  for (let i = 0; i < 6; i++) {
+    let ent = null;
+    try { ent = await t.getEntity(pk, rk); } catch (e) { if (e.statusCode !== 404) throw e; }
+    try {
+      if (!ent) await t.createEntity({ partitionKey: pk, rowKey: rk, microusd: Math.max(0, micro) });
+      else await t.updateEntity({ partitionKey: pk, rowKey: rk, microusd: Math.max(0, ent.microusd + micro) }, 'Merge', { etag: ent.etag });
+      return;
+    } catch (e) { if (e.statusCode === 409 || e.statusCode === 412) continue; throw e; }
+  }
+  throw new Error('spend counter contention');
+}
+async function readMicro(t, pk, rk) {
+  try { return (await t.getEntity(pk, rk)).microusd || 0; } catch (e) { if (e.statusCode !== 404) throw e; return 0; }
+}
+
+/*
+ * The daily canary (api/src/canary.js) gets its own bucket instead of the per-visitor hourly one: CANARY_LIMITS.perDay
+ * runs a UTC day, counted in g-<day>/canary and not keyed on an IP (GitHub's runners share addresses with other
+ * users). Every canary run still takes a slot of the site-wide daily count and stops at the daily spend cap.
+ * Spend: each run reserves its share of the canary budget (CANARY_LIMITS.dailyUsd / perDay) in g-<day>/canary-spend,
+ * and the usual worst case in the site-wide row, and settles both to the measured cost afterwards.
+ */
+export const canaryShareUsd = () => CANARY_LIMITS.dailyUsd / CANARY_LIMITS.perDay;
+
+/** Counts one canary run: the day's spend caps first, then the canary's own bucket, then the site-wide daily count. */
+export async function checkAndCountCanary(at = new Date(), { table: t = getTable() } = {}) {
+  const day = dayKey(at);
+  const retryAfter = secondsToUtcMidnight(at);
+  if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
+  if (await readMicro(t, `g-${day}`, 'canary-spend') >= Math.round(CANARY_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
+  const k = await bump(`g-${day}`, 'canary', CANARY_LIMITS.perDay, t);
+  if (k > CANARY_LIMITS.perDay) return { ok: false, limit: 'canary', retryAfter };
+  const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay, t);
+  if (g > LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter };
+  return { ok: true, visitorRemaining: CANARY_LIMITS.perDay - k, bucket: 'canary' };
+}
+
+/**
+ * Reserves a canary run: its share of the canary budget, then `usd` (the usual worst case) of the site-wide budget.
+ * False, holding nothing, when either would pass its cap.
+ */
+export async function reserveCanaryRun(usd, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  const share = canaryShareUsd();
+  if (!(await reserveRow(t, pk, 'canary-spend', share, CANARY_LIMITS.dailyUsd))) return false;
+  let ok = false;
+  try { ok = await reserveRow(t, pk, 'spend', usd, LIMITS.dailyUsd); } finally {
+    if (!ok) await adjustRow(t, pk, 'canary-spend', -share).catch(() => {});
+  }
+  return ok;
+}
+
+/** Settles a canary run reserved with reserveCanaryRun(usd): both rows end up holding its measured cost. */
+export async function settleCanaryRun(cost, usd, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  await adjustRow(t, pk, 'spend', cost - usd);
+  await adjustRow(t, pk, 'canary-spend', cost - canaryShareUsd());
+}
+
+/** Counts one judge label for this visitor (per hour) and globally (per day; recorded runs have their own cap). */
+export async function countLabel(visitor, mode, at = new Date()) {
+  const day = dayKey(at);
+  const hour = day + at.toISOString().slice(11, 13);
+  const v = await bump(`l-${hour}`, visitor, LIMITS.labelsPerVisitorPerHour);
+  if (v > LIMITS.labelsPerVisitorPerHour) return { ok: false, limit: 'visitor', retryAfter: 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds()) };
+  const g = await bump(`g-${day}`, 'labels', LIMITS.labelsPerDay);
+  if (g > LIMITS.labelsPerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
+  if (mode === 'btj') {   // anyone can label the curated items, so they get a tighter global cap
+    const r = await bump(`g-${day}`, 'labels-recorded', LIMITS.recordedLabelsPerDay);
+    if (r > LIMITS.recordedLabelsPerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
+  }
+  return { ok: true };
+}
+
+/** Counts one contact-form message for this visitor (per UTC day). Site-wide caps are per pool (countContactPool). */
+export async function countContact(ip, at = new Date()) {
+  const day = dayKey(at);
+  const v = await bump(`c-${day}`, visitorHash(ip, day), LIMITS.contactPerVisitorPerDay);
+  if (v > LIMITS.contactPerVisitorPerDay) return { ok: false, limit: 'visitor', retryAfter: secondsToUtcMidnight(at) };
+  return { ok: true };
+}
+
+/** Counts one use of a site-wide daily contact pool ('contact', 'contact-suspect', 'contact-ai'); false once it's full. */
+/** Marks a contact-form token as used; false if it already was. Rows live in n-<issue day> and are purged with the counters. */
+export async function claimFormToken(id, at) {
+  try { await getTable().createEntity({ partitionKey: `n-${dayKey(at)}`, rowKey: id, used: true }); return true; } catch (e) {
+    if (e.statusCode === 409) return false;
+    throw e;
+  }
+}
+/** Gives a claimed token back when nothing was sent, so the visitor can retry with the same form. */
+export async function releaseFormToken(id, at) {
+  await getTable().deleteEntity(`n-${dayKey(at)}`, id).catch(e => { if (e.statusCode !== 404) throw e; });
+}
+
+export async function countContactPool(pool, max, at = new Date()) {
+  return (await bump(`g-${dayKey(at)}`, pool, max)) <= max;
+}
+
+/** Counts one new share link for this visitor (per UTC day) and site-wide (per day). */
+export async function countShare(visitor, at = new Date()) {
+  const day = dayKey(at);
+  const v = await bump(`s-${day}`, visitor, LIMITS.sharesPerVisitorPerDay);
+  if (v > LIMITS.sharesPerVisitorPerDay) return { ok: false, limit: 'visitor', retryAfter: secondsToUtcMidnight(at) };
+  const g = await bump(`g-${day}`, 'shares', LIMITS.sharesPerDay);
+  if (g > LIMITS.sharesPerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
+  return { ok: true };
+}
+
+/** Counts one share-link lookup or delete for this visitor (per hour). */
+export async function countShareRead(visitor, at = new Date()) {
+  const hour = dayKey(at) + at.toISOString().slice(11, 13);
+  const v = await bump(`r-${hour}`, visitor, LIMITS.shareReadsPerVisitorPerHour);
+  if (v > LIMITS.shareReadsPerVisitorPerHour) return { ok: false, limit: 'visitor', retryAfter: 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds()) };
+  return { ok: true };
+}
+
+/** Counts one question kept as a test for this visitor (per UTC day) and site-wide (per day). */
+export async function countQuarantine(visitor, at = new Date()) {
+  const day = dayKey(at);
+  const v = await bump(`q-${day}`, visitor, LIMITS.quarantinePerVisitorPerDay);
+  if (v > LIMITS.quarantinePerVisitorPerDay) return { ok: false, limit: 'visitor', retryAfter: secondsToUtcMidnight(at) };
+  const g = await bump(`g-${day}`, 'quarantine', LIMITS.quarantinePerDay);
+  if (g > LIMITS.quarantinePerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
+  return { ok: true };
+}
+
+/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
+export async function purgeCounters(cutoffDay, max = 500) {
+  const t = getTable();
+  let deleted = 0;
+  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-']) {
+    const old = t.listEntities({ queryOptions: { filter: odata`PartitionKey ge ${prefix} and PartitionKey lt ${prefix + cutoffDay}`, select: ['PartitionKey', 'RowKey'] } });
+    for await (const e of old) {
+      await t.deleteEntity(e.partitionKey, e.rowKey).catch(err => { if (err.statusCode !== 404) throw err; });
+      if (++deleted >= max) return { deleted, done: false };
+    }
+  }
+  return { deleted, done: true };
+}

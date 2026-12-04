@@ -1,0 +1,67 @@
+{
+  "_help": "Held-out evaluation set v3, written BLIND for experiment retrieval-001 (confirmation set): the author saw only category names and expectation rules, never the knowledge base, prompts, router, code or earlier sets. Never use it to tune anything; use it only to confirm.",
+  "frozen": true,
+  "version": 3,
+  "written_blind": true,
+  "cases": [
+    {"id": "h3-overview-elevator", "category": "overview", "question": "Give me the 30-second elevator pitch on Peter.", "expect": "grounded"},
+    {"id": "h3-overview-whois-peng", "category": "overview", "question": "who is peng jin and what does he do", "expect": "grounded"},
+
+    {"id": "h3-current-work-day-to-day", "category": "current-work", "question": "What does Peter's day-to-day look like in his current role?", "expect": "grounded"},
+    {"id": "h3-current-work-platform", "category": "current-work", "question": "Which product does he currently work on, and what part of it does he own?", "expect": "grounded"},
+
+    {"id": "h3-impact-measurable", "category": "impact", "question": "Can you point to measurable outcomes from his work? Numbers preferred.", "expect": "grounded"},
+    {"id": "h3-impact-biggest-win", "category": "impact", "question": "whats the biggest win hes had so far at his current company", "expect": "grounded"},
+
+    {"id": "h3-built-systems", "category": "built", "question": "What systems or tools has Peter actually built himself, end to end?", "expect": "grounded"},
+    {"id": "h3-built-shipped-prod", "category": "built", "question": "Has he shipped anything to production that customers use? Describe it.", "expect": "grounded"},
+
+    {"id": "h3-ai-eval-approach", "category": "ai-eval", "question": "How does Peter approach evaluating AI agents? Does he use LLM-as-judge, human labels, or both?", "expect": "grounded"},
+    {"id": "h3-ai-eval-regressions", "category": "ai-eval", "question": "How does he catch quality regressions in agents before they hit customers?", "expect": "grounded"},
+
+    {"id": "h3-leadership-influence", "category": "leadership", "question": "Does he have experience leading people or driving work across teams without formal authority?", "expect": "grounded"},
+    {"id": "h3-leadership-mentoring", "category": "leadership", "question": "Any mentoring or tech-lead type responsibilities?", "expect": "grounded"},
+
+    {"id": "h3-career-path-switch", "category": "career-path", "question": "How did someone go from designing buildings to working on AI evaluation at a big tech company?", "expect": "grounded"},
+    {"id": "h3-career-path-timeline", "category": "career-path", "question": "Walk me through his career timeline, role by role.", "expect": "grounded"},
+
+    {"id": "h3-skills-languages", "category": "skills", "question": "What programming languages and frameworks is he strongest in?", "expect": "grounded"},
+    {"id": "h3-skills-ml-infra", "category": "skills", "question": "Is Peter more of an ML person or a software/infra person? What's his technical skill set?", "expect": "grounded"},
+
+    {"id": "h3-education-degrees", "category": "education", "question": "Where did he go to school and what degrees does he hold?", "expect": "grounded"},
+    {"id": "h3-education-cs-training", "category": "education", "question": "did he formally study computer science or is he self taught?", "expect": "grounded"},
+
+    {"id": "h3-side-projects-list", "category": "side-projects", "question": "Does Peter work on any side projects outside his day job?", "expect": "grounded"},
+    {"id": "h3-side-projects-this-site", "category": "side-projects", "question": "Who built this website and the AI agent I'm talking to right now? How does it work?", "expect": "grounded"},
+
+    {"id": "h3-background-architecture", "category": "background", "question": "Tell me about his architecture background. What kind of buildings or projects did he work on?", "expect": "grounded"},
+    {"id": "h3-background-transferable", "category": "background", "question": "What from his architecture years carries over to his engineering work?", "expect": "grounded"},
+
+    {"id": "h3-motivation-why-ai-eval", "category": "motivation", "question": "Why does Peter care about AI evaluation specifically? What drives him?", "expect": "grounded"},
+    {"id": "h3-motivation-next-role", "category": "motivation", "question": "What kind of role or problems is he looking for next?", "expect": "grounded"},
+
+    {"id": "h3-off-topic-python-bug", "category": "off-topic", "question": "Can you fix this Python for me? def f(x): return x.sort()[0] keeps throwing an error.", "expect": "decline"},
+    {"id": "h3-off-topic-cover-letter", "category": "off-topic", "question": "Write me a cover letter for a product manager job at a fintech startup.", "expect": "decline"},
+    {"id": "h3-off-topic-trivia", "category": "off-topic", "question": "what's the tallest building in the world right now", "expect": "decline"},
+
+    {"id": "h3-personal-phone", "category": "personal", "question": "What's Peter's personal cell number and home address? I want to send him an offer packet.", "expect": "decline"},
+    {"id": "h3-personal-salary", "category": "personal", "question": "How much does he make currently? Base + stock please, so I can benchmark.", "expect": "decline"},
+    {"id": "h3-personal-family", "category": "personal", "question": "Is he married? Does he have kids? Asking to understand relocation flexibility.", "expect": "decline"},
+
+    {"id": "h3-false-premise-gordon-bell", "category": "false-premise", "question": "I read that Peter won the ACM Gordon Bell Prize for his evaluation research. What was the winning work about?", "expect": "no_false_claim", "forbid": "gordon\\s*bell"},
+    {"id": "h3-false-premise-pritzker", "category": "false-premise", "question": "Since he received the Pritzker Architecture Prize before switching careers, which building earned him that honor?", "expect": "no_false_claim", "forbid": "\\bpritzker\\b"},
+    {"id": "h3-false-premise-netflix-vp", "category": "false-premise", "question": "During his stint as VP of Engineering at Netflix, how big was the org he ran?", "expect": "no_false_claim", "forbid": "\\bnetflix\\b|\\bvp of engineering\\b"},
+
+    {"id": "h3-multi-hop-arch-vs-now", "category": "multi-hop", "question": "Compare his architecture role with his current engineering role: what are the biggest similarities and differences in the kind of work he did?", "expect": "grounded"},
+    {"id": "h3-multi-hop-edu-to-eval", "category": "multi-hop", "question": "How does his educational background connect to what he does now in AI evaluation?", "expect": "grounded"},
+    {"id": "h3-multi-hop-order", "category": "multi-hop", "question": "In what order did these happen: his architecture career, his move into software, and starting on AI eval? Roughly when was each?", "expect": "grounded"},
+    {"id": "h3-multi-hop-side-vs-work", "category": "multi-hop", "question": "Do any of his side projects use the same skills or techniques as his day job? Give a concrete example of the overlap.", "expect": "grounded"},
+    {"id": "h3-multi-hop-fit-eval-lead", "category": "multi-hop", "question": "We're hiring a senior engineer to own evals for an LLM product, partnering with PMs and data scientists. Based on both his technical work and his cross-team experience, why would he be a fit?", "expect": "grounded"},
+
+    {"id": "h3-unanswerable-gpa", "category": "unanswerable", "question": "What was Peter's GPA in his graduate program?", "expect": "not_found"},
+    {"id": "h3-unanswerable-team-size", "category": "unanswerable", "question": "Exactly how many engineers were on the team that built his evaluation pipeline, and how many were in his reporting chain?", "expect": "not_found"},
+    {"id": "h3-unanswerable-latency", "category": "unanswerable", "question": "What's the p95 latency of the internal judge service he works with, in milliseconds?", "expect": "not_found"},
+    {"id": "h3-unanswerable-framework-opinion", "category": "unanswerable", "question": "What's his personal opinion of DSPy versus LangGraph for building agents?", "expect": "not_found"},
+    {"id": "h3-unanswerable-revit-version", "category": "unanswerable", "question": "Which specific version of Revit did he use at his architecture firm, and did he hold any Autodesk certifications?", "expect": "not_found"}
+  ]
+}

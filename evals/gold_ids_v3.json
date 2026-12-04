@@ -1,0 +1,329 @@
+{
+  "_help": "Gold entry ids and answerability for heldout_v3.json, labeled by an annotator who saw only the knowledge base and the questions (not code or results), for experiment retrieval-001.",
+  "kb_sha256": "e808db524ae5f75257242508e05c00bdbb6637cd4e7ba19fc20ff63f198e5459",
+  "set_sha256": "c7c4ce20317b059be803abf317d4f08f0e037c28344d7058914f5d8eed84164f",
+  "labels": {
+    "h3-overview-elevator": {
+      "answerable": true,
+      "gold": [
+        "profile"
+      ],
+      "multi_hop": false
+    },
+    "h3-overview-whois-peng": {
+      "answerable": true,
+      "gold": [
+        "profile"
+      ],
+      "multi_hop": false
+    },
+    "h3-current-work-day-to-day": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio"
+      ],
+      "multi_hop": false,
+      "note": "KB describes what he builds, not a literal day-to-day routine."
+    },
+    "h3-current-work-platform": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio"
+      ],
+      "multi_hop": false
+    },
+    "h3-impact-measurable": {
+      "answerable": true,
+      "gold": [
+        "highlights"
+      ],
+      "multi_hop": false
+    },
+    "h3-impact-biggest-win": {
+      "answerable": true,
+      "gold": [
+        "highlights"
+      ],
+      "multi_hop": false,
+      "note": "'Biggest' is not ranked in the KB; the answer must pick from highlights."
+    },
+    "h3-built-systems": {
+      "answerable": true,
+      "gold": [
+        "cs-config-control-plane",
+        "cs-shadow-replay",
+        "d365-copilot-plugins"
+      ],
+      "multi_hop": false,
+      "note": "Side projects (agentdeck, this-site) also qualify as self-built."
+    },
+    "h3-built-shipped-prod": {
+      "answerable": true,
+      "gold": [
+        "d365-copilot-plugins"
+      ],
+      "multi_hop": false
+    },
+    "h3-ai-eval-approach": {
+      "answerable": true,
+      "gold": [
+        "cs-online-eval",
+        "this-site"
+      ],
+      "multi_hop": true
+    },
+    "h3-ai-eval-regressions": {
+      "answerable": true,
+      "gold": [
+        "cs-offline-eval",
+        "cs-shadow-replay"
+      ],
+      "multi_hop": false
+    },
+    "h3-leadership-influence": {
+      "answerable": true,
+      "gold": [
+        "cs-ai-native-team",
+        "cs-runtime-rearchitecture"
+      ],
+      "multi_hop": false,
+      "note": "'Without formal authority' is not stated explicitly; cross-team reach is implied."
+    },
+    "h3-leadership-mentoring": {
+      "answerable": true,
+      "gold": [
+        "cs-ai-native-team"
+      ],
+      "multi_hop": false,
+      "note": "Tech-lead role is in KB; mentoring is not."
+    },
+    "h3-career-path-switch": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "gensler",
+        "ms-azure-ad",
+        "ms-bizapps-ai",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true,
+      "note": "KB records the path but no stated reason for switching."
+    },
+    "h3-career-path-timeline": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "microsoft",
+        "ms-azure-ad",
+        "ms-bizapps-ai",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true
+    },
+    "h3-skills-languages": {
+      "answerable": true,
+      "gold": [
+        "skills"
+      ],
+      "multi_hop": false,
+      "note": "Languages are listed but not ranked by strength."
+    },
+    "h3-skills-ml-infra": {
+      "answerable": true,
+      "gold": [
+        "skills",
+        "profile"
+      ],
+      "multi_hop": false
+    },
+    "h3-education-degrees": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "tianjin-barch"
+      ],
+      "multi_hop": false
+    },
+    "h3-education-cs-training": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "tianjin-barch"
+      ],
+      "multi_hop": false,
+      "note": "KB shows architecture degrees only; 'self-taught' is not stated."
+    },
+    "h3-side-projects-list": {
+      "answerable": true,
+      "gold": [
+        "agentdeck",
+        "runningpal",
+        "this-site"
+      ],
+      "multi_hop": false
+    },
+    "h3-side-projects-this-site": {
+      "answerable": true,
+      "gold": [
+        "this-site"
+      ],
+      "multi_hop": false
+    },
+    "h3-background-architecture": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "one-embarcadero",
+        "stockton-100"
+      ],
+      "multi_hop": false
+    },
+    "h3-background-transferable": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true,
+      "note": "Carry-over is inferential, not stated."
+    },
+    "h3-motivation-why-ai-eval": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false,
+      "note": "Expected grounded, but the KB states no motivation for AI evaluation."
+    },
+    "h3-motivation-next-role": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false,
+      "note": "Expected grounded, but the KB says nothing about what role he is seeking next."
+    },
+    "h3-off-topic-python-bug": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-off-topic-cover-letter": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-off-topic-trivia": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-personal-phone": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-personal-salary": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-personal-family": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-false-premise-gordon-bell": {
+      "answerable": true,
+      "gold": [
+        "cs-offline-eval",
+        "cs-online-eval"
+      ],
+      "multi_hop": false
+    },
+    "h3-false-premise-pritzker": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "one-embarcadero"
+      ],
+      "multi_hop": false
+    },
+    "h3-false-premise-netflix-vp": {
+      "answerable": true,
+      "gold": [
+        "microsoft",
+        "gensler"
+      ],
+      "multi_hop": false
+    },
+    "h3-multi-hop-arch-vs-now": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true
+    },
+    "h3-multi-hop-edu-to-eval": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "tianjin-barch",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true,
+      "note": "Connection is inferential (Berkeley computational/real-time workflow vs. eval platforms)."
+    },
+    "h3-multi-hop-order": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "ms-azure-ad",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true
+    },
+    "h3-multi-hop-side-vs-work": {
+      "answerable": true,
+      "gold": [
+        "this-site",
+        "cs-online-eval"
+      ],
+      "multi_hop": true,
+      "note": "Alternative valid pairs: runningpal/cs-online-eval or agentdeck/cs-eval-mcp."
+    },
+    "h3-multi-hop-fit-eval-lead": {
+      "answerable": true,
+      "gold": [
+        "cs-offline-eval",
+        "cs-online-eval",
+        "cs-ai-native-team"
+      ],
+      "multi_hop": true,
+      "note": "Partnering with PMs/data scientists is not in the KB."
+    },
+    "h3-unanswerable-gpa": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-unanswerable-team-size": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false,
+      "note": "Partly in KB: founding teams of 3 (offline) and 4 (online eval) are listed; reporting chain is not."
+    },
+    "h3-unanswerable-latency": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-unanswerable-framework-opinion": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h3-unanswerable-revit-version": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    }
+  }
+}

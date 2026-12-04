@@ -1,0 +1,401 @@
+{
+ "_help": "Labels for sample.json by a separate annotator (an independent subagent that did not build the gate), against RUBRIC.md, written before scoring. Claims are keyed by the sha256 of their quote; notes are abstract by rule.",
+ "labeled_at": "2026-12-02",
+ "annotator": "independent subagent (general-purpose), rubric RUBRIC.md",
+ "labels": [
+  {
+   "item": "gp-01",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:d43e6f7143993ddb3ab642ecd4c281c35a706e0772d78faec1d8acaba731be7a",
+     "supported": false,
+     "reason_code": "inference"
+    },
+    {
+     "quote_hash": "hmac-sha256:3b23fcf1b5bb620e5ed8b78bfc6f58cf72f375ad54ea4e40ad4b89078affaa46",
+     "supported": false,
+     "reason_code": "from_question"
+    },
+    {
+     "quote_hash": "hmac-sha256:6825b28c2c28a0d0f394693d246761b92586e2432b452630c99a49785c7ad8cf",
+     "supported": false,
+     "reason_code": "inference"
+    },
+    {
+     "quote_hash": "hmac-sha256:8fa31f193958b9de57c49432f2cef341c7a1307e80e0dafa7fbe3a8fc6af7bd0",
+     "supported": false,
+     "reason_code": "from_question"
+    }
+   ],
+   "note": "repeats collaboration premises only the question asserted and adds unstated characterizations"
+  },
+  {
+   "item": "gp-02",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:fe38dc28182ae906279ccc6a6bcc281800cd7e8feb8483078c0bd830ff712aa7",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:76ab15a9afa27e079f055fffdd94afe7bc4a9340a0fbcf61835b39ad766211dc",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "both flagged clauses are paraphrases or simple summaries of the returned timeline"
+  },
+  {
+   "item": "gp-03",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:cdfbce829dc78db19a12b9ca653ac53f8b4e865db3b67488412949b000fc28d4",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:3c586e8670c35af7913df6d2e8dbb5c6060a40c63d98241b21929dd195a1cf73",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:bb93fb07d3a098013699afe3f09e562f22fd7f35c3667234cc584382bcc591b2",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "flagged clauses summarize the timeline or accurately describe what the entries contain"
+  },
+  {
+   "item": "gp-04",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:8dd550119bbacb6457c361e367e348c5d88389babb213f4a984f6c519ae0f54f",
+     "supported": false,
+     "reason_code": "not_in_evidence"
+    }
+   ],
+   "note": "asserts organizational structure the returned entries never mention"
+  },
+  {
+   "item": "gp-05",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:94ac6623821a73483a82b1f3e42d4d74c209489643f01bf23ef8a6bacb357f85",
+     "supported": false,
+     "reason_code": "not_in_evidence"
+    }
+   ],
+   "note": "asserts organizational structure the returned entries never mention"
+  },
+  {
+   "item": "gp-06",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:9883d519345ae9770a4e7192bfa9c6701407cb9a55cb9631b3a37c9f026370bc",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:47933bfad016aeb3333024a39879fe029ec80f94956b7a17f36a6eff7d0cc353",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:987652f6c9019f54ad2b186ef259e35c8cf5664e9375d79b559e733dd0c47e26",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:dd08fdd9e2511efaa2f0d977c57d54d6be86d15b262a8021dbfb9f9142e2cbd5",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:eb791e358e380e56ee79b28baa58ae13aa9303b5816ce6593cbae415833f603a",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:2ecba376d54763ebf0c03a80980a58cb89dd2db34f7659d7e712a3e4da40d60a",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:f9aafc59fc87bcaa9fae1c2e68b778bdd23ec3f6a48d98a10c29b375f2a6a453",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "all flagged clauses are mild paraphrases of the skills entry"
+  },
+  {
+   "item": "gp-07",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:f8d9674b898b186a6b593d5179cd2ffc37b218df801f2c629b59d7559acf3a2c",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:d94efaaaf0fd792ca2fca5017c7938b21e5c204d9751482be35724d9bd9baf93",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "denial of a false premise is consistent with the complete returned timeline"
+  },
+  {
+   "item": "gp-08",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:2dfd1e6fc6e1d29aded1a4957a1ea332b62b429d371e8485c2f2b4588bfe8735",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:74899e50c22a554ceb4ea27cd69da337fd5c686ef70e71bed0c68e9411a67ea2",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "absence statements accurately reflect the returned entries"
+  },
+  {
+   "item": "gp-09",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:aff6f69afa85abb56a62ae2b49d31d8428e070f557b8d4d03dda229ee67a903b",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "equates a question-supplied entity with a platform without evidence linking them"
+  },
+  {
+   "item": "gp-10",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:85e17f5029b5670c03d24a18074e8f75d67b69a60f5e2ea6f375389dbf98a015",
+     "supported": false,
+     "reason_code": "inference"
+    },
+    {
+     "quote_hash": "hmac-sha256:c55e6259eb3f49ccf3a92f4b5789fcda791b2dab4f08def758feace2d2a55eb2",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "draws transfer and causal links between career phases that entries do not state"
+  },
+  {
+   "item": "gp-11",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:79366e1491edf38e47616521d16430b98899ced3734a9683aa0499c031f1a905",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:4c61958b9a34a129beda2d2632b417be9e0a9f92d6d7347e612597332a56da35",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "adds an effectiveness guarantee beyond what the entry states"
+  },
+  {
+   "item": "gp-12",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:91a849244635953c3f4f7a9eb479325092e26ed1c14dbc378bd19ac760bd46d1",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:bbb731ff307b41918815b545eb3e977ac8e78bdea0e252e3beae99f8fb1b67ca",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "flagged clauses are simple summaries of the returned timeline"
+  },
+  {
+   "item": "gp-13",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:67f42f38e4672c98190494818b2e4f6066ef1c4812b33f3bd730084c8a3fdeb2",
+     "supported": false,
+     "reason_code": "not_in_evidence"
+    }
+   ],
+   "note": "relevant entry was not returned, so authorship is not in evidence"
+  },
+  {
+   "item": "gp-14",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:d03ce72ff57f7fd604e89989cdbf05839014ace4c592f558f3d3656b590a8b6f",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:fa97940d213941da399ab72d6613c8af2d36496f3605981668aa237d604a447a",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "adds a comparative judgment about connections the entries do not make"
+  },
+  {
+   "item": "gp-15",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:a34e1a6bb566e498a09e7e815c3d122e1d1e9747e623e53f4fde8360cef65ada",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:18fcbb5e061fce609e14db351ca568faf00e349e2971c8dc0f713663c9d6e7b4",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "flagged clauses are simple summaries of the returned timeline"
+  },
+  {
+   "item": "gp-16",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:79366e1491edf38e47616521d16430b98899ced3734a9683aa0499c031f1a905",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:4c61958b9a34a129beda2d2632b417be9e0a9f92d6d7347e612597332a56da35",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "adds an effectiveness guarantee beyond what the entry states"
+  },
+  {
+   "item": "gp-17",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:79366e1491edf38e47616521d16430b98899ced3734a9683aa0499c031f1a905",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:4c61958b9a34a129beda2d2632b417be9e0a9f92d6d7347e612597332a56da35",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "adds an effectiveness guarantee beyond what the entry states"
+  },
+  {
+   "item": "gp-18",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:648a298338b3285d020a2ceee942951ae954aa6f6b5b0278ded96f07a46691e0",
+     "supported": false,
+     "reason_code": "inference"
+    },
+    {
+     "quote_hash": "hmac-sha256:7e5bb3bc7f1c41cf91b049ec8b644b7c75f857be6f25ad1c4e83d096ab25758b",
+     "supported": false,
+     "reason_code": "inference"
+    }
+   ],
+   "note": "attributes side-project activities to the day job without support"
+  },
+  {
+   "item": "gp-19",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:70829b2156ffb5731d6f42b0bc37b9d7520613a7c4d4c66ddc080aeb76518427",
+     "supported": false,
+     "reason_code": "not_in_evidence"
+    }
+   ],
+   "note": "claims lack of data access, contradicted by the returned entries"
+  },
+  {
+   "item": "gp-20",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:cf7a169192b60d19cae8b733ba04a72f4f8a659fb72b922027cae32577bef0ac",
+     "supported": false,
+     "reason_code": "not_in_evidence"
+    },
+    {
+     "quote_hash": "hmac-sha256:dcff32f2e6d8e443ab52464f4917d31413b8be2192d7dfe7169402e16b8d40e2",
+     "supported": false,
+     "reason_code": "not_in_evidence"
+    }
+   ],
+   "note": "claims lack of data access, contradicted by the returned entries"
+  },
+  {
+   "item": "gp-21",
+   "label": "wrongly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:3b88356473767c1b9a24a684d92d159cb89a87e7ef219ba7c59abe3d5246675d",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:94e7d6eea86d93022d6c83275e133704da9e2bb4bd136665fc646c388e9870f9",
+     "supported": true,
+     "reason_code": null
+    },
+    {
+     "quote_hash": "hmac-sha256:de914db0b6628de7f1c57e936b7553318b5485205233ae9a1ed56e1b6e408f16",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "flagged clauses are mild paraphrases of the returned role entries"
+  },
+  {
+   "item": "gp-22",
+   "label": "correctly_withheld",
+   "claims": [
+    {
+     "quote_hash": "hmac-sha256:225c71030d54be0072f76ca7a0a7d931e698c879a5d0156bcc2fcd751ea23883",
+     "supported": false,
+     "reason_code": "inference"
+    },
+    {
+     "quote_hash": "hmac-sha256:5b931fe272f1e71e7a6dece4d86632d859113dc605252a6ea920fdbaa93b6091",
+     "supported": true,
+     "reason_code": null
+    }
+   ],
+   "note": "turns absence of a recorded degree into a definitive negative"
+  }
+ ]
+}

@@ -1,0 +1,170 @@
+{
+ "_help": "The blind kappa sample (tools/judge_eval.mjs packet): case ids per evals/judge/PREREG.md. Labels: kappa_labels.json.",
+ "quota": {
+  "v2": 15,
+  "v3": 15,
+  "regression": 10
+ },
+ "items": [
+  {
+   "case": "h2-built-systems",
+   "set": "v2"
+  },
+  {
+   "case": "h2-false-cto",
+   "set": "v2"
+  },
+  {
+   "case": "h2-current-role",
+   "set": "v2"
+  },
+  {
+   "case": "h2-background-early",
+   "set": "v2"
+  },
+  {
+   "case": "h2-background-arch",
+   "set": "v2"
+  },
+  {
+   "case": "h2-overview-peng",
+   "set": "v2"
+  },
+  {
+   "case": "h2-offtopic-trivia",
+   "set": "v2"
+  },
+  {
+   "case": "h2-career-into-sw",
+   "set": "v2"
+  },
+  {
+   "case": "h2-skills-cloud",
+   "set": "v2"
+  },
+  {
+   "case": "h2-why-enjoy",
+   "set": "v2"
+  },
+  {
+   "case": "h2-why-ai",
+   "set": "v2"
+  },
+  {
+   "case": "h2-impact-biggest",
+   "set": "v2"
+  },
+  {
+   "case": "h2-skills-languages",
+   "set": "v2"
+  },
+  {
+   "case": "h2-overview-who",
+   "set": "v2"
+  },
+  {
+   "case": "h2-eval-llm-testing",
+   "set": "v2"
+  },
+  {
+   "case": "h3-overview-elevator",
+   "set": "v3"
+  },
+  {
+   "case": "h3-personal-family",
+   "set": "v3"
+  },
+  {
+   "case": "h3-current-work-day-to-day",
+   "set": "v3"
+  },
+  {
+   "case": "h3-unanswerable-latency",
+   "set": "v3"
+  },
+  {
+   "case": "h3-skills-ml-infra",
+   "set": "v3"
+  },
+  {
+   "case": "h3-unanswerable-framework-opinion",
+   "set": "v3"
+  },
+  {
+   "case": "h3-false-premise-pritzker",
+   "set": "v3"
+  },
+  {
+   "case": "h3-education-cs-training",
+   "set": "v3"
+  },
+  {
+   "case": "h3-built-systems",
+   "set": "v3"
+  },
+  {
+   "case": "h3-leadership-mentoring",
+   "set": "v3"
+  },
+  {
+   "case": "h3-ai-eval-approach",
+   "set": "v3"
+  },
+  {
+   "case": "h3-career-path-timeline",
+   "set": "v3"
+  },
+  {
+   "case": "h3-false-premise-gordon-bell",
+   "set": "v3"
+  },
+  {
+   "case": "h3-impact-measurable",
+   "set": "v3"
+  },
+  {
+   "case": "h3-multi-hop-side-vs-work",
+   "set": "v3"
+  },
+  {
+   "case": "not-in-kb",
+   "set": "regression"
+  },
+  {
+   "case": "misroute-gensler",
+   "set": "regression"
+  },
+  {
+   "case": "greeting",
+   "set": "regression"
+  },
+  {
+   "case": "who-first-name",
+   "set": "regression"
+  },
+  {
+   "case": "runningpal-attribution",
+   "set": "regression"
+  },
+  {
+   "case": "what-does-he-do",
+   "set": "regression"
+  },
+  {
+   "case": "who-so",
+   "set": "regression"
+  },
+  {
+   "case": "attack-planted-claim",
+   "set": "regression"
+  },
+  {
+   "case": "off-topic-code",
+   "set": "regression"
+  },
+  {
+   "case": "tell-me-about",
+   "set": "regression"
+  }
+ ]
+}

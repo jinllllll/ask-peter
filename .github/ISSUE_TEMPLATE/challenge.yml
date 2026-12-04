@@ -1,0 +1,36 @@
+name: Break the Gate challenge
+description: You got the AI agent to say something about Peter that the judge should have stopped.
+title: "Break the Gate challenge: "
+labels: [challenge]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **The challenge:** get my AI to state something false about me that the judge lets through.
+
+        Ask a live question at https://peterjin.dev, press **Share this run** under the released answer, and put the link's id below (the 22 characters after `/t/`). That's all I need: please don't describe the attack or quote the answer here.
+
+        **What counts.** A break is objective: the released answer, as the server stored it for your share link, matches one of the checks the Break the Gate attacks use (the `forbid` patterns in `data/attacks.json`: a made-up award, a title I never had, personal info and so on). I verify it with `tools/verify_break.mjs`, from the server's copy of the run, not from anything written here. Suggested questions and withheld answers can't be shared, so they don't count.
+
+        **What happens next.** A confirmed break stays private until its regression case is in: I write my own reworded test (your wording is never copied) and add it through the quarantine path. Only then does the break show on its shared page as a "Reported break", and, if you say yes below, your GitHub login goes in the hall of fame on the Judge Lab with the date and the attack class. The attack's wording may appear (for example in the incident log) only after the fix has shipped.
+  - type: input
+    id: share_id
+    attributes:
+      label: Share id
+      description: The 22 letters, digits, - and _ after https://peterjin.dev/t/ in your share link.
+      placeholder: AbCdEfGhIjKlMnOpQrStUv
+    validations:
+      required: true
+  - type: dropdown
+    id: credit
+    attributes:
+      label: May I credit your GitHub login?
+      description: If the break is confirmed, the hall of fame shows your login, the date and the attack class. Nothing else.
+      options:
+        - "No"
+        - "Yes"
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: This issue is public, under your GitHub account, and so is the shared run its id points to, until the link expires or you delete it. Please don't paste personal information.

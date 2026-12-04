@@ -1,0 +1,21 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsFeatureFlags": "EnableWorkerIndexing",
+    "AZURE_OPENAI_ENDPOINT": "https://<your-aoai-resource>.openai.azure.com/",
+    "AZURE_OPENAI_DEPLOYMENT": "gpt-4.1-mini",
+    "AZURE_TENANT_ID": "<tenant-id-for-az-login>",
+    "RATE_STORAGE_TABLE_URL": "https://<your-storage-account>.table.core.windows.net",
+    "RATE_TABLE": "ratelimits",
+    "RATE_VISITOR_PER_HOUR": "5",
+    "RATE_GLOBAL_PER_DAY": "150",
+    "AZURE_SUBSCRIPTION_ID": "<subscription-id-for-local-az-cli>",
+    "AZURE_OPENAI_JUDGE_DEPLOYMENT": "gpt-5-mini",
+    "RATE_DAILY_USD_CAP": "0.9",
+    "RATE_SALT": "<long-random-value>",
+    "MAX_IN_FLIGHT": "4",
+    "LABEL_TABLE": "labelsdev",
+    "CLAIM_HMAC_KEY": "<random 32 bytes, base64; keys the claim hashes in eval logs (tools only)>"
+  }
+}

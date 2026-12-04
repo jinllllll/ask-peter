@@ -1,0 +1,49 @@
+# Runs the label/counter retention purge daily even when nobody visits: SWA Free has no timer triggers, so the purge
+# piggybacks on API requests and this request is enough to start a pass. No secrets needed.
+# A failed or missing purge status (X-Purge) fails the run and opens (or comments on) a "Retention purge failed" issue.
+name: retention-purge
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # re-enable this workflow so the 60-day inactivity rule can't switch the schedule off
+      contents: read
+      issues: write    # open or update the failure issue
+    steps:
+      - name: Keep the schedule enabled
+        # GitHub disables scheduled workflows after 60 days without repository activity; enabling is idempotent.
+        # Best effort: a failure here must not stop the purge.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/retention-purge.yml/enable"
+      - name: Trigger the retention purge
+        # -f fails on any non-2xx (including 503 when the API or labels are switched off), with retries for cold starts.
+        # The purge runs before the labels on/off check, so a 503 "disabled" still purged; X-Purge says how it went.
+        run: |
+          code=$(curl -sS --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 -o /dev/null -D headers.txt -w '%{http_code}' https://peterjin.dev/api/calibration)
+          # curl appends every retry's headers: fail if no attempt reported a purge status, or any reported 'failed'.
+          vals=$(grep -i '^x-purge:' headers.txt | tr -d '\r' | awk '{print $2}')
+          echo "HTTP $code, purge: $(echo $vals)"
+          if [ -z "$vals" ] || echo "$vals" | grep -qx failed; then exit 1; fi
+      - name: Report a failed purge
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Retention purge failed"
+          body="The scheduled retention purge failed: $RUN_URL. Label rows past the retention window may not be deleted until it succeeds."
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

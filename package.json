@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Root of the static site and its tools. The API has its own package in api/.",
+  "scripts": {
+    "test": "node --test tests/",
+    "check": "node tools/offline_checks.mjs"
+  }
+}

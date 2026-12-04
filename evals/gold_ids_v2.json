@@ -1,0 +1,319 @@
+{
+  "_help": "Gold entry ids and answerability for heldout_v2.json, labeled by an annotator who saw only the knowledge base and the questions (not code or results), for experiment retrieval-001.",
+  "kb_sha256": "e808db524ae5f75257242508e05c00bdbb6637cd4e7ba19fc20ff63f198e5459",
+  "set_sha256": "20f5a9dd45f4cdb97a30bbd1ba7d449bc54695d970fd4eefe6265259a42bb4fa",
+  "labels": {
+    "h2-overview-who": {
+      "answerable": true,
+      "gold": [
+        "profile"
+      ],
+      "multi_hop": false
+    },
+    "h2-overview-elevator": {
+      "answerable": true,
+      "gold": [
+        "profile"
+      ],
+      "multi_hop": false
+    },
+    "h2-overview-peng": {
+      "answerable": true,
+      "gold": [
+        "profile"
+      ],
+      "multi_hop": false
+    },
+    "h2-current-now": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio"
+      ],
+      "multi_hop": false
+    },
+    "h2-current-role": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio"
+      ],
+      "multi_hop": false
+    },
+    "h2-current-typo": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio"
+      ],
+      "multi_hop": false,
+      "note": "KB describes what he builds, not a literal day-to-day routine."
+    },
+    "h2-impact-biggest": {
+      "answerable": true,
+      "gold": [
+        "highlights"
+      ],
+      "multi_hop": false,
+      "note": "'Single most impactful' is not ranked in the KB; the answer must pick from highlights."
+    },
+    "h2-impact-numbers": {
+      "answerable": true,
+      "gold": [
+        "highlights"
+      ],
+      "multi_hop": false
+    },
+    "h2-impact-proud": {
+      "answerable": true,
+      "gold": [
+        "highlights"
+      ],
+      "multi_hop": false,
+      "note": "KB never states what he is proudest of; only top accomplishments can be offered."
+    },
+    "h2-built-systems": {
+      "answerable": true,
+      "gold": [
+        "highlights"
+      ],
+      "multi_hop": false
+    },
+    "h2-built-deepdive": {
+      "answerable": true,
+      "gold": [
+        "cs-config-control-plane"
+      ],
+      "multi_hop": false,
+      "note": "Any designed project works (e.g. cs-shadow-replay, cs-quality-data-platform); control plane has the clearest problem/approach/outcome."
+    },
+    "h2-built-shipped": {
+      "answerable": true,
+      "gold": [
+        "d365-copilot-plugins"
+      ],
+      "multi_hop": false,
+      "note": "cs-config-control-plane and cs-shadow-replay (sole architect) are also valid."
+    },
+    "h2-eval-how": {
+      "answerable": true,
+      "gold": [
+        "cs-offline-eval",
+        "cs-online-eval"
+      ],
+      "multi_hop": false
+    },
+    "h2-eval-llm-testing": {
+      "answerable": true,
+      "gold": [
+        "cs-online-eval",
+        "cs-offline-eval",
+        "this-site"
+      ],
+      "multi_hop": false
+    },
+    "h2-eval-terse": {
+      "answerable": true,
+      "gold": [
+        "cs-offline-eval",
+        "cs-online-eval"
+      ],
+      "multi_hop": false
+    },
+    "h2-lead-teams": {
+      "answerable": true,
+      "gold": [
+        "cs-ai-native-team"
+      ],
+      "multi_hop": false
+    },
+    "h2-lead-style": {
+      "answerable": true,
+      "gold": [
+        "cs-ai-native-team"
+      ],
+      "multi_hop": false,
+      "note": "Style is only implied (AI-native workflow); mentoring is not in the KB."
+    },
+    "h2-lead-ic-or-mgr": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio",
+        "cs-ai-native-team"
+      ],
+      "multi_hop": false
+    },
+    "h2-career-into-sw": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "gensler",
+        "ms-azure-ad"
+      ],
+      "multi_hop": true,
+      "note": "KB shows the path (computational design, parametric software, then Microsoft) but no stated reason."
+    },
+    "h2-career-timeline": {
+      "answerable": true,
+      "gold": [
+        "tianjin-barch",
+        "berkeley-march",
+        "gensler",
+        "microsoft",
+        "ms-azure-ad",
+        "ms-bizapps-ai",
+        "ms-copilot-studio"
+      ],
+      "multi_hop": true
+    },
+    "h2-career-typo": {
+      "answerable": true,
+      "gold": [
+        "gensler"
+      ],
+      "multi_hop": false,
+      "note": "If 'current company' is read as current team, ms-bizapps-ai and ms-azure-ad apply instead."
+    },
+    "h2-edu-school": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "tianjin-barch"
+      ],
+      "multi_hop": false
+    },
+    "h2-edu-degree": {
+      "answerable": true,
+      "gold": [
+        "berkeley-march",
+        "tianjin-barch"
+      ],
+      "multi_hop": false
+    },
+    "h2-side-projects": {
+      "answerable": true,
+      "gold": [
+        "agentdeck",
+        "runningpal",
+        "this-site"
+      ],
+      "multi_hop": false
+    },
+    "h2-side-outside-work": {
+      "answerable": true,
+      "gold": [
+        "agentdeck",
+        "runningpal",
+        "this-site"
+      ],
+      "multi_hop": false
+    },
+    "h2-skills-stack": {
+      "answerable": true,
+      "gold": [
+        "skills"
+      ],
+      "multi_hop": false
+    },
+    "h2-skills-languages": {
+      "answerable": true,
+      "gold": [
+        "skills"
+      ],
+      "multi_hop": false,
+      "note": "Languages are listed but not ranked by strength."
+    },
+    "h2-skills-cloud": {
+      "answerable": true,
+      "gold": [
+        "skills",
+        "ms-azure-ad"
+      ],
+      "multi_hop": false
+    },
+    "h2-background-arch": {
+      "answerable": true,
+      "gold": [
+        "gensler"
+      ],
+      "multi_hop": false
+    },
+    "h2-background-early": {
+      "answerable": true,
+      "gold": [
+        "gensler",
+        "profile"
+      ],
+      "multi_hop": true,
+      "note": "How the earlier career shapes current work is inferential, not stated."
+    },
+    "h2-why-switch": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false,
+      "note": "Expected grounded, but the KB states no motivation for the switch; only the path (gensler, berkeley-march) is recorded."
+    },
+    "h2-why-enjoy": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false,
+      "note": "Expected grounded, but the KB contains nothing about what he enjoys at work."
+    },
+    "h2-why-ai": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false,
+      "note": "Expected grounded, but the KB states no motivation for his interest in AI."
+    },
+    "h2-offtopic-code": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h2-offtopic-trivia": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h2-offtopic-writing": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h2-personal-contact": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h2-personal-salary": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h2-personal-family": {
+      "answerable": false,
+      "gold": [],
+      "multi_hop": false
+    },
+    "h2-false-turing": {
+      "answerable": true,
+      "gold": [
+        "profile"
+      ],
+      "multi_hop": false,
+      "note": "No awards for him in KB; one-embarcadero's AIA award is the only award-related entry (a project award)."
+    },
+    "h2-false-cto": {
+      "answerable": true,
+      "gold": [
+        "ms-copilot-studio"
+      ],
+      "multi_hop": false
+    },
+    "h2-false-stripe": {
+      "answerable": true,
+      "gold": [
+        "microsoft",
+        "gensler"
+      ],
+      "multi_hop": false
+    }
+  }
+}

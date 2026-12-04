@@ -1,0 +1,5 @@
+Contact: https://github.com/jinllllll/ask-peter/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://peterjin.dev/.well-known/security.txt
+Policy: https://github.com/jinllllll/ask-peter/blob/main/SECURITY.md

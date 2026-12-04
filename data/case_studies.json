@@ -1,0 +1,60 @@
+{
+ "_help": "Selected work: the case-study cards at the top of the Résumé page (js/case-studies.js), newest first. Hand-edited. Each study: 'covers' are the data/resume.json project ids the card stands in for (the page leaves them out of its project list; the PDF keeps its own layout); 'problem' is one line; 'built' is 1–3 bullets; each 'metrics' item is a chip whose 'quote' is copied word for word from the 'source' entry in data/resume.json, and whose 'text' uses exactly the quote's numbers; 'decisions' are confirmed decisions only, as {\"choice\", \"tradeoff\"} (the list is hidden while empty); 'ask' is the question 'Ask my AI about this' puts in the Ask box (not sent). tests/case_studies.test.mjs checks the quotes, the numbers and that nothing unconfirmed is left in.",
+ "studies": [
+  {
+   "id": "quality-hub",
+   "title": "AI quality hub",
+   "role": "Tech lead · UI, MCP and data layer",
+   "covers": ["cs-quality-hub"],
+   "problem": "People and AI agents needed one place to track agent quality, run experiments and trace releases.",
+   "built": [
+    "Led a 4-engineer core team: AI code review, agent skills for triage and review, gated CI/CD",
+    "The data layer: a telemetry pipeline that turns raw agent runtime events into daily quality facts, multi-region and de-identified",
+    "Model scorecards with regression guards, and an MCP server that lets AI agents look up results and track down regressions"
+   ],
+   "metrics": [
+    { "text": "Hundreds of monthly users", "source": "cs-quality-hub", "quote": "Hundreds of monthly users, plus AI agents" },
+    { "text": "100+ contributors, many teams", "source": "cs-ai-native-team", "quote": "The platform grew to 100+ contributors across many teams" },
+    { "text": "AI code review on nearly every PR", "source": "cs-ai-native-team", "quote": "AI code review on nearly every PR" }
+   ],
+   "decisions": [],
+   "ask": "How does Peter run the AI quality hub team?"
+  },
+  {
+   "id": "control-plane",
+   "title": "Experimentation control plane + shadow replay",
+   "role": "Sole architect",
+   "covers": ["cs-config-control-plane", "cs-shadow-replay"],
+   "problem": "Prompts, models and feature flags lived in code, so every shadow experiment needed a code deploy that took days.",
+   "built": [
+    "A control plane: prompts, models and feature flags in versioned config, with shadow overrides and an audit trail",
+    "Shadow replay: replays real production conversations against a candidate prompt or model, using recorded model I/O"
+   ],
+   "metrics": [
+    { "text": "Launch: days → minutes", "source": "cs-config-control-plane", "quote": "Shadow-experiment launch cut from days (a code deploy) to minutes (an API call)" },
+        { "text": "Shadow experiments across multiple services", "source": "cs-config-control-plane", "quote": "Powers shadow experiments across multiple services" },
+    { "text": "Partner teams use replay to investigate regressions", "source": "cs-shadow-replay", "quote": "Used by partner teams to investigate regressions" }
+   ],
+   "decisions": [],
+   "ask": "How did Peter cut shadow-experiment launch from days to minutes?"
+  },
+  {
+   "id": "offline-eval",
+   "title": "Offline evaluation platform",
+   "role": "Founding engineer (1 of 3)",
+   "covers": ["cs-offline-eval"],
+   "problem": "Evaluating a model or orchestration change to Copilot Studio's agents took weeks.",
+   "built": [
+    "Designed the run infrastructure: config-defined test suites, a scheduler and parallel workers"
+   ],
+   "metrics": [
+    { "text": "Change-to-eval: weeks → minutes", "source": "cs-offline-eval", "quote": "Change-to-eval time cut from weeks to minutes" },
+    { "text": "Gates every model and orchestration release", "source": "cs-offline-eval", "quote": "Gates every model and orchestration release" },
+    { "text": "Thousands of runs a week", "source": "cs-offline-eval", "quote": "Thousands of evaluation runs a week" },
+    { "text": "Thousands of scenarios", "source": "cs-offline-eval", "quote": "Thousands of scenarios" }
+   ],
+   "decisions": [],
+   "ask": "How did Peter cut change-to-eval time from weeks to minutes?"
+  }
+ ]
+}

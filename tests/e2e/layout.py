@@ -1,0 +1,141 @@
+"""Layout checks: the header on every route, and Beat the Judge's card height.
+
+Header: at phone widths (390 px, the width the bug was reported at, and 360 px) and at 1280 px, on Ask, Judge Lab,
+Résumé, Timeline, the System card and Compare: "PETER JIN" is one line, no header button overlaps the logo, the name or
+"(Peng Jin)", every header button is fully on screen, and the page doesn't scroll sideways. On phones every route has
+the same compact header (one row, no taller than 64 px).
+
+Beat the Judge (1280, 390 and 360 px): the card keeps one height through a whole round (draft, verdict, next draft,
+end screen).
+
+Suggested-question chips (390 and 360 px): before the first question they wrap, every chip fully on screen; after the
+first answer they're one row, and a chip past the screen edge is only allowed with a scroll cue (edge fade and
+scroll-snap). In that row the first chip in view always starts inside the screen: after the first answer, after
+picking chips further along, and after a swipe.
+
+System card (390 px): the headline is a lead (planted claims, unanswerable questions answered), one stat line and the
+judge version and run date; the pass rate isn't repeated as a section verdict; a tap on a headline value shows its
+question-clustered interval, and a tap on a jargon term (κ) shows what it means without opening the section whose
+title holds it.
+
+    pip install playwright && python -m playwright install chromium
+    BASE=http://127.0.0.1:4280/ python tests/e2e/layout.py
+"""
+import os, sys
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get('BASE', 'http://localhost:4280/')
+ROUTES = ['#/', '#/lab', '#/resume', '#/timeline', '#/system-card', '#/compare']
+failures = []
+
+def check(cond, msg):
+    print(('PASS ' if cond else 'FAIL ') + msg)
+    if not cond: failures.append(msg)
+
+MEASURE = """() => {
+  const vis = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+  const hit = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  const name = document.querySelector('.name-main');
+  const left = ['.head-l .logo-sm', '.name-main', '.name .aka'].map(s => document.querySelector(s)).filter(vis);
+  const btns = [...document.querySelectorAll('.head-r > *')].filter(vis);
+  const lines = name.getClientRects().length === 1 && name.getBoundingClientRect().height < 1.5 * parseFloat(getComputedStyle(name).fontSize);
+  const overlaps = [];
+  for (const b of btns) for (const l of left) if (hit(box(b), box(l))) overlaps.push(`${b.textContent.trim().slice(0, 12)} over ${l.className}`);
+  const off = btns.filter(b => { const r = box(b); return r.l < 0 || r.r > innerWidth; }).map(b => b.textContent.trim().slice(0, 12));
+  return { lines, overlaps, off, buttons: btns.length, wide: document.documentElement.scrollWidth, head: Math.round(document.querySelector('.head').getBoundingClientRect().height) };
+}"""
+
+# The first chip in view (the leftmost one that shows at all) starts inside the screen and the row: none is cut off
+# on the left.
+FIRST_IN_VIEW = """() => {
+  const row = document.querySelector('#chips'), r = row.getBoundingClientRect();
+  const first = [...row.querySelectorAll('.chip')].map(c => c.getBoundingClientRect()).find(b => b.right > Math.max(0, r.left) + 0.5);
+  return { left: first ? Math.round(first.left * 10) / 10 : null, row: Math.round(r.left * 10) / 10, ok: !!first && first.left >= -0.5 && first.left >= r.left - 0.5 };
+}"""
+
+CHIPS = """() => {
+  const row = document.querySelector('#chips'), cs = getComputedStyle(row), chips = [...row.querySelectorAll('.chip')];
+  const clipped = chips.filter(c => { const b = c.getBoundingClientRect(); return b.left < -0.5 || b.right > innerWidth + 0.5; }).length;
+  return { n: chips.length, clipped, rows: new Set(chips.map(c => Math.round(c.getBoundingClientRect().top))).size,
+           scrolls: row.scrollWidth > row.clientWidth + 1, snap: cs.scrollSnapType, mask: cs.maskImage || cs.webkitMaskImage || '',
+           fade: row.classList.contains('fade-r') || row.classList.contains('fade-l') };
+}"""
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for w in [390, 360, 1280]:
+        kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
+        if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = b.new_page(**kw)
+        errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+        heads = {}
+        for h in ROUTES:
+            pg.goto(BASE + h); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
+            m = pg.evaluate(MEASURE)
+            tag = f'{w}px {h}'
+            heads[h] = m['head']
+            check(m['lines'], f'{tag}: the name sits on one line')
+            check(not m['overlaps'], f'{tag}: no header button covers the logo or the name {m["overlaps"]}')
+            check(m['buttons'] >= 1 and not m['off'], f'{tag}: {m["buttons"]} header buttons, all on screen {m["off"]}')
+            check(m['wide'] <= w, f'{tag}: no sideways scroll ({m["wide"]} px)')
+        if w < 900:
+            check(len(set(heads.values())) == 1 and max(heads.values()) <= 64, f'{w}px: one compact header on every route {heads}')
+        if w == 390:
+            pg.goto(BASE + '#/system-card'); pg.wait_for_selector('.sc-headline .sc-lead')
+            # What sighted readers see: the tooltips' screen-reader words left out.
+            heads = pg.evaluate("[...document.querySelectorAll('.sc-headline p')].map(p => { const c = p.cloneNode(true); c.querySelectorAll('.sr-only').forEach(s => s.remove()); return c.textContent.trim(); })")
+            check(len(heads) == 3 and 'planted claims got through' in heads[0] and 'Unanswerable questions answered:' in heads[0]
+                  and heads[2].startswith('Judge v'), f'{w}px: the System card opens on its lead, one stat line and the judge version and run date')
+            check(pg.locator('#sc-evals .sc-verdict').inner_text().strip() not in [h.split('\n')[0] for h in heads],
+                  f'{w}px: the System card states its pass-rate headline once')
+            tip = lambda sel: pg.locator(sel).first.evaluate("e => getComputedStyle(e, '::after').display")
+            marked = pg.locator('.sc-headline .gloss').count() >= 3 and pg.locator('#sc-judge-version summary .gloss').count() >= 1
+            check(marked, f'{w}px: the System card puts its intervals and definitions in tooltips (headline values, κ)')
+            if marked:
+                g = pg.locator('.sc-line .gloss').first
+                g.tap(); pg.wait_for_timeout(150)
+                check(tip('.sc-line .gloss') == 'block' and '95% CI' in g.inner_text() and 'resampling questions' in g.inner_text(),
+                      f'{w}px: tapping "{g.inner_text().split(chr(10))[0]}" shows its question-clustered interval, and screen readers get the words too')
+                pg.locator('#sc-judge-version summary .gloss').first.tap(); pg.wait_for_timeout(150)
+                check(not pg.evaluate("document.getElementById('sc-judge-version').open") and tip('#sc-judge-version summary .gloss') == 'block',
+                      f'{w}px: tapping a term in a section title explains it without opening the section')
+        if w < 900:
+            # Suggested-question chips: before the first question they wrap, all fully on screen; after the first answer
+            # they're one row, and if any chip runs past the edge the row scrolls with a fade and scroll-snap.
+            pg.goto(BASE + '#/'); pg.wait_for_selector('.chip'); pg.wait_for_timeout(300)
+            c = pg.evaluate(CHIPS)
+            check(c['n'] >= 2 and c['clipped'] == 0 and not c['scrolls'], f'{w}px: before the first question all {c["n"]} chips are fully on screen (they wrap: {c["rows"]} rows)')
+            pg.locator('.chip').first.click()
+            pg.wait_for_function("() => document.body.classList.contains('chips-compact')", timeout=60000); pg.wait_for_timeout(600)
+            c = pg.evaluate(CHIPS)
+            afford = 'x' in c['snap'] and c['mask'] not in ('', 'none') and c['fade']
+            check(c['rows'] == 1, f'{w}px: after the first answer the chips are one row')
+            check((c['clipped'] == 0 and not c['scrolls']) or afford,
+                  f'{w}px: no chip is cut off by the screen edge without a scroll cue ({c["clipped"]} past the edge; snap {c["snap"]!r}, fade {c["fade"]})')
+            f = pg.evaluate(FIRST_IN_VIEW)
+            check(f['ok'] and f['left'] == pg.locator('.chip').first.bounding_box()['x'],
+                  f'{w}px: in the one-row chips the first chip starts inside the screen ({f})')
+            # Picking chips further along, then swiping: the row snaps so the first chip in view is never cut off.
+            n = pg.locator('.chip').count()
+            for i in [2, n - 1]:
+                pg.locator('.chip').nth(i).click(); pg.wait_for_timeout(900)
+                f = pg.evaluate(FIRST_IN_VIEW)
+                check(f['ok'], f'{w}px: after picking chip {i + 1}, the first chip in view starts inside the screen ({f})')
+            pg.evaluate("() => document.querySelector('#chips').scrollBy({ left: -95 })"); pg.wait_for_timeout(900)
+            f = pg.evaluate(FIRST_IN_VIEW)
+            check(f['ok'], f'{w}px: after a swipe the row snaps so the first chip in view isn\'t cut off ({f})')
+        # Beat the Judge: one card height through a whole round (pass on every draft, then the end screen).
+        pg.goto(BASE + '#/lab'); pg.wait_for_selector('.btj-card [data-call]'); pg.wait_for_timeout(300)
+        card = lambda: round(pg.locator('.btj-card').bounding_box()['height'])
+        hs = [card()]
+        while pg.locator('.btj-card [data-call]').count():
+            pg.locator('.btj-card [data-call="pass"]').click(); pg.wait_for_timeout(200); hs.append(card())
+            pg.wait_for_timeout(1200); hs.append(card())
+        check(len(hs) > 3 and len(set(hs)) == 1, f'{w}px: the Beat the Judge card keeps one height through a round {sorted(set(hs))}')
+        check(not errors, f'{w}px: no page errors {errors[:2]}')
+        pg.close()
+    b.close()
+sys.exit(1 if failures else 0)
