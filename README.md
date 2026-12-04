@@ -419,6 +419,8 @@ It refuses to run unless the tree is clean, on `main` and equal to `origin/main`
 
 After the upload it waits until the live page serves `/v/<sha>/`, then polls `/api/health` for up to about 90 s and requires a 200 with `sha` equal to the deployed sha and `judge_version` equal to the lock's version. If either check fails it uploads again (up to 2 retries), then fails loudly.
 
+If Static Web Apps' managed Functions can't be deployed, [deploy/FALLBACK.md](deploy/FALLBACK.md) describes running the same API on a standalone Flex Consumption Function App (`deploy-swa.ps1 -ApiBase`, `publish-api.ps1`). It isn't set up.
+
 SWA Free managed functions can't use a managed identity, so set these as **SWA application settings**, which are encrypted at rest and never committed:
 - `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_JUDGE_DEPLOYMENT`
 - `RATE_STORAGE_CONNECTION_STRING`, `RATE_SALT` (required; use a long random value)
@@ -427,7 +429,7 @@ SWA Free managed functions can't use a managed identity, so set these as **SWA a
 - optionally, for shared runs: `SHARE_ENABLED` (off unless `true`), `SHARE_TABLE` (default `shares`), `SHARE_VISITOR_PER_DAY` (5), `SHARE_GLOBAL_PER_DAY` (100), `SHARE_READS_PER_VISITOR_PER_HOUR` (60)
 - optionally, for the daily canary ([docs/canary.md](docs/canary.md)): `CANARY_ENABLED` (off unless `true`), `CANARY_TOKEN_SHA256` (sha256 hex of the canary token; the token itself is only a GitHub environment secret), `CANARY_DAILY_USD_CAP` (0.05)
 - optionally, for visitor questions as tests: `QUARANTINE_ENABLED` (off unless `true`), `QUARANTINE_TABLE` (default `quarantine`), `QUARANTINE_DAYS` (30, at most 30), `QUARANTINE_VISITOR_PER_DAY` (3), `QUARANTINE_GLOBAL_PER_DAY` (20)
-- for Email Peter: `ACS_CONNECTION_STRING` (the Communication Services resource, linked to an Azure-managed email domain), `CONTACT_FROM` (its `DoNotReply@…azurecomm.net` sender), `CONTACT_TO` (Peter's address; set only here); optionally `CONTACT_VISITOR_PER_DAY`, `CONTACT_GLOBAL_PER_DAY`, `CONTACT_ENABLED`, `CONTACT_SUBJECT_PREFIX` (e.g. `[TEST]` locally)
+- for Email Peter: `ACS_CONNECTION_STRING` or, keyless with a managed identity, `ACS_ENDPOINT` (the Communication Services resource, linked to an Azure-managed email domain), `CONTACT_FROM` (its `DoNotReply@…azurecomm.net` sender), `CONTACT_TO` (Peter's address; set only here); optionally `CONTACT_VISITOR_PER_DAY`, `CONTACT_GLOBAL_PER_DAY`, `CONTACT_ENABLED`, `CONTACT_SUBJECT_PREFIX` (e.g. `[TEST]` locally)
 
 Before going live:
 - The POST endpoints accept only JSON from the site itself (`Sec-Fetch-Site` plus an `Origin` allowlist), read at most 2,000 bytes (`/api/ask`, `/api/share`) or 8,000 bytes (`/api/label`) of body before answering 413, and return generic error messages only. Security reports: see `SECURITY.md` and `/.well-known/security.txt`.

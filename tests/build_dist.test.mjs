@@ -90,3 +90,18 @@ test('other top-level pages are graph entries too: an absolute-path entry module
   assert.deepEqual(errors, ["page.js references gone.js, which isn't in the deploy folder: add it to deploy/public-files.txt"]);
   assert.deepEqual(appModules(src, 'page.js'), ['gone.js', 'lib/math.js']);
 });
+
+test('--api-base points the built site at another origin: the meta tag and the CSP connect-src, nothing else', async () => {
+  const { setApiBase } = await import('../tools/build_dist.mjs');
+  const dist = mkdtempSync(join(tmpdir(), 'dist-api-'));
+  try {
+    buildDist(ROOT, dist);
+    setApiBase(dist, 'https://ask-peter-api.azurewebsites.net');
+    const page = readFileSync(join(dist, 'index.html'), 'utf8');
+    assert.match(page, /<meta name="api-base" content="https:\/\/ask-peter-api\.azurewebsites\.net">/);
+    const csp = JSON.parse(readFileSync(join(dist, 'staticwebapp.config.json'), 'utf8')).globalHeaders['Content-Security-Policy'];
+    assert.match(csp, /connect-src 'self' https:\/\/ask-peter-api\.azurewebsites\.net;/);
+    assert.throws(() => setApiBase(dist, 'http://plain.example'), /bare https origin/);
+    assert.throws(() => setApiBase(dist, 'https://x.example/api'), /bare https origin/);
+  } finally { rmSync(dist, { recursive: true, force: true }); }
+});
