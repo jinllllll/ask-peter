@@ -1051,7 +1051,8 @@ table.exp small { color: var(--muted); }
    note: a muted dotted underline on hover or focus, and "Not linked to a passage" in its popover. */
 .gq.is-unaligned:hover, .gq.is-unaligned:focus { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .gq.is-unsupported { text-decoration: underline wavy #c4361f; text-underline-offset: 3px; }
-.gq-pop { position: absolute; z-index: 50; padding: 10px 12px; border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 13px; line-height: 1.45; color: var(--text-2); }
+/* Text only, so it lets taps through to the sentence underneath (on phones it spans the screen under the tapped one). */
+.gq-pop { position: absolute; z-index: 50; pointer-events: none; box-sizing: border-box; max-width: calc(100vw - 24px); overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 13px; line-height: 1.45; color: var(--text-2); }
 .gq-src { display: block; margin-bottom: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
 
 /* the live API is down (the page found out at load): say so up front; recorded runs and Beat the Judge still work */

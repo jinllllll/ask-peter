@@ -488,9 +488,11 @@ function showSource(el) {
     : passage ? html`<span class="gq-src">${citeTitle(a.source_id)}</span>“${passage}”`
     : html`<strong>Not linked to a passage.</strong> The judge says ${c.evidence_ids?.length ? joined(c.evidence_ids.map(citeTitle), ', ') : 'a source'} backs it; code couldn't find the exact words to point to.`;
   gqPop.hidden = false;
-  const r = el.getBoundingClientRect(), w = Math.min(360, innerWidth - 24);
+  // Inside the viewport with 12 px margins (clientWidth leaves out a scrollbar); on phones, full width under the sentence.
+  const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  const w = WIDE.matches ? Math.min(360, vw - 24) : vw - 24;
   gqPop.style.width = w + 'px';
-  gqPop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left)) + scrollX + 'px';
+  gqPop.style.left = (WIDE.matches ? Math.max(12, Math.min(vw - w - 12, r.left)) : 12) + scrollX + 'px';
   gqPop.style.top = r.bottom + scrollY + 6 + 'px';
   el.setAttribute('aria-describedby', 'gq-pop');
 }
