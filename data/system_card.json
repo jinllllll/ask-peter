@@ -1034,12 +1034,12 @@
    "heldout": {
     "source": "tests/fixtures/aligner_claims_heldout.json",
     "n": 14,
-    "tp": 6,
+    "tp": 7,
     "fp": 0,
-    "fn": 1,
+    "fn": 0,
     "tn": 7,
     "precision": 1,
-    "recall": 0.8571
+    "recall": 1
    }
   }
  },
@@ -1831,7 +1831,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "ee764bb7d4616e92174baba95f5025565e19bcbe4117ea353f6f96bd35c2be78",
+  "sha256": "815a33aea7be15cd16c940f99f8c0036f42ec3cd9c6485fd4cfdbf28cc2baf93",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1879,5 +1879,5 @@
    "tools/system_card.mjs"
   ]
  },
- "git_sha": "e3ccfee2293575279ece32a4272017519a3a5117"
+ "git_sha": "7e502ac1da54c5cd078ec2562b523fa1119cdbfe"
 }
