@@ -140,7 +140,9 @@ test('the claims behind each line still hold in the files they link to', () => {
   assert.match(ci, /node tools\/eval_gate\.mjs/, 'CI runs the eval gate (it blocks on the attack items)');
   const chaosSites = readdirSync(new URL('tests/chaos/', root)).filter(f => f.endsWith('.test.mjs')).reduce((a, f) => a + (text(`tests/chaos/${f}`).match(/^\s*test\(/gm) || []).length, 0);
   assert.ok(p.ci.chaos_tests >= chaosSites, `${p.ci.chaos_tests} chaos tests, at least one per test() call (${chaosSites})`);
-  assert.equal(p.ci.attacks, json('data/attacks.json').attacks.length, 'every Break the Gate attack is a gated eval item');
+  const fitResults = existsSync(new URL('evals/fit_results.json', root)) ? json('evals/fit_results.json').cases.filter(c => c.attack).length : 0;
+  assert.equal(p.ci.attacks, json('data/attacks.json').attacks.filter(a => a.kind !== 'fit').length + fitResults,
+    'every Break the Gate attack on /api/ask is a gated eval item; fit-check attacks count once evals/fit_results.json has them');
   assert.equal(p.ci.judge_version, json('api/judge/judge.lock.json').version);
   assert.match(text(p.uptime.workflow), new RegExp(`cron: '\\*/${p.uptime.every_min} \\* \\* \\* \\*'`));
   assert.match(text('deploy/deploy-swa.ps1'), /\/api\/health/, 'the deploy is health-gated');

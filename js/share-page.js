@@ -6,6 +6,7 @@ import { html, md } from './core.js';
 import { renderWaterfall } from './waterfall.js';
 import { VERDICTS, gateVerdict } from './verdict.js';
 import { breakFor, classLabel } from './challenge.js';
+import { fitTableHtml, gapsHtml, stampText, DISCLAIMER } from './fit-render.js';
 
 const root = document.getElementById('share');
 const fmtDate = iso => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -37,6 +38,7 @@ function shareChecks(judge) {
 }
 
 function render(data, breaks) {
+  if (data.kind === 'fit' && data.fit) { renderFitShare(data); return; }
   const events = Array.isArray(data.events) ? data.events : [];
   const answer = events.find(e => e.type === 'answer');
   const judge = events.find(e => e.type === 'judge');
@@ -76,6 +78,39 @@ function render(data, breaks) {
 
 function page(title, text) {
   root.innerHTML = html`<section class="sp-card sp-empty"><h1 class="sp-q">${title}</h1><p>${text}</p></section>${CTA}`;
+}
+
+// A shared fit check (api/src/share.js fitSnapshot): read-only, the same table, Honest gaps and stamp as #/fit. It never
+// holds the job description.
+function renderFitShare(data) {
+  const fit = data.fit;
+  if (!Array.isArray(fit.rows) || !fit.rows.length) { missing(); return; }
+  root.innerHTML = html`
+    <p class="sp-banner">Fit check · AI rows · judge-checked</p>
+    <article class="sp-card sp-fit" aria-labelledby="sp-fit-h">
+      <h1 class="sp-q" id="sp-fit-h">What Peter's knowledge base shows for a role's requirements</h1>
+      <p class="muted">${DISCLAIMER}</p>
+      <div class="fit">${fitTableHtml(fit)}${gapsHtml(fit)}</div>
+      <p class="fit-stamp">${stampText(fit)}</p>
+      <p class="sp-meta muted">Shared ${fmtDate(data.created_at)}; the link expires ${fmtDate(data.expires_at)}. The job description isn't part of the link.</p>
+    </article>
+    ${CTA}`;
+  const pop = Object.assign(document.createElement('div'), { id: 'fit-pop', className: 'gq-pop fit-pop', hidden: true });
+  pop.setAttribute('role', 'tooltip');
+  document.body.appendChild(pop);
+  const show = el => {
+    const c = fit.rows[el.dataset.row]?.citations?.[el.dataset.cite];
+    if (!c) return;
+    pop.innerHTML = html`<span class="gq-src">${c.title || c.id}</span>${c.quote ? `“${c.quote}”` : 'A knowledge-base entry.'}`;
+    pop.hidden = false;
+    const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, w = Math.min(360, vw - 24);
+    Object.assign(pop.style, { width: `${w}px`, left: `${Math.max(12, Math.min(vw - w - 12, r.left)) + scrollX}px`, top: `${r.bottom + scrollY + 6}px` });
+  };
+  root.addEventListener('mouseover', e => { const b = e.target.closest('.fit-src'); if (b) show(b); });
+  root.addEventListener('focusin', e => { const b = e.target.closest('.fit-src'); if (b) show(b); });
+  root.addEventListener('click', e => { const b = e.target.closest('.fit-src'); if (b) show(b); });
+  root.addEventListener('focusout', () => { pop.hidden = true; });
+  root.addEventListener('mouseout', e => { if (e.target.closest('.fit-src') && !e.relatedTarget?.closest?.('.fit-src')) pop.hidden = true; });
 }
 const missing = () => page("This link doesn't exist", 'It may have been deleted by the visitor who shared it, or the address is incomplete.');
 

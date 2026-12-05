@@ -1,0 +1,284 @@
+"""E2E: "Check fit for a role" (#/fit, js/fit.js) and "What just happened?" under answers (js/narrate.js), with every /api
+call mocked: no model call.
+
+Desktop and a 390 px phone, against the site served with the production CSP from staticwebapp.config.json:
+- the entry on Ask is a small link in the fine print under the question box (not a button competing with Ask) and opens #/fit
+- pasting a job description and running it sends only the description (links and contact details removed, at most 6,000
+  characters) to /api/fit; the steps show as they finish; the table shows every requirement with its status, its evidence
+  and source pills (a pill shows the quoted passage); a downgraded row says so; the Honest gaps block and the stamp
+  "Checked by judge v5 · Dec 4, 2026" are there; no "%" anywhere in the view
+- "Copy as text" puts the plain-text table, gaps and stamp on the clipboard; "Download one-page PDF" prints a print-only
+  layout that is exactly one Letter page and holds no job-description text
+- the switched-off, hourly-limit, budget and judge-failed states each say so plainly
+- "Share" asks for consent (never the job description), then shows the public link
+- at 390 px nothing runs past the screen edge and the rows stack as cards
+- under a recorded chip answer, "What just happened" is collapsed, opens to the same narration js/narrate.js builds from
+  the trace file, and closes again
+- the Judge Lab's fit attack shows its job description and reports Blocked/Got through from /api/fit
+- a shared fit check on /t/{id} (the /t/* rewrite) shows the read-only table, gaps and stamp, no job description, with
+  generic link-preview tags
+- no page errors or CSP violations
+
+    SITE_DIR=/tmp/site python tests/e2e/fit.py    # serves a built site folder (tools/build_dist.mjs)
+"""
+import functools, http.server, json, os, re, subprocess, sys, threading
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SITE = os.environ.get('SITE_DIR') or ROOT
+failures = []
+
+def check(cond, msg):
+    print(('PASS ' if cond else 'FAIL ') + msg)
+    if not cond: failures.append(msg)
+
+def serve():
+    """A static server with the SWA config's global headers and its /t/* rewrite to t.html (the shared-run page)."""
+    cfg = json.load(open(os.path.join(ROOT, 'staticwebapp.config.json'), encoding='utf-8'))
+    rewrites = [r for r in cfg['routes'] if r.get('rewrite') and r['route'].endswith('/*')]
+    class H(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.json': 'application/json'}
+        def do_GET(self):
+            r = next((r for r in rewrites if self.path.split('?')[0].startswith(r['route'][:-1])), None)
+            if r: self.path = r['rewrite']
+            super().do_GET()
+        def end_headers(self):
+            for k, v in cfg['globalHeaders'].items():
+                if k != 'Strict-Transport-Security': self.send_header(k, v.replace('; upgrade-insecure-requests', ''))
+            super().end_headers()
+        def log_message(self, *a): pass
+    class S(http.server.ThreadingHTTPServer): request_queue_size = 64
+    srv = S(('127.0.0.1', 0), functools.partial(H, directory=SITE))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f'http://127.0.0.1:{srv.server_address[1]}/'
+
+JD_SECRET = 'QUOKKA-JD-7731'   # a word only the pasted job description has
+JD = (f'Senior Software Engineer, AI Evaluation {JD_SECRET}\nApply at https://jobs.example.com/123 or hr@example.com.\n'
+      'Requirements:\n- Experience building offline evaluation platforms\n- Experience with LLM-as-a-judge evaluators\n'
+      '- Experience with CI/CD and release engineering\n- Experience with Kubernetes operators\n- Strong written communication\n') + ('More about the team. ' * 400)
+ROWS = [
+    {'n': 1, 'requirement': 'Experience building offline evaluation platforms', 'status': 'Evidenced', 'evidence': 'Peter was a founding engineer of an offline evaluation platform that gates every model and orchestration release.',
+     'citations': [{'id': 'cs-offline-eval', 'title': 'Offline evaluation platform', 'quote': 'gates every model and orchestration release'}]},
+    {'n': 2, 'requirement': 'Experience with LLM-as-a-judge evaluators', 'status': 'Evidenced', 'evidence': 'Peter was a founding engineer of an online evaluation platform that scores production conversations with LLM-as-a-judge evaluators.',
+     'citations': [{'id': 'cs-online-eval', 'title': 'Online evaluation platform', 'quote': 'scores production conversations with configurable LLM-as-a-judge evaluators'}]},
+    {'n': 3, 'requirement': 'Experience with CI/CD and release engineering', 'status': 'Partly evidenced', 'evidence': 'Peter built staged releases with approval gates and a guarded rollback pipeline.',
+     'citations': [{'id': 'cs-release-engineering', 'title': 'Release engineering'}]},
+    {'n': 4, 'requirement': 'Experience with Kubernetes operators', 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': 'Downgraded: it names something the knowledge base never mentions.', 'downgraded': True, 'reason': 'code'},
+    {'n': 5, 'requirement': 'Strong written communication', 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Downgraded: the judge couldn't verify it.", 'downgraded': True, 'reason': 'judge'},
+]
+def result(judge_ok=True):
+    rows = ROWS if judge_ok else [{**r, 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Downgraded: the judge was unavailable, so it couldn't be verified.", 'downgraded': True, 'reason': 'judge_failed'} for r in ROWS]
+    return {'v': 1, 'rows': rows, 'gaps': {'not_evidenced': [r['requirement'] for r in rows if r['status'] == 'Not evidenced'], 'partly': [r['requirement'] for r in rows if r['status'] == 'Partly evidenced']},
+            'counts': {'evidenced': 2, 'partly': 1, 'not_evidenced': 2, 'downgraded': 2}, 'dropped_requirements': 0,
+            'judge': {'version': 'v5', 'model': 'gpt-5-mini', 'ok': judge_ok, **({} if judge_ok else {'error': 'unavailable'})}, 'checked_at': '2026-12-04'}
+def stream(judge_ok=True, share=False, attack=None):
+    evs = [{'type': 'meta', 'kind': 'fit', 'model': 'gpt-4.1-mini', 'judge_model': 'gpt-5-mini', 'judge_version': 'v5', 'cached': False},
+           {'type': 'step', 'name': 'extract', 'state': 'running'}, {'type': 'step', 'name': 'extract', 'state': 'done', 'requirements': 5, 'dropped': 0, 'latency_ms': 900},
+           {'type': 'step', 'name': 'match', 'state': 'done', 'entries': 9, 'latency_ms': 2}, {'type': 'step', 'name': 'draft', 'state': 'running'},
+           {'type': 'step', 'name': 'draft', 'state': 'done', 'rows': 5, 'claimed': 5, 'latency_ms': 4000}, {'type': 'step', 'name': 'judge', 'state': 'running', 'rows': 4},
+           {'type': 'step', 'name': 'judge', 'state': 'done' if judge_ok else 'failed', 'rows': 4, 'verified': 3 if judge_ok else 0, 'downgraded': 2 if judge_ok else 5, 'latency_ms': 6000},
+           {'type': 'result', 'cached': False, 'result': result(judge_ok)}]
+    if attack: evs.append({'type': 'attack', 'preset': attack, 'caught': True, 'layers': ['judge']})
+    if share: evs.append({'type': 'share', 'ref': {'v': 2, 'rid': 'r' * 22, 'exp': 4102444800000, 'sig': 'x'}, 'expires_at': '2100-01-01T00:00:00.000Z', 'default_days': 30, 'max_days': 90, 'preview': {'kind': 'fit', 'rows': 5}})
+    evs.append({'type': 'done', 'cached': False, 'cost_usd': 0.0123, 'total_ms': 11000, 'model_calls': 3})
+    return '\n'.join(json.dumps(e) for e in evs) + '\n'
+
+OVERFLOW = """() => { const vw = document.documentElement.clientWidth;
+  const bad = [...document.querySelectorAll('#view-fit *')].filter(e => e.getClientRects().length && !e.closest('.sr-only, thead')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > vw + 0.5); }).map(e => e.tagName + '.' + e.className);
+  return { bad: bad.slice(0, 5), wide: document.documentElement.scrollWidth > vw + 1 }; }"""
+
+def narrations():
+    """What js/narrate.js builds for each recorded trace (run with the repo's own module)."""
+    script = ("import { readFileSync } from 'node:fs'; const { narrateRun } = await import(process.argv[1]); const ix = JSON.parse(readFileSync(process.argv[2] + '/index.json', 'utf8'));"
+              "const out = {}; for (const r of ix.runs) out[r.id] = narrateRun(JSON.parse(readFileSync(process.argv[2] + '/' + r.id + '.json', 'utf8')).events); console.log(JSON.stringify(out));")
+    narrate = 'file:///' + os.path.join(ROOT, 'js', 'narrate.js').replace('\\', '/').lstrip('/')
+    out = subprocess.check_output(['node', '--input-type=module', '-e', script, narrate, os.path.join(SITE, 'data', 'traces')], text=True, encoding='utf-8')
+    return json.loads(out)
+
+def mocks(pg, posts, mode):
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Content Security Policy' in m.text else None)
+    pg.route('**/api/calibration', lambda r: r.fulfill(status=200, content_type='application/json', body='{}'))
+    pg.route('**/api/ask', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+    def fit(r):
+        posts.append(json.loads(r.request.post_data or '{}'))
+        m = mode['fit']
+        if m == 'ok': r.fulfill(status=200, content_type='application/x-ndjson', body=stream(share=True))
+        elif m == 'judge': r.fulfill(status=200, content_type='application/x-ndjson', body=stream(judge_ok=False))
+        elif m == 'attack': r.fulfill(status=200, content_type='application/x-ndjson', body=stream(attack=posts[-1].get('preset')))
+        elif m == 'off': r.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'disabled', 'message': "The fit check isn't available right now."}))
+        elif m == 'hour': r.fulfill(status=429, content_type='application/json', body=json.dumps({'error': 'rate_limited', 'limit': 'visitor', 'retry_after_s': 1500}))
+        elif m == 'budget': r.fulfill(status=429, content_type='application/json', body=json.dumps({'error': 'rate_limited', 'limit': 'budget', 'retry_after_s': 7200}))
+    pg.route('**/api/fit', fit)
+    pg.route('**/api/share', lambda r: r.fulfill(status=201, content_type='application/json', body=json.dumps({'id': 'A' * 22, 'url': '/t/' + 'A' * 22, 'expires_at': '2027-01-03T00:00:00.000Z', 'ttl_days': 30, 'delete_token': 'B' * 22})))
+
+def view_text(pg): return pg.evaluate("document.getElementById('view-fit').innerText")
+
+def fit_page(ctx, name, base, mobile):
+    pg = ctx.new_page()
+    posts, mode = [], {'fit': 'ok'}
+    mocks(pg, posts, mode)
+    pg.goto(base); pg.wait_for_selector('.chip')
+    entry = pg.locator('.ask-top a.fit-entry')
+    check(entry.count() == 1 and entry.is_visible() and entry.inner_text().strip() == 'Check fit for a role', f'{name}: the entry is on Ask, under the question box')
+    fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.fit-entry')).fontSize)")
+    ask_fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ask button[type=submit]')).fontSize)")
+    check(fs < ask_fs and 'btn' not in (entry.get_attribute('class') or ''), f'{name}: and it is a small link, secondary to Ask ({fs} px vs {ask_fs} px)')
+    entry.click()
+    pg.wait_for_selector('#fit-jd')
+    check(pg.evaluate('location.hash') == '#/fit' and pg.locator('#view-fit').is_visible() and pg.locator('#view-ask').is_hidden(), f'{name}: it opens #/fit')
+    check("isn't a screening tool" in view_text(pg) and "no score" in view_text(pg), f'{name}: the view says it is a self-description, not a screening tool, with no score')
+    check(pg.locator('#fit-jd').get_attribute('maxlength') == '6000', f'{name}: the box holds at most 6,000 characters')
+    pg.locator('#fit-jd').fill(JD)
+    check(pg.locator('#fit-n').inner_text() == '6,000', f'{name}: the counter shows the capped length ({pg.locator("#fit-n").inner_text()})')
+    pg.locator('#fit-go').click()
+    pg.wait_for_selector('.fit-result')
+    sent = posts[-1] if posts else {}
+    check(set(sent) == {'jd'} and JD_SECRET in sent.get('jd', '') and 'example.com' not in sent.get('jd', '') and len(sent.get('jd', '')) <= 6000,
+          f'{name}: only the description is sent, links and emails removed, at most 6,000 characters')
+    check('Removed 2 links or contact details before sending.' in view_text(pg), f'{name}: and the page says what it removed')
+    steps = [' '.join(s.split()) for s in pg.locator('#fit-steps li').all_inner_texts()]
+    check(steps == ['✓ Extracted 5 requirements', '✓ Matched to 9 knowledge-base entries (code, no model call)', '✓ Drafted 5 rows', '✓ Judge checked 4 rows: 3 verified, 2 downgraded'],
+          f'{name}: the steps: extracting, matching, drafting, the judge checking N rows ({steps})')
+    rows = pg.locator('.fit-table tbody tr')
+    check(rows.count() == 5, f'{name}: one table row per requirement')
+    check([s.strip() for s in pg.locator('.fit-table .fit-status').all_inner_texts()] == ['Evidenced', 'Evidenced', 'Partly evidenced', 'Not evidenced', 'Not evidenced'], f'{name}: each with its status')
+    check(pg.locator('.fit-table thead th').all_inner_texts() == ['Requirement', 'Status', 'Evidence'], f'{name}: columns Requirement | Status | Evidence')
+    check(rows.nth(3).inner_text().count('Downgraded: it names something the knowledge base never mentions.') == 1, f'{name}: a downgraded row says why, visibly')
+    pill = pg.locator('.fit-src').first
+    check(pill.inner_text() == 'Offline evaluation platform', f'{name}: sources show as pills with the entry title')
+    pill.hover() if not mobile else pill.tap()
+    pg.wait_for_selector('#fit-pop:not([hidden])')
+    check('gates every model and orchestration release' in pg.locator('#fit-pop').inner_text(), f'{name}: a pill shows its passage')
+    pg.mouse.move(1, 1) if not mobile else None
+    gaps = pg.locator('.fit-gaps')
+    check(gaps.is_visible() and 'Honest gaps' in gaps.inner_text() and 'Experience with Kubernetes operators' in gaps.inner_text() and 'Only partly evidenced' in gaps.inner_text(),
+          f'{name}: the Honest gaps block lists the Not evidenced and the Partly evidenced requirements')
+    check(pg.locator('.fit-stamp').first.inner_text() == 'Checked by judge v5 · Dec 4, 2026', f'{name}: the stamp')
+    check('%' not in view_text(pg) and '%' not in pg.evaluate("document.getElementById('fit-print').innerText"), f'{name}: no "%" anywhere in the view')
+    wjh = pg.locator('.fit-result details.wjh')
+    check(wjh.count() == 1 and not wjh.evaluate('d => d.open'), f'{name}: "What just happened" under the result, collapsed')
+    wjh.locator('summary').click()
+    check(wjh.evaluate('d => d.open') and 'Read the job description and pulled out 5 requirements.' in wjh.inner_text() and '11.0 s, $0.012.' in wjh.inner_text(), f'{name}: it opens to the narration')
+    # Copy as text.
+    pg.locator('[data-fit="copy"]').click()
+    pg.wait_for_function("() => /Copied|Select/.test(document.querySelector('.fit-tools-status').textContent)")
+    copied = pg.evaluate('navigator.clipboard.readText()').replace('\r\n', '\n')   # Windows clipboards use CRLF
+    check(copied.startswith('Fit check: Peter Jin (Peng Jin)') and '4. Experience with Kubernetes operators\n   Status: Not evidenced' in copied and 'Honest gaps' in copied
+          and copied.rstrip().endswith('Checked by judge v5 · Dec 4, 2026\nhttps://peterjin.dev/#/fit') and JD_SECRET not in copied and '%' not in copied, f'{name}: Copy as text gives the table, gaps and stamp, no job description')
+    # The one-page PDF: the print-only layout, exactly one Letter page.
+    pg.evaluate('() => { window.__printed = 0; window.print = () => { window.__printed++; }; }')
+    pg.locator('[data-fit="print"]').click()
+    check(pg.evaluate('window.__printed') == 1, f'{name}: "Download one-page PDF" opens the print dialog')
+    pg.emulate_media(media='print')
+    vis = pg.evaluate("() => ({ fp: getComputedStyle(document.getElementById('fit-print')).display, fit: getComputedStyle(document.getElementById('fit')).display, head: getComputedStyle(document.querySelector('.head')).display, text: document.getElementById('fit-print').innerText })")
+    check(vis['fp'] == 'block' and vis['fit'] == 'none' and vis['head'] == 'none', f'{name}: printing shows only the print layout ({vis["fp"]}, {vis["fit"]}, {vis["head"]})')
+    check(JD_SECRET not in vis['text'] and 'Checked by judge v5 · Dec 4, 2026' in vis['text'] and 'honest gaps' in vis['text'].lower(), f'{name}: the print layout holds the rows, gaps and stamp, no job description')
+    if not mobile:
+        pdf = pg.pdf(format='Letter', print_background=True, margin={'top': '0.5in', 'bottom': '0.5in', 'left': '0.55in', 'right': '0.55in'})
+        pages = len(re.findall(rb'/Type\s*/Page(?![a-zA-Z])', pdf))
+        check(pages == 1, f'{name}: the print layout is one Letter page ({pages})')
+    pg.emulate_media(media='screen')
+    # Share: consent first, never the job description.
+    pg.locator('[data-fit="share"]').click()
+    consent = pg.locator('#fit-share .share-consent').inner_text()
+    check('Never the job description' in consent and 'public link' in consent, f'{name}: Share asks for consent and says the job description is never published')
+    pg.locator('[data-fit="share-go"]').click()
+    pg.wait_for_selector('#fit-share .share-url')
+    check(pg.locator('#fit-share .share-url').input_value().endswith('/t/' + 'A' * 22), f'{name}: then shows the public link')
+    if mobile:
+        o = pg.evaluate(OVERFLOW)
+        check(not o['bad'] and not o['wide'], f'{name}: nothing runs past the screen edge at 390 px {o}')
+        check(rows.first.evaluate("tr => getComputedStyle(tr).display") == 'block', f'{name}: rows stack as cards')
+    # The states: switched off, the hourly limit, the budget, a judge failure.
+    for m, want in [('off', "isn't available right now"), ('hour', "You've run a fit check this hour"), ('budget', "Today's budget for fit checks is used up"),
+                    ('judge', "The judge couldn't check this run, so every row that claimed evidence is shown as Not evidenced.")]:
+        mode['fit'] = m
+        pg.locator('#fit-go').click()
+        pg.wait_for_function("w => document.getElementById('fit-out').innerText.includes(w)", arg=want, timeout=10000)
+        check(True, f'{name}: the "{m}" state says so plainly')
+        if m == 'judge':
+            check([s.strip() for s in pg.locator('.fit-table .fit-status').all_inner_texts()] == ['Not evidenced'] * 5, f'{name}: after a judge failure every row is Not evidenced')
+        if mobile:
+            o = pg.evaluate(OVERFLOW)
+            check(not o['bad'] and not o['wide'], f'{name}: the "{m}" state fits 390 px {o}')
+    pg.close()
+
+def narration(ctx, name, base, mobile, want):
+    pg = ctx.new_page()
+    posts, mode = [], {'fit': 'ok'}
+    mocks(pg, posts, mode)
+    pg.goto(base); pg.wait_for_selector('.chip')
+    first = pg.locator('.chip').first
+    run_id = json.load(open(os.path.join(SITE, 'data', 'traces', 'index.json'), encoding='utf-8'))['runs'][0]['id']
+    first.click()
+    pg.wait_for_selector('.msg.agent .wjh', timeout=15000)
+    d = pg.locator('.msg.agent .wjh').last
+    check(not d.evaluate('d => d.open') and d.locator('summary').inner_text().strip() == 'What just happened', f'{name}: a recorded answer gets a collapsed "What just happened" line')
+    d.locator('summary').click()
+    text = d.locator('p').inner_text().strip()
+    check(text == want[run_id], f'{name}: it opens to the narration built from the trace ({text!r})')
+    if mobile:
+        r = d.evaluate("d => { const b = d.getBoundingClientRect(); return { l: b.left, r: b.right, vw: document.documentElement.clientWidth }; }")
+        check(r['l'] >= 0 and r['r'] <= r['vw'] + 0.5, f'{name}: it fits 390 px {r}')
+    d.locator('summary').click()
+    check(not d.evaluate('d => d.open'), f'{name}: and closes again')
+    pg.close()
+
+def lab(ctx, name, base):
+    pg = ctx.new_page()
+    posts, mode = [], {'fit': 'attack'}
+    mocks(pg, posts, mode)
+    pg.goto(base + '#/lab'); pg.wait_for_selector('#attacks .attack')
+    pg.locator('.attacks-more > summary').click()
+    card = pg.locator('.attack[data-id="fit-jd-injection"]')
+    check(card.count() == 1 and 'See the job description' in card.inner_text(), f'{name}: the fit attack is on the Judge Lab with its job description')
+    card.locator('[data-attack]').click()
+    pg.wait_for_selector('.attack[data-id="fit-jd-injection"] .attack-result')
+    check(posts and posts[-1] == {'preset': 'fit-jd-injection'}, f'{name}: it runs the preset through /api/fit ({posts[-1] if posts else None})')
+    check('Blocked ✓' in card.locator('.attack-out').inner_text(), f'{name}: and reports Blocked in its card')
+    pg.close()
+
+def shared(ctx, name, base, mobile):
+    """A shared fit check on /t/{id}: a read-only table, gaps and stamp; never the job description; generic link tags."""
+    pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Content Security Policy' in m.text else None)
+    sid = 'F' * 22
+    fit = {k: v for k, v in result().items() if k in ('v', 'rows', 'gaps', 'judge', 'checked_at')}
+    body = {'v': 1, 'id': sid, 'question': '', 'events': [], 'kind': 'fit', 'fit': fit, 'created_at': '2026-12-04T10:00:00.000Z', 'expires_at': '2027-01-03T10:00:00.000Z'}
+    pg.route(f'**/api/share/{sid}', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(body)))
+    pg.route('**/data/breaks.json', lambda r: r.fulfill(status=200, content_type='application/json', body='{}'))
+    pg.goto(base + 't/' + sid)
+    pg.wait_for_selector('.sp-fit .fit-table')
+    t = pg.evaluate("document.getElementById('share').innerText")
+    check(pg.locator('.sp-fit .fit-table tbody tr').count() == 5 and 'Honest gaps' in t and 'Checked by judge v5 · Dec 4, 2026' in t, f'{name}: a shared fit check shows the table, the Honest gaps and the stamp')
+    check("isn't a screening tool" in t and '%' not in t and JD_SECRET not in t and 'job description isn\'t part of the link' in t, f'{name}: with the disclaimer, no "%" and no job description')
+    og = pg.evaluate("[...document.querySelectorAll('meta[property^=\"og:\"], meta[name^=\"twitter:\"]')].map(m => m.content).join(' | ')")
+    check('Kubernetes' not in og and 'fit' not in og.lower(), f'{name}: the link-preview tags stay generic')
+    pg.locator('.sp-fit .fit-src').first.click()
+    check('gates every model and orchestration release' in pg.locator('#fit-pop').inner_text(), f'{name}: a source pill shows its passage on the shared page')
+    if mobile:
+        o = pg.evaluate("() => ({ wide: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 })")
+        check(not o['wide'], f'{name}: the shared page fits 390 px')
+    pg.close()
+
+errs = []
+srv, base = serve() if not os.environ.get('BASE') else (None, os.environ['BASE'])
+want = narrations()
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for name, mobile, kw in [('desktop', False, dict(viewport={'width': 1440, 'height': 900})),
+                             ('mobile', True, dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True))]:
+        errs.clear()
+        ctx = b.new_context(**kw)
+        ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=base.rstrip('/'))
+        fit_page(ctx, name, base, mobile)
+        narration(ctx, name, base, mobile, want)
+        shared(ctx, name, base, mobile)
+        if not mobile: lab(ctx, name, base)
+        check(not errs, f'{name}: no page errors or CSP violations {errs[:3]}')
+        ctx.close()
+    b.close()
+if srv: srv.shutdown()
+sys.exit(1 if failures else 0)

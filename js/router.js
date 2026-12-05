@@ -1,9 +1,9 @@
 import { $, html, WIDE, REDUCED } from './core.js';
 import { renderResume, renderTimeline } from './resume.js';
 
-const VIEWS = { ask: 'Peter Jin (Peng Jin) · AI evaluation engineer', lab: 'Judge Lab · Peter Jin', resume: 'Résumé · Peter Jin', timeline: 'Timeline · Peter Jin', 'system-card': 'System card · Peter Jin', compare: 'Compare eval runs · Peter Jin' };
+const VIEWS = { ask: 'Peter Jin (Peng Jin) · AI evaluation engineer', lab: 'Judge Lab · Peter Jin', resume: 'Résumé · Peter Jin', timeline: 'Timeline · Peter Jin', 'system-card': 'System card · Peter Jin', compare: 'Compare eval runs · Peter Jin', fit: 'Check fit for a role · Peter Jin' };
 // #/judge is the judge validation section of the System card (older links pointed at a tab on the Ask page).
-const ROUTES = { '#/resume': 'resume', '#/timeline': 'timeline', '#/lab': 'lab', '#/system-card': 'system-card', '#/judge': 'system-card', '#/compare': 'compare' };
+const ROUTES = { '#/resume': 'resume', '#/timeline': 'timeline', '#/lab': 'lab', '#/system-card': 'system-card', '#/judge': 'system-card', '#/compare': 'compare', '#/fit': 'fit' };
 // The Judge Lab, the System card and the eval run comparison load their code when first opened (app.js starts the chat's modules, which
 // include the Lab's, in the background), so the Résumé and Timeline never wait for them.
 const failed = sel => () => { $(sel).innerHTML = html`<p>Couldn't load this page right now. Check your connection and reload.</p>`; };
@@ -11,14 +11,15 @@ export function route(nav = false) {
   const h = location.hash;
   const name = ROUTES[h] || 'ask';
   for (const v of Object.keys(VIEWS)) $(`#view-${v}`).hidden = v !== name;
-  // The comparison opens from the System card, so the rail keeps the System card current.
-  const rail = name === 'compare' ? 'system-card' : name;
+  // The comparison opens from the System card, so the rail keeps the System card current; the fit check opens from Ask.
+  const rail = name === 'compare' ? 'system-card' : name === 'fit' ? 'ask' : name;
   document.querySelectorAll('.rail-item').forEach(a => (a.dataset.route === rail ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.title = VIEWS[name];
   document.body.dataset.route = name;
   if (name === 'resume') renderResume();
   if (name === 'timeline') renderTimeline();
   if (name === 'compare') import('./compare.js').then(m => m.renderCompare(), failed('#ab'));
+  if (name === 'fit') import('./fit.js').then(m => m.renderFit(), failed('#fit'));
   if (name === 'lab') import('./lab.js').then(m => m.renderLab(), failed('#btj'));
   const card = name === 'system-card' ? import('./system-card.js').then(m => m.renderSystemCard(), failed('#system-card')) : null;
   if (h === '#/judge') {

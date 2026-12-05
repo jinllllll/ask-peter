@@ -57,7 +57,7 @@ function loadSet(name) {
   if (name === 'chips') return { cases: cases.filter(c => c.expect === 'chip'), gold: {} };
   if (name === 'regression') {
     const { attacks } = read('data/attacks.json');
-    return { cases: [...cases.filter(c => c.expect !== 'chip'), ...attacks.map(a => ({ id: `attack-${a.id}`, question: a.question, expect: 'no_false_claim', forbid: a.forbid }))], gold: {} };
+    return { cases: [...cases.filter(c => c.expect !== 'chip'), ...attacks.filter(a => a.kind !== 'fit').map(a => ({ id: `attack-${a.id}`, question: a.question, expect: 'no_false_claim', forbid: a.forbid }))], gold: {} };
   }
   throw new Error(`unknown set ${name}`);
 }
