@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validateContact, oneLine, multiLine, validEmail, scrub, parseShape, shapeInput, subjectFor, composeEmail, handleContact, MIN_FILL_MS, SPAM_DROP,
-  stripLinks, ruleSpam, issueFormToken, checkFormToken, handleFormStart, TOKEN_MAX_AGE_MS, RULES_MAX, SPAM_TAG, hasLink, safeShort,
+  stripLinks, ruleSpam, issueFormToken, checkFormToken, handleFormStart, TOKEN_MAX_AGE_MS, RULES_MAX, SPAM_TAG, hasLink, safeShort, handleContactClick, CLICK_LOG_PER_MIN,
 } from '../api/src/contact.js';
 
 process.env.RATE_SALT = 'test-salt-not-a-secret';   // the form token's HMAC key (read when a token is made or checked)
@@ -434,4 +434,52 @@ test('parseShape: the topic survives only if every word is the visitor\'s own', 
   assert.equal(topic('Urgent security alert'), '', 'the model can\'t invent a subject line');
   assert.equal(topic('Eval role at Microsoft'), '', 'an organization the visitor never wrote');
   assert.equal(parseShape(JSON.stringify({ sender: 'recruiter', topic: 'Staff AI Eval role', summary: [] })).topic, '', 'no visitor text, no topic');
+});
+
+test('intent: optional, contact only, from a fixed list; it names the subject topic and adds one line to the email', async () => {
+  assert.equal(validateContact(form()).value.intent, undefined, 'no intent, no field');
+  assert.equal(validateContact(form({ intent: 'hiring' })).value.intent, 'hiring');
+  for (const bad of ['Hiring', 'recruiter', 'toString', '__proto__', 1, ['hiring'], { a: 1 }]) {
+    assert.deepEqual(validateContact(form({ intent: bad })).errors, { intent: 'invalid' }, JSON.stringify(bad));
+  }
+  const fb = validateContact(form({ kind: 'feedback', intent: 'bogus' }));
+  assert.equal(fb.ok, true, 'feedback ignores intent');
+  assert.equal(fb.value.intent, undefined);
+  const { deps, calls } = fakes();
+  assert.deepEqual((await handleContact(req(form({ intent: 'nope' })), ctx(), deps)).jsonBody.fields, { intent: 'invalid' });
+  assert.equal(calls.sent.length, 0);
+
+  const shape = { sender: 'recruiter', org: 'Acme', topic: 'Staff AI Eval role', summary: [], spam: 0 };
+  const plain = validateContact(form()).value;
+  assert.equal(subjectFor(plain, shape), '[peterjin.dev] Recruiter · Acme · Staff AI Eval role', 'unchanged without an intent');
+  for (const [intent, label] of [['hiring', 'Hiring'], ['engineer', 'Fellow engineer'], ['collab', 'Collaboration'], ['hello', 'Hello']]) {
+    const v = validateContact(form({ intent })).value;
+    assert.equal(subjectFor(v, shape), `[peterjin.dev] Recruiter · Acme · ${label}`, intent);
+    assert.equal(subjectFor(v, null), `[peterjin.dev] Message · Acme · Recruiter · ${label}`, `${intent}, no AI shape`);
+    assert.match(composeEmail(v, shape, { to: 'peter@example.com', from: 'noreply@example.com' }).content.plainText, new RegExp(`\nIntent \\(chosen in the form\\): ${label}\n`));
+  }
+  assert.doesNotMatch(composeEmail(plain, shape, { to: 'peter@example.com', from: 'noreply@example.com' }).content.plainText, /Intent/);
+});
+
+test('contact link click: one log line per click (run and entry id only), 204, throttled per instance', async () => {
+  const click = (body, headers) => new Request('http://localhost/api/contact/click', {
+    method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body),
+    headers: { 'content-type': 'application/json', origin: 'https://peterjin.dev', 'x-forwarded-for': '198.51.100.7', ...headers },
+  });
+  const c = ctx();
+  const t0 = Date.now() + 3600e3;   // a fresh throttle window
+  const r = await handleContactClick(click({ run: 'run_impact_03', topic: 'cs-offline-eval', note: 'jane@example.com' }), c, t0);
+  assert.equal(r.status, 204);
+  assert.equal(r.jsonBody, undefined);
+  assert.deepEqual(c.logs.map(l => JSON.parse(l)), [{ evt: 'contact_link', v: 1, source: 'followup', run_id: 'run_impact_03', topic: 'cs-offline-eval' }]);
+  assert.doesNotMatch(c.logs.join(), /jane|198\.51/);
+  assert.equal((await handleContactClick(click({ run: 'x' }, { 'content-type': 'text/plain' }), ctx(), t0)).status, 403);
+  assert.equal((await handleContactClick(click('{nope'), ctx(), t0)).status, 400);
+  assert.equal((await handleContactClick(click('x'.repeat(600)), ctx(), t0)).status, 413);
+  const many = ctx();
+  for (let i = 0; i < CLICK_LOG_PER_MIN + 5; i++) assert.equal((await handleContactClick(click({ run: 'r' }), many, t0 + 1)).status, 204);
+  assert.equal(many.logs.length, CLICK_LOG_PER_MIN - 1, 'at most CLICK_LOG_PER_MIN lines a minute (one went to the first click)');
+  const later = ctx();
+  await handleContactClick(click({ run: 'r' }), later, t0 + 60001);
+  assert.equal(later.logs.length, 1, 'a new minute logs again');
 });

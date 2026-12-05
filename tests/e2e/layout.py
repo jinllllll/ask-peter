@@ -127,6 +127,17 @@ with sync_playwright() as p:
             pg.evaluate("() => document.querySelector('#chips').scrollBy({ left: -95 })"); pg.wait_for_timeout(900)
             f = pg.evaluate(FIRST_IN_VIEW)
             check(f['ok'], f'{w}px: after a swipe the row snaps so the first chip in view isn\'t cut off ({f})')
+            # A claim's source popup (tap a sentence in the answer): inside the screen with 12 px margins, full width.
+            claims = pg.locator('.msg.agent').last.locator('.gq')
+            for i in range(min(claims.count(), 4)):
+                g = claims.nth(i)
+                # Let the pane's scroll settle first: a scroll event hides the popup (it would detach from its sentence).
+                g.scroll_into_view_if_needed(); pg.wait_for_timeout(400); g.tap(); pg.wait_for_timeout(200)
+                if not pg.locator('#gq-pop').is_visible(): g.evaluate('e => e.blur()'); g.focus(); pg.wait_for_timeout(200)
+                box = pg.locator('#gq-pop').bounding_box() if pg.locator('#gq-pop').is_visible() else None
+                vw = pg.evaluate('document.documentElement.clientWidth')
+                check(box is not None and box['x'] >= 11.5 and box['x'] + box['width'] <= vw - 11.5 and box['width'] >= vw - 25,
+                      f'{w}px: claim {i + 1}\'s source popup spans the screen inside 12 px margins ({box}, viewport {vw})')
         # Beat the Judge: one card height through a whole round (pass on every draft, then the end screen).
         pg.goto(BASE + '#/lab'); pg.wait_for_selector('.btj-card [data-call]'); pg.wait_for_timeout(300)
         card = lambda: round(pg.locator('.btj-card').bounding_box()['height'])

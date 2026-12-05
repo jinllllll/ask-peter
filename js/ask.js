@@ -5,6 +5,8 @@ import { showAttackResult } from './lab.js';
 import { mountWaterfall, buildSpans } from './waterfall.js';
 import { offerShare } from './share.js';
 import { VERDICTS, gateVerdict, offTarget } from './verdict.js';
+import { NEXT_COPY, pickFollowups, contactTopic, contactPrefill, contactLinkStep, isReleased } from './followups.js';
+import { cleanQuestion, PREFILL_MAX } from './ask-prefill.js';
 
 /* ------------------------------------------------------------------ *
  * Ask Peter: agent chat + live trace
@@ -259,6 +261,12 @@ function showCitation(runId, entryId) {
 
 messagesEl.addEventListener('click', e => {
   const msg = e.target.closest('.msg');
+  // Next steps under an answer: a follow-up goes in the Ask box (not sent); "Talk to Peter" is counted here and opened
+  // by contact.js (data-open="contact").
+  const next = e.target.closest('.next-q');
+  if (next) return askNext(next.dataset.q);
+  const talk = e.target.closest('.next-talk');
+  if (talk) return countContactClick(msg?.dataset.run, talk.dataset.topic);
   if (!msg || !document.getElementById(msg.dataset.run)) return;
   if (e.target.closest('.stop-run')) return stopLive(msg.dataset.run);
   const cite = e.target.closest('.cite');
@@ -480,9 +488,11 @@ function showSource(el) {
     : passage ? html`<span class="gq-src">${citeTitle(a.source_id)}</span>“${passage}”`
     : html`<strong>Not linked to a passage.</strong> The judge says ${c.evidence_ids?.length ? joined(c.evidence_ids.map(citeTitle), ', ') : 'a source'} backs it; code couldn't find the exact words to point to.`;
   gqPop.hidden = false;
-  const r = el.getBoundingClientRect(), w = Math.min(360, innerWidth - 24);
+  // Inside the viewport with 12 px margins (clientWidth leaves out a scrollbar); on phones, full width under the sentence.
+  const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  const w = WIDE.matches ? Math.min(360, vw - 24) : vw - 24;
   gqPop.style.width = w + 'px';
-  gqPop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left)) + scrollX + 'px';
+  gqPop.style.left = (WIDE.matches ? Math.max(12, Math.min(vw - w - 12, r.left)) : 12) + scrollX + 'px';
   gqPop.style.top = r.bottom + scrollY + 6 + 'px';
   el.setAttribute('aria-describedby', 'gq-pop');
 }
@@ -534,6 +544,10 @@ function finishMessage(agentMsg, run) {
   });
   if (hadFocus) agentMsg.querySelector('.to-trace').focus({ preventScroll: true });
   if (run.attack) return;   // a Break the Gate run reports its result in its attack card
+  if (isReleased({ judge, answer, attack: run.attack })) {
+    if (NEXT_DATA) offerNext(agentMsg, run, cites, NEXT_DATA);
+    else loadNext().then(d => { if (d && agentMsg.isConnected) offerNext(agentMsg, run, cites, d); });
+  }
   const scores = judge ? judge.scores.map(s => `${s.metric} ${s.score ?? 'none'}${s.pass ? '' : ' (flagged)'}`).join(', ') : 'none';
   const v = gateVerdict(judge);
   srStatus.textContent = {
@@ -543,6 +557,58 @@ function finishMessage(agentMsg, run) {
     flagged: `Released with a flag. Judge scores: ${scores}.`,
     passed: `Judge passed. Answer shown. Judge scores: ${scores}.`,
   }[v];
+}
+
+/* ---------------- next steps under a released answer (js/followups.js) ---------------- */
+
+// Questions asked this session, kept in memory only, so a follow-up never repeats one.
+const asked = [];
+let NEXT_DATA = null, nextLoading = null;
+function loadNext() {
+  nextLoading ??= getJson('data/followups.json').then(d => (NEXT_DATA = d?.entries && typeof d.entries === 'object' ? d.entries : {}))
+    .catch(() => { nextLoading = null; return null; });
+  return nextLoading;
+}
+// The contact link's counters live in sessionStorage (numbers only); without storage they last for this page.
+let nextState = null;
+const NEXT_KEY = 'pj-next';
+function readNextState() {
+  try { nextState = JSON.parse(sessionStorage.getItem(NEXT_KEY)) || nextState; } catch { /* storage off */ }
+  return nextState;
+}
+function saveNextState(s) {
+  nextState = s;
+  try { sessionStorage.setItem(NEXT_KEY, JSON.stringify(s)); } catch { /* storage off: memory only */ }
+}
+
+function offerNext(agentMsg, run, cites, entries) {
+  if (agentMsg.querySelector('.next')) return;
+  const qs = pickFollowups(entries, cites, asked);
+  const topic = contactTopic(entries, cites);
+  const step = contactLinkStep(readNextState(), { released: true, question: run.question, hasTopic: Boolean(topic) });
+  saveNextState(step.state);
+  if (!qs.length && !step.show) return;
+  const row = document.createElement('div');
+  row.className = 'next';
+  row.innerHTML = html`${qs.length ? html`<span class="next-h">${NEXT_COPY.label}</span>${qs.map(q => html`<button type="button" class="next-q" data-q="${q}">${q}</button>`)}` : ''}${
+    step.show ? html`<button type="button" class="next-talk" data-open="contact" data-topic="${topic.id}" data-prefill="${contactPrefill(topic.topic)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button>` : ''}`;
+  if (step.show) agentMsg.querySelector('.msg-mail')?.remove();   // one way to reach Peter per answer
+  follow(messagesEl, () => agentMsg.appendChild(row));
+}
+
+// Like an "Ask my AI about this" link (js/ask-prefill.js): the question goes in the box, ready to edit or send.
+function askNext(q) {
+  const box = $('#q');
+  box.value = cleanQuestion(q, box.maxLength > 0 ? box.maxLength : PREFILL_MAX);
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+
+// One anonymous count per click (POST /api/contact/click): the run id and the cited entry, nothing typed.
+function countContactClick(run, topic) {
+  const body = JSON.stringify({ run: run || null, topic: topic || null });
+  try { if (navigator.sendBeacon?.('/api/contact/click', new Blob([body], { type: 'application/json' }))) return; } catch { /* fall back to fetch */ }
+  fetch('/api/contact/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
 }
 
 /* ---------------- playback ---------------- */
@@ -574,6 +640,7 @@ function startChat(run) {
   currentRunId = run.id;
   if (!run.sourceId) document.querySelectorAll('.chip[aria-current]').forEach(c => c.removeAttribute('aria-current'));
   if (!run.attack) srStatus.textContent = run.mode === 'live' ? 'Asking the live model. The trace is streaming.' : 'Replaying a recorded run. The trace is streaming.';
+  if (!run.attack && run.question) asked.push(run.question);
   loadTitles();
   const userMsg = addMessage('user', run, html`<span class="who-tag">you</span><p>${run.question}</p>`);
   // Live runs get a running clock and a Stop button until they finish.
@@ -1217,7 +1284,7 @@ export async function initChips(index) {
     chips.appendChild(b);
   }
   // A chip shows its recorded answer the moment it's pressed, so the recordings load while the page is idle.
-  const prefetch = () => TRACES.runs.forEach(t => loadRun(t.id).catch(() => {}));
+  const prefetch = () => { TRACES.runs.forEach(t => loadRun(t.id).catch(() => {})); loadNext(); };
   if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 3000 }); else setTimeout(prefetch, 1500);
   // The row fades at its right end while there are more chips that way. It snaps chip by chip, so the first chip in
   // view always starts at the row's edge, never cut off; the tail after the last chip lets every chip reach that edge.

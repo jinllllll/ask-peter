@@ -9,6 +9,8 @@ import { getBearerTokenProvider } from '@azure/identity';
 import { credential } from './credential.js';
 import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from './client.js';
 import { salt, LIMITS } from './ratelimit.js';
+import { contactLinkLine } from './telemetry.js';
+import { isEntryId } from './tools.js';
 
 export const MAX_BODY = 12000;   // bytes: 2,000 characters of message plus JSON escaping, even for 3-byte characters
 export const MAX = { name: 100, email: 254, company: 120, message: 2000 };
@@ -44,6 +46,8 @@ const CONTEXT = {
   version: v => (/^([0-9a-f]{7,40}|dev)$/.test(v) ? v : ''),
   viewport: v => (/^\d{2,5}x\d{2,5}$/.test(v) ? v : ''),
 };
+// The intent chips in the form (js/intent.js): a fixed word, never visitor text, shown to Peter as this label.
+export const INTENT_LABEL = { hiring: 'Hiring', engineer: 'Fellow engineer', collab: 'Collaboration', hello: 'Hello' };
 
 /**
  * Returns { bot: true } for the honeypot (answered like a success, sent nowhere), { ok: false, errors } for invalid
@@ -64,12 +68,15 @@ export function validateContact(body) {
   if (company.length > MAX.company) errors.company = 'too_long';
   if (!message) errors.message = 'required';
   else if ([...message].length > MAX.message) errors.message = 'too_long';
+  // Optional, contact only (feedback ignores it); anything outside the list is refused like any other bad field.
+  const intent = kind === 'contact' && body.intent != null && body.intent !== '' ? body.intent : null;
+  if (intent !== null && !(typeof intent === 'string' && Object.hasOwn(INTENT_LABEL, intent))) errors.intent = 'invalid';
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const context = {};
   const c = body.context && typeof body.context === 'object' ? body.context : {};
   for (const [k, check] of Object.entries(CONTEXT)) { const v = typeof c[k] === 'string' ? check(c[k]) : ''; if (v) context[k] = v; }
-  return { ok: true, value: { kind, name, email, company: kind === 'feedback' ? '' : company, message, context } };
+  return { ok: true, value: { kind, name, email, company: kind === 'feedback' ? '' : company, message, context, ...(intent ? { intent } : {}) } };
 }
 
 /* ---------------- form-start token: the minimum time to submit, measured by the server ---------------- */
@@ -260,9 +267,11 @@ export const spamOf = (shape, rules) => Math.max(rules?.score ?? 0, shape?.spam 
 
 export function subjectFor(v, shape, prefix = '', spam = shape?.spam ?? 0) {
   const company = v.kind === 'contact' ? safeShort(v.company) : '';
+  // An intent the visitor chose names the topic; otherwise it's the AI topic (the visitor's own words, see parseShape).
+  const intent = v.kind === 'contact' && Object.hasOwn(INTENT_LABEL, v.intent ?? '') ? INTENT_LABEL[v.intent] : '';
   const parts = shape
-    ? [v.kind === 'feedback' ? 'Feedback' : SENDER[shape.sender], shape.org || company, shape.topic]
-    : [v.kind === 'feedback' ? 'Feedback' : 'Message', company];
+    ? [v.kind === 'feedback' ? 'Feedback' : SENDER[shape.sender], shape.org || company, intent || shape.topic]
+    : [v.kind === 'feedback' ? 'Feedback' : 'Message', company, intent];
   const tags = [oneLine(prefix), spam >= SPAM_TAG ? '[Likely spam]' : '', '[peterjin.dev]'].filter(Boolean).join(' ');
   // Digits are counted across the whole subject too, so a phone number can't be split between the company and the topic.
   let digits = 0;
@@ -283,6 +292,7 @@ export function composeEmail(v, shape, { to, from, at = new Date(), prefix = '',
     '',
     `From (as typed): ${who}${v.email ? ` <${v.email}>` : ' (no email given)'}`,
     v.company ? `Company / role (as typed): ${v.company}` : '',
+    v.kind === 'contact' && Object.hasOwn(INTENT_LABEL, v.intent ?? '') ? `Intent (chosen in the form): ${INTENT_LABEL[v.intent]}` : '',
     `Via: peterjin.dev ${v.kind === 'feedback' ? 'private feedback' : 'Email Peter form'} · ${at.toISOString().slice(0, 16).replace('T', ' ')} UTC`,
     Object.keys(ctx).length ? `Context: ${['page', 'run', 'version', 'viewport'].filter(k => ctx[k]).map(k => `${k} ${ctx[k]}`).join(' · ')}` : '',
     v.email ? 'Reply to this email to answer them directly.' : '',
@@ -323,6 +333,21 @@ export async function sendEmail(message) {
 export const within = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(`${what} timed out`), { code: 'timeout' })), ms).unref?.())]);
 
 /* ---------------- the handlers ---------------- */
+
+export const CLICK_LOG_PER_MIN = 120;   // per instance; past it a click is answered but not logged
+let clickWindow = 0, clickCount = 0;
+/** POST /api/contact/click {run, topic}: counts one "Talk to Peter about this" click as a log line. No storage, no visitor data. */
+export async function handleContactClick(req, ctx, now = Date.now()) {
+  if (crossSiteBlocked(req)) return json(403, { error: 'forbidden', message: 'Send JSON from the site itself.' });
+  let body;
+  try { body = JSON.parse(await readBody(req, 512)); } catch (e) {
+    if (e instanceof BodyTooLarge) return json(413, { error: 'too_large' });
+    return json(400, { error: 'bad_request' });
+  }
+  if (now - clickWindow >= 60000) { clickWindow = now; clickCount = 0; }
+  if (++clickCount <= CLICK_LOG_PER_MIN) ctx.log(contactLinkLine(body, isEntryId));
+  return { status: 204, headers: API_HEADERS };
+}
 
 /** GET /api/contact/start: a signed form-start token. No storage, no visitor data. */
 export function handleFormStart() {

@@ -21,6 +21,8 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   resume-facts.js  the facts those quote from data/resume.json (the strip's numbers, the Timeline's year range)
  *   router.js        hash routes
  *   ask-prefill.js   #/?q= links that put a question in the Ask box (never sent)
+ *   followups.js     next steps under a released answer: follow-up questions and "Talk to Peter about this"
+ *   intent.js        the intent chips and starter templates in Email Peter (contact.js)
  *   case-studies.js  the Selected work cards on the Résumé page
  * This file only wires the page up. Only what every page needs is imported up front, so the Résumé and Timeline
  * render as soon as their data arrives; the chat and the other pages load alongside, and only what uses them waits.

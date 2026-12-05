@@ -1,5 +1,5 @@
 import { app } from '@azure/functions';
-import { handleContact, handleFormStart } from '../contact.js';
+import { handleContact, handleContactClick, handleFormStart } from '../contact.js';
 
 app.http('contact', {
   methods: ['POST'],
@@ -13,4 +13,12 @@ app.http('contactStart', {
   authLevel: 'anonymous',
   route: 'contact/start',
   handler: () => handleFormStart(),
+});
+
+// Counts clicks on "Talk to Peter about this" under an answer (js/followups.js): one log line each, no visitor data.
+app.http('contactClick', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'contact/click',
+  handler: (req, ctx) => handleContactClick(req, ctx),
 });
