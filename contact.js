@@ -6,6 +6,7 @@
 // backend), or privately to Peter through the same /api/contact endpoint. The message form has optional intent chips
 // (js/intent.js) that put a starter template in an empty Message and send the chosen intent as a fixed word.
 import { html, raw } from './js/html.js';
+import { api } from './js/api.js';
 import { ISSUE_KINDS, issueUrl } from './js/issue-prefill.js';
 import { DIRECT_EMAIL_LIVE, directEmail } from './js/config.js';
 import { INTENTS, INTENT_COPY, applyIntent } from './js/intent.js';
@@ -147,7 +148,7 @@ const MIN_AGE_MS = 3200;
 let tokenP = null, tokenAt = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function formToken() {
-  tokenP ??= fetch('/api/contact/start', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) })
+  tokenP ??= fetch(api('/api/contact/start'), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) })
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then(j => { tokenAt = performance.now(); return String(j.token || ''); })
     .catch(() => { tokenP = null; return ''; });
@@ -318,7 +319,7 @@ async function submit(e) {
     const token = await formToken();
     const wait = MIN_AGE_MS - (performance.now() - tokenAt);
     if (token && wait > 0) await sleep(wait);
-    return fetch('/api/contact', {
+    return fetch(api('/api/contact'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kind: mode, ...v, ...(mode === 'contact' && intentNow ? { intent: intentNow } : {}), website: f.elements.website.value, form_token: token, context: mode === 'feedback' ? { page, run, version, viewport } : { page, version } }),

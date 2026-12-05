@@ -12,7 +12,7 @@ app.http('contactStart', {
   methods: ['GET'],
   authLevel: 'anonymous',
   route: 'contact/start',
-  handler: () => handleFormStart(),
+  handler: req => handleFormStart(req),
 });
 
 // Counts clicks on "Talk to Peter about this" under an answer (js/followups.js): one log line each, no visitor data.

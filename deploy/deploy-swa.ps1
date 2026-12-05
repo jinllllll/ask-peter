@@ -25,7 +25,10 @@ param(
   [string[]]$ToolPath = @(),
   [string]$WorkDir = (Join-Path ([IO.Path]::GetTempPath()) 'ask-peter-deploy'),
   # Builds everything from the committed HEAD of any branch, then stops before reading the token or uploading.
-  [switch]$DryRun
+  [switch]$DryRun,
+  # Fallback (deploy/FALLBACK.md): the API runs on its own Function App at this https origin. The site is built to call
+  # it and only the front end is uploaded; the API is published separately with publish-api.ps1.
+  [string]$ApiBase
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Subscription -and -not $DryRun) { throw 'pass -Subscription (or set ASK_PETER_SUBSCRIPTION): every az call names its subscription explicitly' }
@@ -47,7 +50,8 @@ New-Item -ItemType Directory $src | Out-Null
 $tar = Join-Path $WorkDir 'src.tar'
 git -C $repo archive --format=tar -o $tar HEAD; tar -xf $tar -C $src; Remove-Item $tar
 
-node (Join-Path $src 'tools/build_dist.mjs') $dist --src $src; if ($LASTEXITCODE) { throw 'building the site folder failed' }
+$buildArgs = @((Join-Path $src 'tools/build_dist.mjs'), $dist, '--src', $src); if ($ApiBase) { $buildArgs += @('--api-base', $ApiBase) }
+node @buildArgs; if ($LASTEXITCODE) { throw 'building the site folder failed' }
 node (Join-Path $src 'tools/stamp_dist.mjs') $dist $head; if ($LASTEXITCODE) { throw 'asset stamping failed' }
 python (Join-Path $src 'tools/resume_pdf.py') $dist; if ($LASTEXITCODE) { throw 'printing the PDF resume failed' }
 python (Join-Path $src 'tools/og_image.py') $dist; if ($LASTEXITCODE) { throw 'rendering the link-preview image failed' }
@@ -105,7 +109,9 @@ try {
   for ($n = 1; $n -le $attempts; $n++) {
     Push-Location $WorkDir
     try {
-      swa deploy ./dist --api-location ./api --env production --api-language node --api-version 22 --no-use-keychain 2>&1 | Select-String 'deployed|error|fail'
+      $swaArgs = if ($ApiBase) { @('deploy', './dist', '--env', 'production', '--no-use-keychain') }
+                 else { @('deploy', './dist', '--api-location', './api', '--env', 'production', '--api-language', 'node', '--api-version', '22', '--no-use-keychain') }
+      swa @swaArgs 2>&1 | Select-String 'deployed|error|fail'
       $problem = if ($LASTEXITCODE) { 'swa deploy failed' } else { $null }
     } finally { Pop-Location }
     if (-not $problem) { $problem = Test-Live }

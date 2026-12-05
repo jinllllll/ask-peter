@@ -7,7 +7,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AzureOpenAI } from 'openai';
 import { getBearerTokenProvider } from '@azure/identity';
 import { credential } from './credential.js';
-import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from './client.js';
+import { clientIp, noClientIp, crossSiteBlocked, originAllowed, readBody, BodyTooLarge } from './client.js';
 import { salt, LIMITS } from './ratelimit.js';
 import { contactLinkLine } from './telemetry.js';
 import { isEntryId } from './tools.js';
@@ -313,11 +313,17 @@ export function composeEmail(v, shape, { to, from, at = new Date(), prefix = '',
 }
 
 let mailer;
+/** The ACS Email client: keyless (ACS_ENDPOINT + managed identity / az login) when set, else the connection string. */
+export async function emailClient() {
+  if (mailer) return mailer;
+  const endpoint = process.env.ACS_ENDPOINT, cs = process.env.ACS_CONNECTION_STRING;
+  if (!endpoint && !cs) throw new Error('ACS_ENDPOINT or ACS_CONNECTION_STRING must be set');
+  const { EmailClient } = await import('@azure/communication-email');
+  return (mailer = endpoint ? new EmailClient(endpoint, credential()) : new EmailClient(cs));
+}
 /** Sends through ACS Email; waits up to 6 s for the result, after which the send is treated as accepted. */
 export async function sendEmail(message) {
-  const cs = process.env.ACS_CONNECTION_STRING;
-  if (!cs) throw new Error('ACS_CONNECTION_STRING is not set');
-  if (!mailer) { const { EmailClient } = await import('@azure/communication-email'); mailer = new EmailClient(cs); }
+  await emailClient();
   const poller = await mailer.beginSend(message, { abortSignal: AbortSignal.timeout(8000) });
   try {
     const r = await poller.pollUntilDone({ abortSignal: AbortSignal.timeout(6000) });
@@ -350,8 +356,10 @@ export async function handleContactClick(req, ctx, now = Date.now()) {
 }
 
 /** GET /api/contact/start: a signed form-start token. No storage, no visitor data. */
-export function handleFormStart() {
+export function handleFormStart(req) {
   if (process.env.CONTACT_ENABLED === 'false') return json(503, { error: 'disabled', message: 'The contact form is switched off right now.' });
+  // On its own host the API is cross-origin: only the site's own origins may start a form.
+  if (process.env.API_CROSS_ORIGIN === 'true' && !(req && originAllowed(req))) return json(403, { error: 'forbidden', message: 'Start the form from the site itself.' });
   try { return json(200, { token: issueFormToken() }); } catch {
     return json(503, { error: 'unavailable', message: "The contact form isn't available right now." });
   }
@@ -395,6 +403,8 @@ export async function handleContact(req, ctx, deps) {
     const d = deps || await defaultDeps();
     // Time budgets keep the worst case (3 + 4 + 2 + 2 + 8 + 2 + 3 s, plus at most 14 s in sendEmail: about 38 s) inside
     // the 45 s function timeout and under the browser's 40 s, so a slow send that still goes out isn't retried into a duplicate.
+    const client = clientIp(req);
+    if (noClientIp(client)) return json(503, { error: 'unavailable', message: "The contact form isn't available right now." });
 
     // Single use: the token is claimed atomically before anything is counted or sent, so a replay (even a concurrent
     // one) is refused. Outcomes that send nothing for a reason the visitor can retry (limits, outages) give it back.
@@ -408,7 +418,7 @@ export async function handleContact(req, ctx, deps) {
     const giveBack = async r => { await within(d.releaseToken(claim.id, claim.at), 2000, 'token release').catch(e => logError(ctx, 'contact: token release failed', e)); return r; };
 
     let rl;
-    try { rl = await within(d.countContact(clientIp(req).ip), 4000, 'rate limiter'); } catch (e) {
+    try { rl = await within(d.countContact(client.ip), 4000, 'rate limiter'); } catch (e) {
       logError(ctx, 'contact: rate limiter unavailable', e);
       return giveBack(json(503, { error: 'unavailable', message: "The contact form isn't available right now." }));
     }

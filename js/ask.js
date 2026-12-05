@@ -1,6 +1,7 @@
 import { $, html, raw, joined, MODELS, REDUCED, WIDE, sleep, pace, fmtMs, fmtN, fmtUsd, inline, md, svg, THUMB_UP, THUMB_DOWN, energyText, plainText, showModels, getJson, S } from './core.js';
 import { defenseLabel, defensesHtml } from './defenses.js';
 import { postLabel } from './judge-report.js';
+import { api } from './api.js';
 import { showAttackResult } from './lab.js';
 import { mountWaterfall, buildSpans } from './waterfall.js';
 import { offerShare } from './share.js';
@@ -797,7 +798,7 @@ async function playRecorded(t) {
 }
 
 async function* liveEvents(body, signal) {
-  const res = await fetch('/api/ask', {
+  const res = await fetch(api('/api/ask'), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
   if (!res.ok) {

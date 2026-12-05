@@ -6,7 +6,7 @@
 //
 //   node tools/build_dist.mjs <dist-folder> [--src <repo-folder>]
 //   node tools/build_dist.mjs --verify <dist-folder> [--src <repo-folder>]
-import { readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, copyFileSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { siteGraph } from './site_graph.mjs';
@@ -49,6 +49,24 @@ export function expand(src, entry) {
 const missingRefs = (dist, allow = []) => siteGraph(dist).missing.filter(m => !allow.includes(m.file))
   .map(m => `${m.from} references ${m.file}, which isn't in the deploy folder: add it to deploy/public-files.txt`);
 
+/**
+ * Points the built site at an API on another origin (the fallback in deploy/FALLBACK.md): sets index.html's
+ * <meta name="api-base"> and adds that origin to the CSP's connect-src, so fetches to it are allowed and nothing else is.
+ */
+export function setApiBase(dist, base) {
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(base)) throw new Error(`--api-base must be a bare https origin, got "${base}"`);
+  const ix = join(dist, 'index.html');
+  const page = readFileSync(ix, 'utf8');
+  if (!page.includes('<meta name="api-base" content="">')) throw new Error('index.html has no empty api-base meta tag');
+  writeFileSync(ix, page.replace('<meta name="api-base" content="">', `<meta name="api-base" content="${base}">`));
+  const cf = join(dist, 'staticwebapp.config.json');
+  const cfg = JSON.parse(readFileSync(cf, 'utf8'));
+  const csp = cfg.globalHeaders?.['Content-Security-Policy'];
+  if (!csp || !/connect-src 'self'/.test(csp)) throw new Error("staticwebapp.config.json's CSP has no connect-src 'self'");
+  cfg.globalHeaders['Content-Security-Policy'] = csp.replace("connect-src 'self'", `connect-src 'self' ${base}`);
+  writeFileSync(cf, JSON.stringify(cfg, null, 2) + '\n');
+}
+
 export function buildDist(src, dist) {
   const errors = [], files = new Set();
   const generated = generatedFiles(src);
@@ -76,8 +94,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const src = resolve(i >= 0 ? args.splice(i, 2)[1] : join(dirname(fileURLToPath(import.meta.url)), '..'));
   const v = args.indexOf('--verify');
   if (v >= 0) args.splice(v, 1);
+  const j = args.indexOf('--api-base');
+  const apiBase = j >= 0 ? args.splice(j, 2)[1] : '';
   const dist = args[0];
-  if (!dist) { console.error('usage: build_dist.mjs [--verify] <dist> [--src <repo>]'); process.exit(2); }
+  if (!dist) { console.error('usage: build_dist.mjs [--verify] <dist> [--src <repo>] [--api-base https://<host>]'); process.exit(2); }
   if (v >= 0) {
     const errors = verifyDist(src, resolve(dist));
     if (errors.length) { errors.forEach(e => console.error(e)); process.exit(1); }
@@ -85,6 +105,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   } else {
     const { errors, files, generated } = buildDist(src, resolve(dist));
     if (errors.length) { errors.forEach(e => console.error(e)); process.exit(1); }
+    if (apiBase) { setApiBase(resolve(dist), apiBase); console.log(`api base: ${apiBase}`); }
     console.log(`built ${dist}: ${files.length} files${generated.length ? ` (still to generate: ${generated.join(', ')})` : ''}`);
   }
 }
