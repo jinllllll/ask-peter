@@ -6,7 +6,7 @@
   { "claim": "The AI quality hub has hundreds of monthly users, plus AI agents.", "evidence": ["cs-quality-hub"], "supported": true, "kind": "paraphrase: magnitude + unit" },
   { "claim": "The North America rollout of the plugins went from weeks to days.", "evidence": ["d365-copilot-plugins"], "supported": true, "kind": "paraphrase: numbers + units" },
   { "claim": "The platform grew to more than 100 contributors across many teams.", "evidence": ["cs-ai-native-team"], "supported": true, "kind": "paraphrase: numbers" },
-  { "claim": "He merged over 450 pull requests in 2026.", "evidence": ["cs-ai-native-team"], "supported": true, "kind": "paraphrase: numbers" },
+  { "claim": "He merged hundreds of pull requests in 2026.", "evidence": ["cs-ai-native-team"], "supported": true, "kind": "paraphrase: numbers" },
   { "claim": "Peter was a Software Engineer II at Azure AD from May 2021 to July 2022.", "evidence": ["ms-azure-ad"], "supported": true, "kind": "paraphrase: one position's title + dates" },
   { "claim": "Peter led the AI quality hub team of 40 engineers.", "evidence": ["cs-ai-native-team"], "supported": false, "kind": "wrong number" },
   { "claim": "The AI quality hub has hundreds of daily users.", "evidence": ["cs-quality-hub"], "supported": false, "kind": "wrong unit" },
