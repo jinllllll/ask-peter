@@ -1,0 +1,77 @@
+{
+  "_help": "Hand-written next steps under a released answer (js/followups.js picks them in code, no model call). Keys are knowledge-base entry ids (api/data/kb.json). questions: plain follow-ups that entry's own text answers, about Peter's work, under ~12 words, no numbers. topic: a short phrase for 'Talk to Peter about this', prefilled in Email Peter as 'Re: <topic>'. tests/followups.test.mjs checks every id exists and no question has a digit.",
+  "entries": {
+    "ms-copilot-studio": {
+      "topic": "Copilot Studio agent quality",
+      "questions": ["What does Peter build for Copilot Studio?", "How does Peter improve Copilot Studio agents in production?"]
+    },
+    "cs-offline-eval": {
+      "topic": "offline evaluation platform",
+      "questions": ["What did Peter design for the offline evaluation platform?", "How does offline evaluation gate model releases?"]
+    },
+    "cs-online-eval": {
+      "topic": "online evaluation platform",
+      "questions": ["How does Peter's online evaluation score production conversations?", "What agent traces does the online evaluation pipeline capture?"]
+    },
+    "cs-config-control-plane": {
+      "topic": "agent configuration control plane",
+      "questions": ["Why did Peter move prompts and models into versioned config?", "How does a shadow experiment launch without a code deploy?"]
+    },
+    "cs-shadow-replay": {
+      "topic": "shadow experiment replay",
+      "questions": ["How does shadow replay test a candidate prompt or model?", "What is counterfactual evaluation in Peter's replay platform?"]
+    },
+    "cs-quality-hub": {
+      "topic": "AI quality hub",
+      "questions": ["What can people and agents do in the AI quality hub?", "Which parts of the AI quality hub did Peter build?"]
+    },
+    "cs-ai-native-team": {
+      "topic": "team leadership",
+      "questions": ["How does Peter lead his engineering team?", "What agent skills did Peter build for his team?"]
+    },
+    "cs-quality-data-platform": {
+      "topic": "agent-quality data platform",
+      "questions": ["How does Peter turn agent runtime events into quality facts?", "What does the agent-quality data platform track each day?"]
+    },
+    "cs-eval-mcp": {
+      "topic": "evaluation data through MCP",
+      "questions": ["What can AI agents do with Peter's evaluation MCP server?", "How does the evaluation MCP server help track down regressions?"]
+    },
+    "cs-agent-reliability": {
+      "topic": "production agent reliability",
+      "questions": ["How does Peter measure agent reliability in production?", "What are agent-loop trajectory metrics?"]
+    },
+    "cs-runtime-rearchitecture": {
+      "topic": "agent runtime upgrade",
+      "questions": ["How did Peter evaluate the agent runtime upgrade?", "What did Peter's studies on agent cost and retries cover?"]
+    },
+    "ms-bizapps-ai": {
+      "topic": "Business Applications AI",
+      "questions": ["What did Peter ship in Business Applications AI?", "What ML platform did Peter productionize in Business Applications?"]
+    },
+    "d365-copilot-plugins": {
+      "topic": "Dataverse Copilot plugins",
+      "questions": ["What were the Business Copilot AI Dataverse plugins?", "What did Peter do on the Dataverse plugins?"]
+    },
+    "ms-azure-ad": {
+      "topic": "Azure AD change pipeline",
+      "questions": ["What did Peter work on in Azure AD?", "What was the directory change-distribution pipeline Peter worked on?"]
+    },
+    "gensler": {
+      "topic": "parametric design at Gensler",
+      "questions": ["What software did Peter build at Gensler?", "How did Peter's parametric design software help clients?"]
+    },
+    "berkeley-march": {
+      "topic": "computational design at Berkeley",
+      "questions": ["What did Peter focus on at UC Berkeley?", "What workflow did Peter build with Autodesk at Berkeley?"]
+    },
+    "this-site": {
+      "topic": "this site's LLM judge",
+      "questions": ["How does the judge check answers on this site?", "How do visitors help calibrate this site's judge?"]
+    },
+    "this-site-lessons": {
+      "topic": "judging AI answers",
+      "questions": ["What did building this site teach Peter about judging AI?", "Why does an LLM judge need tests of its own?"]
+    }
+  }
+}

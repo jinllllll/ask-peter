@@ -3,10 +3,12 @@
 // Once js/config.js turns DIRECT_EMAIL_LIVE on, "Email Peter" shows Peter's address first (Copy, a mailto link,
 // LinkedIn), with the message form one click away; until then it opens the form.
 // Feedback goes to a public GitHub issue that the visitor files under their own account (prefilled, no token, no
-// backend), or privately to Peter through the same /api/contact endpoint.
+// backend), or privately to Peter through the same /api/contact endpoint. The message form has optional intent chips
+// (js/intent.js) that put a starter template in an empty Message and send the chosen intent as a fixed word.
 import { html, raw } from './js/html.js';
 import { ISSUE_KINDS, issueUrl } from './js/issue-prefill.js';
 import { DIRECT_EMAIL_LIVE, directEmail } from './js/config.js';
+import { INTENTS, INTENT_COPY, applyIntent } from './js/intent.js';
 
 const LINKEDIN = 'https://www.linkedin.com/in/peter-jin-410a00200/';
 // Deployed assets live under /v/<sha>/ (tools/stamp_dist.mjs); a local checkout reports "dev".
@@ -116,12 +118,14 @@ function emailDialog() {
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => { btn.firstChild.textContent = 'Copy'; status.textContent = ''; }, 2500);
   });
-  eDlg.querySelector('.ep-to-form').addEventListener('click', () => { eDlg.close(); openContact('contact', eDlg.ctx); });
+  eDlg.querySelector('.ep-to-form').addEventListener('click', () => { eDlg.close(); openContact('contact', eDlg.ctx, { prefill: eDlg.prefill }); });
   return eDlg;
 }
-export function openEmail() {
+/** prefill: Message text to carry to the form if the visitor chooses "or send a message here". */
+export function openEmail({ prefill = '' } = {}) {
   const d = emailDialog();
   d.ctx = pageContext();
+  d.prefill = prefill;
   d.querySelector('.ep-status').textContent = '';
   d.showModal();
   d.querySelector('#ep-title').focus();
@@ -167,6 +171,12 @@ function contactDialog() {
           ${field('email', 'Email', html`<input id="cf-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="${MAX.email}" aria-describedby="cf-email-err">`)}
         </div>
         ${field('company', 'Company / role', html`<input id="cf-company" name="company" type="text" autocomplete="organization" maxlength="${MAX.company}" aria-describedby="cf-company-err">`, true)}
+        <div class="cf-row" data-field="intent">
+          <span class="cf-lab" id="cf-intent-l">${INTENT_COPY.legend} <span class="cf-opt">${INTENT_COPY.optional}</span></span>
+          <div class="cf-intents" role="radiogroup" aria-labelledby="cf-intent-l">
+            ${Object.entries(INTENTS).map(([k, v], i) => html`<button type="button" class="cf-chip" role="radio" aria-checked="false" tabindex="${i ? '-1' : '0'}" data-intent="${k}">${v.label}</button>`)}
+          </div>
+        </div>
         ${field('message', 'Message', html`<textarea id="cf-message" name="message" rows="5" maxlength="${MAX.message}" aria-describedby="cf-message-err cf-count"></textarea>`)}
         <div class="cf-hp" aria-hidden="true"><label for="cf-website">Website</label><input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
         <div class="cf-foot">
@@ -187,12 +197,46 @@ function contactDialog() {
   document.body.appendChild(cDlg);
   closeOnBackdrop(cDlg);
   const f = cDlg.querySelector('.cf');
-  const msg = f.elements.message, count = cDlg.querySelector('#cf-count');
-  msg.addEventListener('input', () => { count.textContent = `${msg.value.length.toLocaleString('en-US')} / 2,000`; });
+  const msg = f.elements.message;
+  msg.addEventListener('input', syncCount);
   f.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid')) setError(e.target.name, ''); });
   f.addEventListener('submit', submit);
+  const group = cDlg.querySelector('.cf-intents');
+  group.addEventListener('click', e => {
+    const b = e.target.closest('.cf-chip');
+    if (b) setIntent(intentNow === b.dataset.intent ? null : b.dataset.intent, b);
+  });
+  // Roving focus: Tab reaches the group once; the arrow keys move between chips; Enter or Space chooses one.
+  group.addEventListener('keydown', e => {
+    const chips = [...group.querySelectorAll('.cf-chip')], i = chips.indexOf(document.activeElement);
+    if (i < 0) return;
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: chips.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = chips[(to + chips.length) % chips.length];
+    rove(next);
+    next.focus();
+  });
   cDlg.addEventListener('close', () => { if (!cDlg.querySelector('.cf-done').hidden) reset(); });
   return cDlg;
+}
+
+const syncCount = () => { cDlg.querySelector('#cf-count').textContent = `${cDlg.querySelector('#cf-message').value.length.toLocaleString('en-US')} / 2,000`; };
+function rove(to) {
+  cDlg.querySelectorAll('.cf-chip').forEach(c => { c.tabIndex = c === to ? 0 : -1; });
+}
+
+// The intent chips (js/intent.js): a starter template goes in only over an empty Message or an untouched template.
+let intentNow = null, lastTemplate = '';
+function setIntent(intent, from) {
+  const msg = cDlg.querySelector('#cf-message');
+  const r = applyIntent(msg.value, lastTemplate, intent);
+  intentNow = intent;
+  lastTemplate = r.template;
+  cDlg.querySelectorAll('.cf-chip').forEach(c => c.setAttribute('aria-checked', String(c.dataset.intent === intent)));
+  rove(cDlg.querySelector(`.cf-chip[aria-checked="true"]`) || from || cDlg.querySelector('.cf-chip'));
+  if (r.message !== msg.value) { msg.value = r.message; syncCount(); setError('message', ''); }
+  if (r.select) { msg.focus(); msg.setSelectionRange(...r.select); }
 }
 
 function setError(name, code) {
@@ -211,6 +255,10 @@ function reset() {
   cDlg.querySelector('#cf-count').textContent = '0 / 2,000';
   cDlg.querySelector('.cf-status').textContent = '';
   for (const n of ['name', 'email', 'company', 'message']) setError(n, '');
+  intentNow = null;
+  lastTemplate = '';
+  cDlg.querySelectorAll('.cf-chip').forEach(c => c.setAttribute('aria-checked', 'false'));
+  rove(cDlg.querySelector('.cf-chip'));
 }
 
 export function validate(v, kind) {
@@ -222,7 +270,8 @@ export function validate(v, kind) {
   return e;
 }
 
-export function openContact(kind = 'contact', ctx = null) {
+/** prefill: text for an empty Message field ("Talk to Peter about this" after an answer); typed text is never replaced. */
+export function openContact(kind = 'contact', ctx = null, { prefill = '' } = {}) {
   const d = contactDialog();
   if (!d.querySelector('.cf-done').hidden) reset();
   mode = kind === 'feedback' ? 'feedback' : 'contact';
@@ -232,6 +281,13 @@ export function openContact(kind = 'contact', ctx = null) {
   d.querySelector('#cf-sub').textContent = c.sub;
   d.querySelector('#cf-message').placeholder = c.msg;
   d.querySelector('[data-field="company"]').hidden = mode === 'feedback';
+  d.querySelector('[data-field="intent"]').hidden = mode === 'feedback';
+  const msg = d.querySelector('#cf-message');
+  if (mode === 'contact' && prefill && !msg.value.trim()) {
+    msg.value = prefill;
+    msg.setSelectionRange(prefill.length, prefill.length);
+    syncCount();
+  }
   for (const n of ['name', 'email']) {
     const lab = d.querySelector(`label[for="cf-${n}"]`);
     lab.innerHTML = html`${n === 'name' ? 'Name' : 'Email'}${mode === 'feedback' ? html` <span class="cf-opt">(optional)</span>` : null}`;
@@ -265,7 +321,7 @@ async function submit(e) {
     return fetch('/api/contact', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: mode, ...v, website: f.elements.website.value, form_token: token, context: mode === 'feedback' ? { page, run, version, viewport } : { page, version } }),
+      body: JSON.stringify({ kind: mode, ...v, ...(mode === 'contact' && intentNow ? { intent: intentNow } : {}), website: f.elements.website.value, form_token: token, context: mode === 'feedback' ? { page, run, version, viewport } : { page, version } }),
       signal: AbortSignal.timeout(40000),   // above the server's ~36 s worst case, so a slow send isn't retried into a duplicate
     });
   };
@@ -308,6 +364,6 @@ document.addEventListener('click', e => {
   if (!t) return;
   e.preventDefault();
   if (t.dataset.open === 'feedback') openFeedback();
-  else if (DIRECT_EMAIL_LIVE) openEmail();
-  else openContact('contact');
+  else if (DIRECT_EMAIL_LIVE) openEmail({ prefill: t.dataset.prefill || '' });
+  else openContact('contact', null, { prefill: t.dataset.prefill || '' });
 });

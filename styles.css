@@ -219,6 +219,16 @@ button, input { font: inherit; color: inherit; }
 .stopped-line { margin: 0; font-size: 12.5px; color: var(--muted); }
 .stopped-line:focus { outline: none; }
 .redacted-note { margin: 6px 0 0; font-size: 12px; color: var(--orange-ink); }
+/* next steps under a released answer (js/followups.js): two follow-up questions and, sometimes, a way to reach Peter */
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; }
+.next-h { font-size: 12px; font-weight: 600; color: var(--muted); }
+.next-q {
+  max-width: 100%; min-height: 28px; padding: 3px 11px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--card);
+  font: 500 12.5px/1.35 var(--font); color: var(--text); text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.next-q:hover { border-color: var(--purple); }
+.next-talk { margin-left: auto; min-height: 24px; border: 0; background: none; padding: 2px 0; font: 500 12.5px var(--font); color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 899px) { .next-q, .next-talk { min-height: 44px; } }
 
 /* ---------- ask box (the first action) ---------- */
 .ask-top { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); flex: none; }
@@ -974,6 +984,12 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 .fb-kind span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13px; color: var(--text-2); }
 .fb-kind input:checked + span { border-color: var(--text); color: var(--text); font-weight: 600; background: var(--card-2); }
 .fb-kind input:focus-visible + span { outline: 2px solid var(--blue-ink); outline-offset: 2px; }
+/* intent chips above Message (js/intent.js): one choice or none */
+.cf-lab { display: block; margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.cf-intents { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-chip { display: inline-flex; align-items: center; min-height: 34px; max-width: 100%; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); font: 13px var(--font); color: var(--text-2); text-align: left; cursor: pointer; }
+.cf-chip:hover { border-color: var(--text-2); }
+.cf-chip[aria-checked="true"] { border-color: var(--text); color: var(--text); font-weight: 600; background: var(--card-2); }
 /* Email Peter, direct (js/config.js DIRECT_EMAIL_LIVE): the address with Copy, then the form as the quieter option */
 .ep-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 10px 10px 14px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--card-2); }
 .ep-addr { flex: 1; min-width: 0; font: 500 16px var(--font); color: var(--text); overflow-wrap: anywhere; user-select: all; }
@@ -988,7 +1004,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .cdlg { padding: 20px 18px 16px; }
   .cf-pair { grid-template-columns: 1fr; }
   .cf input, .cf textarea { font-size: 16px; }
-  .fb-kind span, .cdlg-close, .msg-foot .msg-mail { min-height: 44px; }
+  .fb-kind span, .cf-chip, .cdlg-close, .msg-foot .msg-mail { min-height: 44px; }
   .cdlg-close { width: 44px; height: 44px; }
   .cdlg-x { top: 8px; right: 8px; }
 }

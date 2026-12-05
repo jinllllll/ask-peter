@@ -44,6 +44,9 @@ rules:
       # The per-run telemetry line (api/src/telemetry.js) is built from an allowlist of numbers and fixed words;
       # tests/observability.test.mjs and the chaos suite check that no question, answer or IP reaches it.
       - pattern: runLogLine(...)
+      # The contact-link click line (same file) keeps only a run id matching a fixed pattern and a knowledge-base
+      # entry id, each null otherwise; tests/observability.test.mjs and tests/contact.test.mjs check it.
+      - pattern: contactLinkLine(...)
       - pattern: $X.length
       - pattern: Boolean(...)
       - pattern: typeof $X

@@ -177,3 +177,14 @@ test('System card: the committed card is computed from evals/results.json and la
   assert.match(strictNote([ex]).text, /^Some blind "fails" are honest answers the strict checker doesn't recognize \(e\.g\. h3-unanswerable-team-size\)\.$/);
   assert.equal(strictNote([{ ...ex, passed: 3 }]), null, 'gone once it passes');
 });
+
+test('contact link log line: fixed shape; a malformed run id or an unknown entry id becomes null; nothing else is kept', async () => {
+  const { contactLinkLine } = await import('../api/src/telemetry.js');
+  const { isEntryId } = await import('../api/src/tools.js');
+  const line = b => JSON.parse(contactLinkLine(b, isEntryId));
+  assert.deepEqual(line({ run: 'live_m3x9k2', topic: 'cs-shadow-replay', question: 'Q', ip: '198.51.100.7' }),
+    { evt: 'contact_link', v: 1, source: 'followup', run_id: 'live_m3x9k2', topic: 'cs-shadow-replay' });
+  for (const run of ['', 'a b', 'x'.repeat(65), '<script>', 42, null, undefined]) assert.equal(line({ run, topic: 'gensler' }).run_id, null, String(run));
+  for (const topic of ['', 'not-an-entry', 'Gensler', '__proto__', 'jane@example.com', 7]) assert.equal(line({ run: 'r1', topic }).topic, null, String(topic));
+  for (const b of [null, 'x', [], 5]) assert.deepEqual(line(b), { evt: 'contact_link', v: 1, source: 'followup', run_id: null, topic: null });
+});

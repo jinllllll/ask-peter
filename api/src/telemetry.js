@@ -49,3 +49,20 @@ export function runLogLine({ runId, outcome, events = [], phases = {}, judgeVers
   };
   return JSON.stringify(line);
 }
+
+const RUN_REF = /^[A-Za-z0-9_-]{1,64}$/;
+/**
+ * The log line for one click on "Talk to Peter about this" (POST /api/contact/click): the run it was under and the
+ * knowledge-base entry whose topic it prefilled, each kept only if well-formed (`isTopic` checks the entry id), else
+ * null. Nothing else: no IP, headers or text.
+ */
+export function contactLinkLine(body, isTopic = () => false) {
+  const b = body && typeof body === 'object' ? body : {};
+  return JSON.stringify({
+    evt: 'contact_link',
+    v: 1,
+    source: 'followup',
+    run_id: typeof b.run === 'string' && RUN_REF.test(b.run) ? b.run : null,
+    topic: typeof b.topic === 'string' && isTopic(b.topic) ? b.topic : null,
+  });
+}

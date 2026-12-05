@@ -126,6 +126,10 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/compare.py
+      - name: Next steps under an answer and intent chips in Email Peter (follow-ups fill the Ask box, the contact link's rules and click count, chip templates never overwrite typed text; /api mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/followups.py
 
   semgrep:
     # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.
