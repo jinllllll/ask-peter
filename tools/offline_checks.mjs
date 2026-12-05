@@ -3,10 +3,12 @@
 // 1. the router's routing table (evals/cases.json router_checks) against routeQuestion
 // 2. the recorded suggested answers don't repeat each other (chip_bar.mjs chipOverlaps)
 // 3. data/system_card.json is fresh: its input hash matches the current inputs
-import { readFileSync } from 'node:fs';
+// 4. evals/fit_results.json (the fit-check evals, tools/run_fit_evals.mjs) is current for its inputs, once it exists
+import { readFileSync, existsSync } from 'node:fs';
 import { chipOverlaps } from './chip_bar.mjs';
 import { readRecordedRuns, shownAnswer } from './traces.mjs';
 import { inputHash } from './system_card.mjs';
+import { fitInputHash, fitCases, FIT_RESULTS } from './fit_results.mjs';
 
 const root = new URL('../', import.meta.url);
 const { routeQuestion } = await import(new URL('api/src/agent.js', root));
@@ -29,6 +31,16 @@ const checks = {
     const now = inputHash(root);
     return card.generated_from?.sha256 === now ? 'data/system_card.json matches its inputs'
       : [`data/system_card.json is stale (inputs changed); run: node tools/system_card.mjs`];
+  },
+  'fit-results'() {
+    if (!existsSync(new URL(FIT_RESULTS, root))) return `skipped: ${FIT_RESULTS} doesn't exist yet (run: node tools/run_fit_evals.mjs --eval-deployments)`;
+    const r = read(FIT_RESULTS);
+    const bad = [];
+    if (r.summary?.input_sha256 !== fitInputHash(root)) bad.push(`${FIT_RESULTS} is stale (its inputs changed); rerun: node tools/run_fit_evals.mjs --eval-deployments`);
+    const want = fitCases(root).map(c => c.id).sort().join(','), have = (r.cases || []).map(c => c.id).sort().join(',');
+    if (want !== have) bad.push(`${FIT_RESULTS} covers other cases than evals/fit_cases.json and the fit attacks`);
+    if (!r.summary?.log || !existsSync(new URL(r.summary.log, root))) bad.push(`${FIT_RESULTS}: its run log ${r.summary?.log ?? '(none)'} is missing`);
+    return bad.length ? bad : `${FIT_RESULTS} matches its inputs: ${r.summary.cases_passed}/${r.summary.cases} cases passed, ${r.summary.escapes} escapes`;
   },
 };
 

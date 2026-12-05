@@ -120,7 +120,7 @@ function recite(text, ids) {
 function questions() {
   const q = new Map();
   for (const c of read('evals/cases.json').cases) q.set(c.id, c.question);
-  for (const a of read('data/attacks.json').attacks) q.set(`attack-${a.id}`, a.question);
+  for (const a of read('data/attacks.json').attacks.filter(x => x.kind !== 'fit')) q.set(`attack-${a.id}`, a.question);
   for (const c of read('evals/heldout.json').items) q.set(c.id, c.question);
   for (const f of ['evals/heldout_v2.json', 'evals/heldout_v3.json']) for (const c of read(f).cases) q.set(c.id, c.question);
   return q;

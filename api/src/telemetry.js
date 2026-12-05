@@ -1,4 +1,4 @@
-// One structured log line per /api/ask run, for dashboards and alerts. It is built from an allowlist of numbers
+// One structured log line per /api/ask run (and per /api/fit check, fitLogLine), for dashboards and alerts. It is built from an allowlist of numbers
 // and fixed words only: never the question, the answer, judge notes, IPs or visitor hashes.
 import { runCost } from './agent.js';
 
@@ -51,6 +51,37 @@ export function runLogLine({ runId, outcome, events = [], phases = {}, judgeVers
 }
 
 const RUN_REF = /^[A-Za-z0-9_-]{1,64}$/;
+
+export const FIT_OUTCOMES = ['released', 'judge_failed', 'not_a_jd', 'blocked', 'error', 'limited', 'disabled'];
+const count = x => (Number.isInteger(x) && x >= 0 ? x : 0);
+/**
+ * One log line per fit check (POST /api/fit, api/src/fit.js), from the same kind of allowlist: the outcome, the rows
+ * per status, whether the result came from the cache, the cost and the timings. Never the job description, the
+ * requirements, the evidence, IPs or visitor hashes. `calls` are the run's model calls ({ model, tokens, latency_ms }).
+ */
+export function fitLogLine({ runId, outcome, result = null, calls = [], phases = {}, cached = false, judgeVersion = null, steps = {} }) {
+  const c = result?.counts || {};
+  const jv = String(result?.judge?.version ?? judgeVersion);
+  const cs = (Array.isArray(calls) ? calls : []).filter(x => x && typeof x === 'object' && x.tokens);
+  const callMs = name => ms(sum(cs.filter(x => x.name === name), x => x.latency_ms));
+  return JSON.stringify({
+    evt: 'fit',
+    v: 1,
+    run_id: ID.test(String(runId)) ? String(runId) : null,
+    outcome: FIT_OUTCOMES.includes(outcome) ? outcome : 'error',
+    cached: cached === true,
+    judge_version: VERSION.test(jv) ? jv : null,
+    rows: { evidenced: count(c.evidenced), partly: count(c.partly), not_evidenced: count(c.not_evidenced), downgraded: count(c.downgraded) },
+    phases_ms: {
+      rate_limit: ms(phases.rate_limit), spend_reservation: ms(phases.spend_reservation),
+      extract: callMs('extract'), match: ms(steps.match), draft: callMs('draft'), judge: cs.some(x => x.name === 'judge') ? callMs('judge') : null,
+      total: ms(phases.total),
+    },
+    model_calls: cs.length,
+    tokens: { in: sum(cs, x => x.tokens.in), out: sum(cs, x => x.tokens.out) },
+    cost_usd: +runCost(cs).toFixed(6),
+  });
+}
 /**
  * The log line for one click on "Talk to Peter about this" (POST /api/contact/click): the run it was under and the
  * knowledge-base entry whose topic it prefilled, each kept only if well-formed (`isTopic` checks the entry id), else

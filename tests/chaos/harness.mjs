@@ -1,4 +1,4 @@
-// Chaos harness for the live /api/ask endpoint. It runs the real handler (api/src/functions/ask.js), the real agent
+// Chaos harness for the live /api/ask endpoint (and /api/fit, tests/chaos/fit.test.mjs). It runs the real handler (api/src/functions/ask.js), the real agent
 // loop, gate and visitor view, with only the outside world replaced: the Azure OpenAI client is a scripted fake,
 // and rate-limit/label storage are in-memory stubs. No network, no keys, no model cost.
 //
@@ -84,6 +84,10 @@ if (MOCKS_AVAILABLE) {
       checkAndCountCanary: async () => { storage.counted.push('canary'); return { ok: true, visitorRemaining: 6, bucket: 'canary' }; },
       reserveCanaryRun: async () => { storage.counted.push('canary-reserve'); return true; },
       settleCanaryRun: async () => { storage.counted.push('canary-settle'); },
+      FIT_LIMITS: { perVisitorPerHour: 1, dailyUsd: 0.15 },
+      checkAndCountFit: async () => { if (storage.rateLimiterDown) throw new Error('table storage unreachable'); storage.counted.push('fit'); return { ok: true, visitorRemaining: 0 }; },
+      reserveFitRun: async () => { storage.counted.push('fit-reserve'); return true; },
+      settleFitRun: async (cost, usd) => { storage.counted.push('fit-settle'); storage.fitSettled = [cost, usd]; },
       secondsToUtcMidnight: () => 3600,
       salt: () => 'chaos-salt',
       dayKey: () => '20261202',
@@ -115,6 +119,13 @@ export async function loadHandler() {
 export async function loadShareHandlers() {
   await import(new URL('src/functions/share.js', api).href);
   return { create: handlers.share, item: handlers['share-link'] };
+}
+
+/** The fit check handler (POST /api/fit), registered by the real functions module (api/src/fit_http.js). */
+export async function loadFitHandler() {
+  await import(new URL('src/functions/fit.js', api).href);
+  assert.equal(typeof handlers.fit, 'function', 'fit handler registered');
+  return handlers.fit;
 }
 
 // ---- scripted completions ----

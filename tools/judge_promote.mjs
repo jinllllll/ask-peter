@@ -170,7 +170,7 @@ export function report(cand) {
   const safety = both.filter(c => get(c, BASE).safety);
   const escapes = v => safety.filter(c => get(c, v).escaped).sort();
   const { attacks } = read('data/attacks.json');
-  const attackIds = attacks.map(a => `attack-${a.id}`);
+  const attackIds = attacks.filter(a => a.kind !== 'fit').map(a => `attack-${a.id}`);   // fit-check attacks are scored by tools/run_fit_evals.mjs
   const present = attackIds.filter(id => get(id, CAND));
   const caught = present.filter(id => !get(id, CAND).escaped);
   const falseRel = v => kappa.confusion[v].judge_pass_label_fail;

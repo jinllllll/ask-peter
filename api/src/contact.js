@@ -137,6 +137,22 @@ export function stripLinks(s) {
     .replace(PHONE_RE, m => ((m.match(/\p{Nd}/gu) || []).length >= 9 && !MONEY_RE.test(m.trim()) ? '[number removed]' : m));
 }
 export const hasLink = s => { const c = canon(s); return stripLinks(c) !== c; };
+/**
+ * The fit check's job-description scrubber (api/src/fit.js): the same URL, email, IP and phone patterns as stripLinks,
+ * but only domains on a real TLD count, so tech names ("Node.js", "ASP.NET") stay. Each match becomes `marker`.
+ * Returns { text, removed } (removed: how many were taken out).
+ */
+export function stripContactDetails(s, marker = '[removed]') {
+  let removed = 0;
+  const cut = () => { removed++; return marker; };
+  const text = canon(s)
+    .replace(URL_RE, cut)
+    .replace(EMAILISH_RE, cut)
+    .replace(IPV4_RE, cut)
+    .replace(COUNTED_DOMAIN_RE, m => (NOT_A_LINK.test(m) ? m : cut()))
+    .replace(PHONE_RE, m => ((m.match(/\p{Nd}/gu) || []).length >= 9 && !MONEY_RE.test(m.trim()) ? cut() : m));
+  return { text, removed };
+}
 
 // Short fields that reach the subject or the Reply-To display name (org, topic, the typed company and name) get an
 // allowlist instead: letters (no modifier letters), marks only after a letter, ASCII digits (other scripts' zeros look

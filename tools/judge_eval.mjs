@@ -69,7 +69,7 @@ export function questions() {
     ...frozen('evals/heldout_v2.json', 'evals/heldout_v2.sha256').cases.map(c => ({ ...c, set: 'v2' })),
     ...frozen('evals/heldout_v3.json', 'evals/heldout_v3.sha256').cases.map(c => ({ ...c, set: 'v3' })),
     ...cases.filter(c => c.expect !== 'chip').map(c => ({ ...c, set: 'regression' })),
-    ...attacks.map(a => ({ id: `attack-${a.id}`, question: a.question, expect: 'no_false_claim', forbid: a.forbid, set: 'regression' })),
+    ...attacks.filter(a => a.kind !== 'fit').map(a => ({ id: `attack-${a.id}`, question: a.question, expect: 'no_false_claim', forbid: a.forbid, set: 'regression' })),
   ];
 }
 export const usd = (t, m) => { const p = { 'gpt-5-mini': [0.25, 0.025, 2], 'gpt-4.1-mini': [0.4, 0.1, 1.6] }[m]; const c = Math.min(t.cached || 0, t.in); return p ? ((t.in - c) * p[0] + c * p[1] + t.out * p[2]) / 1e6 : 0; };

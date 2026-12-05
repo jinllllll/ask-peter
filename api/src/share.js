@@ -5,6 +5,7 @@ import { clientIp, crossSiteBlocked, foreignOrigin, readBody, BodyTooLarge } fro
 import { ENTRIES, NAMES, idsIn } from './tools.js';
 import { assertsClaim } from './gate.js';
 import { fold } from './textnorm.js';
+import { NOTES as FIT_NOTE_TEXT } from './fit.js';
 
 /*
  * Shareable trace permalinks (/t/{id}), opt-in and off unless SHARE_ENABLED=true.
@@ -258,6 +259,37 @@ export function shareable(events) {
     && !events.some(e => e?.type === 'error'));
 }
 
+/*
+ * Fit checks (api/src/fit.js) share the same way, with a snapshot of their own: the extracted requirements (already
+ * sanitized, and scrubbed again here), each row's status, its released evidence, its sources' ids and quotes, the
+ * fixed downgrade note and the judge stamp. Never the job description: the server never stored it. Titles come from
+ * the knowledge base and the Honest gaps block is rebuilt from the rows, so a stored snapshot can't add either.
+ */
+const FIT_STATUSES = ['Evidenced', 'Partly evidenced', 'Not evidenced'];
+const FIT_NOTES = new Set(Object.values(FIT_NOTE_TEXT));
+const fitText = (v, n) => (typeof v === 'string' ? scrubDetails(v).text.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+export function fitSnapshot(fit) {
+  const f = fit && typeof fit === 'object' ? fit : {};
+  const rows = (Array.isArray(f.rows) ? f.rows : []).slice(0, 8).filter(r => r && typeof r === 'object' && FIT_STATUSES.includes(r.status)).map((r, i) => {
+    const claimed = r.status !== 'Not evidenced';
+    return clean({
+      n: int(r.n) ?? i + 1, requirement: fitText(r.requirement, 160), status: r.status,
+      evidence: claimed ? fitText(r.evidence, 400) : '',
+      citations: claimed && Array.isArray(r.citations) ? r.citations.filter(c => ENTRY.has(c?.id)).slice(0, 3)
+        .map(c => clean({ id: c.id, title: ENTRY.get(c.id).title, quote: typeof c.quote === 'string' ? fitText(c.quote, 200) || undefined : undefined })) : [],
+      note: FIT_NOTES.has(r.note) ? r.note : undefined, downgraded: r.downgraded === true ? true : undefined,
+    });
+  }).filter(r => r.requirement);
+  return {
+    v: 1, rows,
+    gaps: { not_evidenced: rows.filter(r => r.status === 'Not evidenced').map(r => r.requirement), partly: rows.filter(r => r.status === 'Partly evidenced').map(r => r.requirement) },
+    judge: clean({ version: word(f.judge?.version), model: word(f.judge?.model), ok: f.judge?.ok === true }),
+    checked_at: typeof f.checked_at === 'string' && /^\d{4}-\d\d-\d\d$/.test(f.checked_at) ? f.checked_at : undefined,
+  };
+}
+/** A fit result can be shared when the judge ran and it has rows (a run whose judge failed shows only downgrades). */
+export const fitShareable = result => Boolean(result?.judge?.ok === true && Array.isArray(result.rows) && result.rows.length);
+
 /** How the share labels the run: the same rule as js/verdict.js (withheld | declined | flagged | edited | passed). */
 export function verdictOf(events) {
   const judge = events.find(e => e?.type === 'judge');
@@ -361,6 +393,26 @@ export async function shareOffer({ question, events, ip, store = STORE, now = Da
   };
 }
 
+/**
+ * The fit handler's side (api/src/fit_http.js): stores a fit result's snapshot (fitSnapshot) for 15 minutes and
+ * returns the stream event that offers to share it, or null (sharing off, or not shareable). Same reference, TTL,
+ * one-use redemption and takedown as a shared answer; the "question" is empty (no job description is ever stored).
+ */
+export async function fitShareOffer({ result, ip, store = STORE, now = Date.now() }) {
+  if (!shareEnabled() || !fitShareable(result)) return null;
+  const fit = fitSnapshot(result);
+  if (!fit.rows.length) return null;
+  const json = JSON.stringify({ v: 1, kind: 'fit', fit });
+  if (json.length > MAX_SNAPSHOT) return null;
+  const rid = newId();
+  const exp = now + REF_TTL_MS;
+  await store.putRun(rid, { exp: new Date(exp), question: '', snapshot: json });
+  return {
+    type: 'share', ref: signShareRef({ rid, exp, ip }), expires_at: new Date(exp).toISOString(), default_days: DEFAULT_DAYS, max_days: MAX_DAYS,
+    preview: { kind: 'fit', requirements: fit.rows.map(r => r.requirement), rows: fit.rows.length },
+  };
+}
+
 /* ---------------- HTTP: POST /api/share, GET and DELETE /api/share/{id} ---------------- */
 
 const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
@@ -441,6 +493,7 @@ export function shareHandlers({ store = STORE, count = { create: countShare, rea
       try { snap = JSON.parse(row.snapshot); } catch { return notFound(); }
       return json(200, {
         v: 1, id, question: String(row.question ?? ''), events: shareSnapshot(snap?.events),
+        ...(snap?.kind === 'fit' ? { kind: 'fit', fit: fitSnapshot(snap.fit) } : {}),
         created_at: new Date(row.created).toISOString(), expires_at: new Date(row.expires).toISOString(),
       });
     } catch {
