@@ -9,7 +9,9 @@ At 390 and 1280 px:
 - a set that changed between runs is compared on the shared questions only, and says so;
 - "Only questions that changed" filters the table;
 - nothing overflows sideways, and there are no page errors or CSP violations.
-Also: the System card's Evaluation section links here.
+Also: the System card's Evaluation section links here, shows an all-pass rate as a count (no degenerate interval) and
+says held-out v3 was rerun; its Judge section shows the AI-annotator κ next to visitors' κ (unavailable, then live from a
+mocked /api/calibration); its footer names the commit the site was stamped with.
 
     node tools/build_dist.mjs /tmp/site && node tools/stamp_dist.mjs /tmp/site <sha> && python tools/resume_pdf.py /tmp/site
     SITE_DIR=/tmp/site python tests/e2e/compare.py
@@ -85,8 +87,10 @@ def run(b, base, w):
     verdict = pg.locator('#ab-verdict').inner_text()
     check(re.fullmatch(r'(No detectable difference|B passes (more|less) often) \([−+]?\d+ to [−+]?\d+ points\)', verdict) is not None, f'{tag}: a one-line verdict from the CI: "{verdict}"')
     labels = pg.locator('#ab-out .ab-runs li').all_inner_texts()
-    check(len(labels) == 2 and all(re.search(r'(Regression|Held-out v\d) · (judge v\d+|judge not versioned yet) · \d+ \w{3} \d{4}, \d\d:\d\d UTC · n = \d+', l) for l in labels),
+    check(len(labels) == 2 and all(re.search(r'(Regression|Held-out v\d(?: · (?:run 1|rerun \d+) of \d+)?) · (judge v\d+|judge not versioned yet) · \d+ \w{3} \d{4}, \d\d:\d\d UTC · n = \d+', l) for l in labels),
           f'{tag}: each run is labelled with its set, judge, date and n {labels}')
+    if sb.startswith('heldout-'):
+        check(re.search(r'^B Held-out v\d · rerun \d+ of \d+ · ', labels[1]) is not None, f'{tag}: a repeated held-out run is labelled a rerun ("{labels[1][:40]}")')
     opt = pg.locator('#ab-a option').first.inner_text()
     check(re.search(r' · n = \d+$', opt) is not None, f'{tag}: the run pickers carry the same labels ("{opt}")')
     flips = len(pg.locator('#ab-rows tr[data-flip]').all())
@@ -142,6 +146,30 @@ def run(b, base, w):
 
     # ---------- the System card links here ----------
     pg.goto(base + '#/system-card'); pg.wait_for_selector('#sc-evals')
+    pg.locator('#sc-evals > summary').click()
+    evals = pg.locator('#sc-evals').inner_text()
+    reg = next((l for l in evals.splitlines() if l.startswith('Regression cases:')), '')
+    check(re.fullmatch(r'Regression cases: [\d,]+/[\d,]+ runs, \d+ questions(?: \(\d+%, 95% CI \d+%–\d+%\))?', reg) is not None and not re.search(r'(\d+%)–\1', evals),
+          f'{tag}: no degenerate interval: an all-pass rate shows its count only ("{reg}")')
+    check('rerun across releases' in evals and 'no longer strictly blind' in evals and 'blind v4 is planned' in evals, f'{tag}: the Evaluation section says held-out v3 was rerun and v4 is planned')
+    pg.locator('#sc-judge-version > summary').click()
+    pg.wait_for_function("() => !/loading/.test(document.querySelector('#sc-agreement')?.innerText || 'loading')", timeout=10000)
+    agree = pg.locator('#sc-agreement').inner_text()
+    check(re.search(r'AI annotator: κ \d\.\d\d \[95% CI −?\d\.\d\d, \d\.\d\d\] n = \d+', agree) is not None and "Pass/Flag calls (live): couldn't load right now" in agree,
+          f'{tag}: the Judge section shows the AI-annotator κ with n and CI, and the visitors\' side unavailable while /api is down ({agree[:120]!r})')
+    # With live calls: 30 of them, the judge agreeing less than chance.
+    items = {'a': {'pp': 8, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 8}, 'b': {'pp': 0, 'pf': 9, 'fp': 9, 'ff': 4, 'n': 22}}
+    cal = {'btj': {'pp': 8, 'pf': 9, 'fp': 9, 'ff': 4, 'n': 30, 'items': items}, 'judged_live': {'n': 0, 'pass': 0}, 'feedback': {'up': 0, 'down': 0}}
+    pg.route('**/api/calibration', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(cal)))
+    pg.reload(); pg.wait_for_selector('#sc-judge-version')
+    pg.locator('#sc-judge-version > summary').click()
+    pg.wait_for_function("() => /calls \\(live\\): κ/.test(document.querySelector('#sc-agreement')?.innerText || '')", timeout=10000)
+    agree = pg.locator('#sc-agreement').inner_text()
+    check(re.search(r"Pass/Flag calls \(live\): κ −\d\.\d\d \[95% CI −\d\.\d\d, \d\.\d\d\] n = 30", agree) is not None
+          and "Against visitors' calls the judge isn't validated yet (n is small)." in agree, f'{tag}: the visitors\' κ shows live with n and CI, and says the judge isn\'t validated against them ({agree[-160:]!r})')
+    pg.unroute('**/api/calibration')
+    stamp = load('system_card.json').get('git_sha')
+    check(bool(stamp) and f'Generated from the repository at {stamp[:7]}' in pg.locator('.sc-foot').inner_text(), f'{tag}: the footer names the stamped commit ({stamp})')
     pg.locator('#sc-evals > summary').click()
     link = pg.locator('#sc-evals a[href="#/compare"]')
     check(link.inner_text().strip() == 'Compare two eval runs →', f'{tag}: the System card\'s Evaluation section links the comparison')

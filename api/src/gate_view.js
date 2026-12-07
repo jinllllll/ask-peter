@@ -5,7 +5,8 @@ const HIDDEN_NOTE = 'Not shown: it quotes text the gate kept from you.';
 
 // Only a literal true passes: a missing or malformed gate withholds.
 const gatePassed = judge => judge?.gate?.passed === true;
-const gateHid = judge => !gatePassed(judge) || Boolean(judge?.gate?.removed?.length);
+// A canned decline replaced the draft: like a withheld one, nothing of the draft leaves, even with no sentence removed.
+const gateHid = judge => !gatePassed(judge) || Boolean(judge?.gate?.declined) || Boolean(judge?.gate?.removed?.length);
 const flat = t => ` ${String(t ?? '').toLowerCase().replace(/\[[a-z0-9 ,-]+\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 /** Whether every word of a judge-written quote appears, in order, in the released text. */
 export const quoteShown = (quote, released) => flat(released).includes(flat(quote));
@@ -61,7 +62,7 @@ export function visitorTranscript(tx, events) {
     if (m.tool_calls) out.tool_calls = m.tool_calls.map(({ shown_arguments, ...tc }) => ({ ...tc, arguments: shown_arguments ?? '[arguments not shown]' }));
     if (m.content == null) return out;
     if (m.discarded) return { ...out, content: '[discarded draft not shown]' };
-    if (m.final) return hid ? { ...out, content: shownText, note: gatePassed(judge) ? 'Shown as released by the gate.' : 'The draft was withheld by the gate.' } : out;
+    if (m.final) return hid ? { ...out, content: shownText, note: !gatePassed(judge) ? 'The draft was withheld by the gate.' : judge.gate.declined ? 'The draft was withheld; the gate showed this fixed reply.' : 'Shown as released by the gate.' } : out;
     return { ...out, content: '[intermediate text not shown]' };
   });
   const judgeMsgs = hid

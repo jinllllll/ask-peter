@@ -12,11 +12,22 @@ export const dateLabel = iso => {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 };
 
-/** Every (run, set) the page can compare, newest run first, sets in index order: { key, id, set, judge, ran_at, n, runs, passed, log }. */
+/**
+ * Every (run, set) the page can compare, newest run first, sets in index order: { key, id, set, judge, ran_at, n, runs,
+ * passed, log, nth, of }, where nth is the run's place (1 = first) among the `of` runs of its set, oldest first.
+ */
 export function slices(index) {
-  return (index?.runs || []).flatMap(r => Object.entries(r.sets || {}).map(([set, s]) => ({ key: `${r.id}|${set}`, id: r.id, set, judge: s.judge ?? null, ran_at: r.ran_at, n: s.n, runs: s.runs, passed: s.passed, log: r.log })));
+  const all = (index?.runs || []).flatMap(r => Object.entries(r.sets || {}).map(([set, s]) => ({ key: `${r.id}|${set}`, id: r.id, set, judge: s.judge ?? null, ran_at: r.ran_at, n: s.n, runs: s.runs, passed: s.passed, log: r.log })));
+  for (const s of all) {
+    const same = all.filter(x => x.set === s.set);
+    s.of = same.length;
+    s.nth = same.filter(x => x.ran_at < s.ran_at || (x.ran_at === s.ran_at && x.id < s.id)).length + 1;
+  }
+  return all;
 }
-export const sliceLabel = s => `${setLabel(s.set)} · ${judgeLabel(s.judge)} · ${dateLabel(s.ran_at)} · n = ${s.n}`;
+// A held-out set run more than once is no longer strictly blind: every run after the first is labeled a rerun.
+export const rerunLabel = s => (/^heldout-/.test(s.set) && s.of > 1 ? (s.nth > 1 ? `rerun ${s.nth} of ${s.of}` : `run 1 of ${s.of}`) : '');
+export const sliceLabel = s => [setLabel(s.set), rerunLabel(s), judgeLabel(s.judge), dateLabel(s.ran_at), `n = ${s.n}`].filter(Boolean).join(' · ');
 
 // Frozen held-out sets first: their questions never change, so any two runs of one compare like for like.
 const PREFER = ['heldout-v3', 'heldout-v2', 'heldout-v1', 'regression'];

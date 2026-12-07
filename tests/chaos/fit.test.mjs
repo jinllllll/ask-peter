@@ -94,7 +94,7 @@ for (const [name, judge] of Object.entries({
     assert.ok(!r.raw.includes('founding engineer') && !r.raw.includes('orchestration release'), 'no drafted evidence reached the stream');
     assert.equal(res.judge.ok, false);
     assert.deepEqual(res.rows.map(x => [x.status, x.reason]), REQS.map(() => ['Not evidenced', 'judge_failed']));
-    assert.ok(res.rows.every(x => /judge was unavailable/.test(x.note)));
+    assert.ok(res.rows.every(x => /^Not shown: the second AI was unavailable/.test(x.note)));
     assert.equal(JSON.parse(r.logs.find(l => l.includes('"evt":"fit"'))).outcome, 'judge_failed');
   });
 }

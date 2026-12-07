@@ -13,8 +13,17 @@ const STEP_TEXT = {
   extract: { running: 'Extracting requirements…', done: s => `Extracted ${s.requirements} requirements${s.dropped ? ` (dropped ${s.dropped} that read like instructions)` : ''}`, failed: () => "Couldn't read enough requirements" },
   match: { running: 'Matching to the knowledge base…', done: s => `Matched to ${s.entries} knowledge-base ${s.entries === 1 ? 'entry' : 'entries'} (code, no model call)` },
   draft: { running: 'Drafting one row per requirement…', done: s => `Drafted ${s.rows} rows` },
-  judge: { running: s => `Judge checking ${s.rows} ${s.rows === 1 ? 'row' : 'rows'}…`, done: s => `Judge checked ${s.rows} ${s.rows === 1 ? 'row' : 'rows'}: ${s.verified} verified${s.downgraded ? `, ${s.downgraded} downgraded` : ''}`, failed: () => "The judge couldn't check the rows" },
+  judge: { running: s => `Judge checking ${s.rows} ${s.rows === 1 ? 'row' : 'rows'}…`, done: s => `Checks: ${s.verified} verified${notShown(s)}`, failed: () => "The judge couldn't check the rows" },
 };
+// Rows that claimed evidence but weren't confirmed, by what stopped them: the code checks on their sources, or the
+// second AI (the judge). Older streams only have the total.
+function notShown(s) {
+  const code = s.by_code ?? 0, judge = s.by_judge ?? 0;
+  if (s.by_code == null && s.by_judge == null) return s.downgraded ? ` · ${s.downgraded} not shown` : '';
+  if (code && judge) return ` · ${code} not shown by code checks · ${judge} not shown by the second AI`;
+  if (code) return ` · ${code} not shown (code checks)`;
+  return judge ? ` · ${judge} not shown (second AI)` : '';
+}
 const ORDER = ['extract', 'match', 'draft', 'judge'];
 const WAITING = { extract: 'Extract requirements', match: 'Match to the knowledge base', draft: 'Draft one row per requirement', judge: 'Judge checks every row' };
 const text = (t, s) => (typeof t === 'function' ? t(s) : t);
@@ -24,6 +33,7 @@ const fmtWait = s => (s < 5400 ? `${Math.max(1, Math.round(s / 60))} min` : `${M
 export function fitLimitText(status, info = {}) {
   if (status === 503 && info.error === 'disabled') return "The fit check isn't available right now. You can still ask the AI about Peter's work on the Ask page.";
   if (status === 429 && info.limit === 'budget') return `Today's budget for fit checks is used up. They reopen at midnight UTC${info.retry_after_s ? `, in about ${fmtWait(info.retry_after_s)}` : ''}.`;
+  if (status === 429 && info.limit === 'network') return `Everyone on your network has used this hour's fit checks.${info.retry_after_s ? ` Try again in about ${fmtWait(info.retry_after_s)}.` : ' Try again next hour.'}`;
   if (status === 429) return `You've run a fit check this hour (1 an hour). It opens again${info.retry_after_s ? ` in about ${fmtWait(info.retry_after_s)}` : ' next hour'}. A job description you've already checked shows again at no cost.`;
   if (status === 400 || status === 413) return info.message || 'Paste the job description again.';
   if (status === 503) return 'The fit check is busy or unavailable right now. Try again in a minute.';

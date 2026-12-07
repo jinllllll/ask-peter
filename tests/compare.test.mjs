@@ -42,7 +42,11 @@ test('defaultPair: the newest run and the one before it, preferring a like-for-l
   assert.deepEqual(defaultPair(reg), { a: 'r3|regression', b: 'r4|regression' });
   assert.equal(defaultPair({ runs: [idx.runs[2]] }), null);
   assert.equal(slices(idx).length, 7);
-  assert.equal(sliceLabel(slices(idx)[2]), 'Held-out v3 · judge v5 · 3 Dec 2026, 00:00 UTC · n = 43');
+  assert.equal(sliceLabel(slices(idx)[2]), 'Held-out v3 · rerun 3 of 3 · judge v5 · 3 Dec 2026, 00:00 UTC · n = 43');
+  assert.equal(sliceLabel(slices(idx).find(s => s.key === 'r1|heldout-v3')), 'Held-out v3 · run 1 of 3 · judge v4 · 1 Dec 2026, 00:00 UTC · n = 43');
+  assert.equal(sliceLabel(slices(idx).find(s => s.key === 'r2|heldout-v2')), 'Held-out v2 · run 1 of 2 · judge v5 · 2 Dec 2026, 00:00 UTC · n = 42');
+  assert.equal(sliceLabel(slices(idx)[0]), 'Regression · judge v5 · 3 Dec 2026, 00:00 UTC · n = 47', 'the regression set is meant to be rerun: no label');
+  assert.equal(sliceLabel(slices({ runs: [idx.runs[2]] })[0]), 'Held-out v3 · judge v4 · 1 Dec 2026, 00:00 UTC · n = 43', 'a held-out set run once is not a rerun');
   assert.match(sliceLabel({ ...slices(idx)[0], judge: null }), /judge not versioned yet/);
 });
 

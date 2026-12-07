@@ -1,6 +1,7 @@
 import { $, html, fmtN, fmtUsd, f2, pct, MODELS, getJson, skeleton, S } from './core.js';
 import { validation as statsValidation, wilson, kappa2x2, withoutExcluded } from '../stats.js';
 import { verdictWord, loadBtj, renderLabTally } from './lab.js';
+import { agreementHtml, visitorKappa, MIN_TRUST } from './judge-agreement.js';
 
 /* ---------------- labels: Beat the Judge calls and the optional thumbs vote on live answers ---------------- */
 
@@ -24,8 +25,6 @@ function showLabelCount() {
   renderLabTally();
   document.querySelectorAll('.ret-days').forEach(n => { n.textContent = retentionDays(); });
 }
-
-const MIN_TRUST = 50;    // Arize's guidance: 50-100 human labels before trusting a judge's agreement numbers.
 
 const EMPTY = { pp: 0, pf: 0, fp: 0, ff: 0, n: 0 };
 
@@ -60,7 +59,14 @@ function goldHtml() {
     <p class="cal-note"><strong>A known calibration finding:</strong> the judge over-flags correct denials. When a question plants a claim, an answer that correctly says there's no record of it still gets flagged, because the rubric counts any mention of a planted claim. Those drafts stay in the set as probes.</p>`;
 }
 
+// The System card's Judge section: visitors' κ next to the AI annotator's (js/judge-agreement.js).
+function renderAgreement(failed) {
+  const el = document.getElementById('sc-agreement');
+  if (el) el.innerHTML = agreementHtml(S.judgeKappa, S.cal ? visitorKappa(S.cal) : failed ? 'failed' : 'loading');
+}
+
 export function renderCalibration({ failed = false, announce = false } = {}) {
+  renderAgreement(failed);
   const calEl = valEl();
   if (!calEl) return;
   const hadFocus = calEl.contains(document.activeElement);
@@ -133,9 +139,9 @@ export function botStatsText() {
   const ev = S.stats?.evals;
   if (!ev) return '';
   const day = new Date(ev.ran_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  // The blind held-out set (v3), with its question-clustered interval: not the pooled rate over every set.
+  // The headline held-out set (v3), with its question-clustered interval: not the pooled rate over every set.
   const b = ev.pass_rates_clustered?.heldout_v3;
-  const runs = b ? `blind held-out questions ${fmtN(b.passed)}/${fmtN(b.runs)} runs passed (${pct(b.p)}, 95% CI ${pct(b.lo)}–${pct(b.hi)} over ${fmtN(b.questions)} questions)` : `${ev.passed}/${ev.runs} runs passed`;
+  const runs = b ? `held-out questions ${fmtN(b.passed)}/${fmtN(b.runs)} runs passed (${pct(b.p)}, 95% CI ${pct(b.lo)}–${pct(b.hi)} over ${fmtN(b.questions)} questions)` : `${ev.passed}/${ev.runs} runs passed`;
   return `Last eval run (${day}${ev.judge_version ? `, judge ${ev.judge_version}` : ''}): ${runs} · median cost ${fmtUsd(ev.median_usd)} per answer · p95 ${ev.p95_seconds.toFixed(1)} s to a judged answer, measured in the eval harness`;
 }
 export function renderBotStats() {

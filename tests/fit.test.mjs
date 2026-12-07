@@ -112,7 +112,7 @@ test('matchRequirements: a skill or language requirement gets the skills entry, 
   assert.deepEqual(F.pinnedFor('Proficiency with modern developer tools'), ['skills']);
   assert.deepEqual(F.pinnedFor('Senior engineer with 8+ years of experience'), ['profile', 'microsoft'], 'years and titles get the profile and the positions');
   assert.deepEqual(F.pinnedFor('Strong written communication'), []);
-  assert.deepEqual(F.pinnedFor('Experience with TypeScript and React'), [], 'a language the skills entry never names doesn\'t pin it');
+  assert.deepEqual(F.pinnedFor('Experience with Rust and React'), [], 'a language the skills entry never names doesn\'t pin it');
   assert.deepEqual(F.pinnedFor('Experience instrumenting agent traces for debugging'), ['skills'], 'its words are in the skills entry ("agent tracing")');
   assert.deepEqual(F.pinnedFor('Run technical discovery calls and product demos'), []);
   // The draft tends to cite a requirement's first candidate: one that passes the topic check comes first.
@@ -203,6 +203,70 @@ test('unknownTerms: names no entry uses ("Kubernetes", "Rust", "iOS") but not th
   assert.deepEqual(unknownTerms('Hands-on experience with LLM-as-a-judge methods'), []);
 });
 
+test('unknownTerms: plurals and inflections are the same name ("LLMs" is "LLM"); "AWS", "iOS" and "macOS" keep their s', () => {
+  assert.deepEqual(unknownTerms('Experience designing evaluation systems for LLMs and agents'), [], 'the reviewer\'s false negative');
+  assert.deepEqual(F.baseForms('LLMs'), ['llm']);
+  assert.deepEqual(F.baseForms('APIs'), ['api']);
+  assert.deepEqual(F.baseForms('AWS'), ['aws'], 'all capitals: the S is part of the name');
+  assert.deepEqual(F.baseForms('iOS'), ['ios']);
+  assert.deepEqual(F.baseForms('macOS'), ['macos']);
+  assert.deepEqual(F.baseForms('Pipelines').slice(0, 2), ['pipelines', 'pipeline']);
+  assert.ok(F.baseForms('Libraries').includes('library'));
+  assert.deepEqual(unknownTerms('Experience with APIs and LLMs'), []);
+  assert.deepEqual(unknownTerms('Experience with AWS'), ['aws'], 'AWS stays AWS, which the knowledge base never names');
+  assert.deepEqual(unknownTerms('iOS apps'), ['ios']);
+  assert.deepEqual(unknownTerms('Experience with GPUs and SDKs'), ['gpus', 'sdks'], 'a plural of an unknown name is still unknown');
+  assert.deepEqual(unknownTerms('Building LLM Agents'), [], 'a named phrase in the plural ("llm agents") matches its singular');
+  assert.deepEqual(unknownTerms('Experience with Server+ certification'), ['server+'], 'a name with + or # must be the knowledge base\'s own word');
+});
+
+test('alternatives: "X or Y" passes the term checks when one alternative is known; only short, named, top-level alternatives split', () => {
+  assert.deepEqual(F.alternatives('Strong programming skills in Python or Rust'), ['Strong programming skills in Python', 'Strong programming skills in Rust']);
+  assert.deepEqual(unknownTerms('Strong programming skills in Python or Rust'), [], 'Python is known');
+  assert.deepEqual(unknownTerms('Strong programming skills in Python or TypeScript'), []);
+  assert.deepEqual(unknownTerms('Go or Rust'), ['go', 'rust'], 'neither is known');
+  assert.deepEqual(unknownTerms('Rust or Zig experience'), ['rust', 'zig'], 'a first-word alternative is still a name');
+  assert.deepEqual(F.alternatives('Strong Python/Rust skills'), ['Strong Python skills', 'Strong Rust skills']);
+  for (const whole of ['Experience with A/B experimentation', 'CI/CD and release engineering', 'C#/.NET services', 'Experience with Python, Java or Go', 'Familiarity with Model Context Protocol (MCP) or agent tool integration', 'Experience in pre-sales or sales engineering', 'Mentoring (Python or Go) engineers']) {
+    assert.deepEqual(F.alternatives(whole), [whole], whole);
+  }
+  assert.deepEqual(unknownTerms('Experience with Python, Java or Go'), ['go'], 'a comma list is not split: Go stays unknown');
+  assert.deepEqual(unknownTerms('Experience with Kubernetes, Docker or Terraform'), ['kubernetes', 'docker', 'terraform']);
+  // The topic check: on topic when one variant is covered by the cited entries.
+  assert.equal(F.offTopic('Strong programming skills in Python or Rust', ['Languages: C#/.NET, Python, Java, KQL.']), false);
+  assert.equal(F.offTopic('Strong programming skills in Go or Rust', ['Languages: C#/.NET, Python, Java, KQL.']), true);
+});
+
+test('matching: "Cohen\'s kappa", "A/B testing" and "technical direction" reach the entries that show them, and pass the topic check there', async () => {
+  const { ENTRIES } = await import('../api/src/tools.js');
+  const { entryFields } = await import('../api/src/claims.js');
+  const texts = ids => ids.flatMap(id => entryFields(ENTRIES.find(e => e.id === id)).map(([, t]) => t));
+  const reqs = ['Experience with LLM-as-a-judge and judge calibration (e.g. Cohen\'s κ)', 'Experience with A/B testing and online experimentation', 'Experience setting technical direction for a team',
+    'Experience designing evaluation systems for LLMs and agents', 'Strong programming skills in Python or TypeScript', 'Experience building data pipelines for evaluation results', '8+ years of software engineering experience'];
+  const { candidates } = matchRequirements(reqs);
+  for (const id of ['this-site', 'this-site-lessons']) assert.ok(candidates[0].includes(id), `${id}: ${candidates[0]}`);
+  assert.ok(candidates[1].includes('cs-quality-hub') && ['cs-config-control-plane', 'cs-shadow-replay'].some(id => candidates[1].includes(id)), `${candidates[1]}`);
+  assert.deepEqual(matchRequirements([reqs[1]]).candidates[0].slice(0, 4), ['cs-quality-hub', 'skills', 'cs-config-control-plane', 'cs-shadow-replay'],
+    'on its own: the entries that say A/B first, then the shadow-experiment ones it pins');
+  for (const id of ['ms-copilot-studio', 'cs-ai-native-team']) assert.ok(candidates[2].includes(id), `${id}: ${candidates[2]}`);
+  assert.equal(F.offTopic(reqs[0], texts(['this-site', 'this-site-lessons'])), false, '"κ" is the site\'s "kappa"');
+  assert.equal(F.offTopic(reqs[1], texts(['cs-quality-hub'])), false, '"A/B testing" is the hub\'s "A/B experiments"');
+  assert.equal(F.offTopic(reqs[1], texts(['cs-offline-eval'])), true);
+  assert.equal(F.offTopic(reqs[2], texts(['cs-ai-native-team'])), false, '"technical direction" is "Tech lead"');
+  assert.equal(F.offTopic(reqs[2], texts(['cs-offline-eval'])), true);
+  assert.ok(candidates[4].includes('skills') && !F.offTopic(reqs[4], texts(['skills'])) && !unknownTerms(reqs[4]).length);
+  assert.deepEqual(unknownTerms(reqs[3]), []);
+  assert.deepEqual(F.conceptPins('Strong written communication'), []);
+  assert.deepEqual(F.conceptPins('Calibrate automated judges against human labels'), ['this-site', 'this-site-lessons']);
+});
+
+test('roles: "led" is a role a cited entry must state (the A/B smoke run: "led the AI quality hub" citing the hub\'s UI, MCP and data layer)', () => {
+  const said = 'Peter led the AI quality hub where shadow and A/B experiments run [cs-quality-hub].';
+  assert.deepEqual(F.roleWordsUnstated(said, ['cs-quality-hub', 'cs-config-control-plane']), ['led']);
+  assert.deepEqual(F.roleWordsUnstated(said, ['cs-quality-hub', 'cs-ai-native-team']), [], 'the team-leadership entry says he led it');
+  assert.deepEqual(F.roleWordsUnstated('Peter built the UI, MCP and data layer of the AI quality hub, which schedules experiments [cs-quality-hub].', ['cs-quality-hub']), [], '"schedules" is not "led"');
+});
+
 /* ---------------- 4. code checks on a drafted row ---------------- */
 
 test('checkRow: cited ids must exist and be provided, quotes verbatim, numbers in the sources, no percentage, no unknown names', () => {
@@ -234,7 +298,7 @@ test('checkRow: a claimed row whose sources never mention what the requirement a
   assert.deepEqual(unknownTerms('C/C++ and Go, R or C#'), ['c', 'c++', 'go', 'r'], 'so do C++, Go and R; C# is the knowledge base\'s own word');
   assert.deepEqual(unknownTerms('Experience with A/B experimentation'), [], 'other short words are not names');
   assert.deepEqual(checkRow(escaped, ctx('5+ years embedded development')), ['off_topic'], 'off topic on its own');
-  assert.equal(F.codeNote(['off_topic']), "Downgraded: its sources don't mention what it asks for.");
+  assert.equal(F.codeNote(['off_topic']), "Not shown: its sources don't mention what it asks for.");
   // A good row still passes; a requirement with only generic words isn't affected.
   const good = { n: 1, status: 'Evidenced', evidence: 'Peter was a founding engineer of an offline evaluation platform that gates every model and orchestration release [cs-offline-eval].', citations: [{ id: 'cs-offline-eval', quote: 'gates every model and orchestration release' }] };
   assert.deepEqual(checkRow(good, ctx('Experience building LLM evaluation platforms')), []);
@@ -636,6 +700,10 @@ test('fitSnapshot / fitShareOffer: requirements and rows only, scrubbed, gaps re
   assert.deepEqual(snap.rows[0].citations, [{ id: 'cs-offline-eval', title: 'Offline evaluation platform', quote: 'gates every model' }]);
   assert.deepEqual(snap.gaps, { not_evidenced: ['Rust'], partly: [] });
   assert.deepEqual(snap.judge, { version: 'v5', model: 'gpt-5-mini', ok: true });
+  // A share published with an earlier note wording shows the current one ("Downgraded: …" → "Not shown: …").
+  const legacy = S.fitSnapshot({ ...result, rows: [{ n: 1, requirement: 'Rust', status: NOT, note: 'Downgraded: it names something the knowledge base never mentions.', downgraded: true }] });
+  assert.equal(legacy.rows[0].note, NOTES.unknown);
+  assert.ok(Object.values(F.LEGACY_NOTES).every(n => Object.values(NOTES).includes(n)) && Object.keys(F.LEGACY_NOTES).length === Object.keys(NOTES).length);
   delete process.env.SHARE_ENABLED;
   assert.equal(await S.fitShareOffer({ result, ip: '198.51.100.7', store: {} }), null, 'sharing off');
   process.env.SHARE_ENABLED = 'true';

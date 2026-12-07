@@ -33,7 +33,7 @@ jobs:
         run: node --test tests/
       - name: Fail-closed chaos tests (mocked model, no network)
         run: node --test --experimental-test-module-mocks "tests/chaos/*.test.mjs"
-      - name: Offline checks (routing table, chip overlap, system card freshness)
+      - name: Offline checks (routing table, chip overlap, system card freshness and no committed commit stamp)
         run: node tools/offline_checks.mjs
       - name: Experiment, judge and eval results and the public run index regenerate from their raw runs (seeded; any diff fails)
         run: |
@@ -75,7 +75,7 @@ jobs:
         env:
           CHAOS_STREAMS_DIR: ${{ runner.temp }}/chaos
         run: node --test --experimental-test-module-mocks "tests/chaos/*.test.mjs"
-      - name: Build the site folder the deploy ships (allowlist + import graph, asset stamping, the PDF résumé, then a completeness check)
+      - name: Build the site folder the deploy ships (allowlist + import graph, asset and System card stamping, the PDF résumé, then a completeness check that the card names this commit)
         run: |
           node tools/build_dist.mjs "$RUNNER_TEMP/site"
           node tools/stamp_dist.mjs "$RUNNER_TEMP/site" "$(git rev-parse --short HEAD)"

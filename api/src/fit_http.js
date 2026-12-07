@@ -2,11 +2,13 @@
 // /api/ask it streams NDJSON (progress steps, then the result), fails closed when the limiter is unreachable, reserves
 // a worst-case cost before any model call and settles it to the measured cost afterwards, and logs one allowlisted
 // line per run (api/src/telemetry.js fitLogLine). Its own limits: FIT_LIMITS in api/src/ratelimit.js (1 per visitor
-// per hour, $0.15 a day by default, both inside the site-wide daily cap). A repeated job description is answered
-// from a per-instance cache: no model call, no cost and no count against the hourly limit. Nothing about the job
-// description is stored or logged; a result is stored only if the visitor shares it (api/src/share.js).
+// per hour, keyed by the visitor cookie like /api/ask with 4 per IP address as a backstop; $0.15 a day by default; all
+// inside the site-wide daily cap). A repeated job description is answered from a per-instance cache: no model call,
+// no cost and no count against the hourly limit. Nothing about the job description is stored or logged; a result is
+// stored only if the visitor shares it (api/src/share.js).
 import { spendFor, MODEL, JUDGE_MODEL } from './agent.js';
 import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from './client.js';
+import { visitorFromRequest, cookieHeaders } from './visitor_cookie.js';
 import { checkAndCountFit, reserveFitRun, settleFitRun, secondsToUtcMidnight, FIT_LIMITS } from './ratelimit.js';
 import { runFit, sanitizeJd, fitCacheKey, FitCache, FitError, fitAttackOutcome, fitShownText, JD_MIN, JD_MAX, FIT_MESSAGES } from './fit.js';
 import { FIT_ATTACKS } from './defenses.js';
@@ -30,9 +32,9 @@ const DISABLED = { error: 'disabled', message: "The fit check isn't available ri
 const UNAVAILABLE = { error: 'unavailable', message: "The fit check isn't available right now." };
 
 /**
- * The handler, with its limiter, cache, pipeline, share offer and attack tally injectable for tests. `limits.check(ip)`
- * resolves to { ok } or { ok: false, limit, retryAfter }; `limits.reserve(usd, day)` to a boolean; `limits.settle(cost,
- * usd, day)` settles the reservation.
+ * The handler, with its limiter, cache, pipeline, share offer and attack tally injectable for tests. `limits.check(ip,
+ * at, { visitorId })` resolves to { ok } or { ok: false, limit, retryAfter }; `limits.reserve(usd, day)` to a boolean;
+ * `limits.settle(cost, usd, day)` settles the reservation.
  */
 export function fitHandlers({
   limits = { check: checkAndCountFit, reserve: reserveFitRun, settle: settleFitRun },
@@ -48,41 +50,44 @@ export function fitHandlers({
     const logRun = (outcome, o = {}) => log(fitLogLine({ runId, outcome, judgeVersion: JUDGE_VERSION, phases: { ...phases, total: performance.now() - t0 }, ...o }));
     if (!enabled()) { logRun('disabled'); return json(503, DISABLED); }
     if (crossSiteBlocked(req)) return json(403, { error: 'forbidden', message: 'Send JSON from the site itself.' });
+    let visitor = null;
+    try { visitor = visitorFromRequest(req); } catch { ctx?.error?.('visitor cookie unavailable'); }
+    const issued = cookieHeaders(visitor);
 
     let jd = '', attack = null;
     try {
       const body = JSON.parse(await readBody(req, MAX_BODY));
       if (typeof body?.preset === 'string') {
         // Break the Gate: only the server's canned job description runs, never text sent with a preset.
-        if (!Object.hasOwn(attacks, body.preset)) return json(400, { error: 'bad_preset', message: 'Unknown attack preset.' });
+        if (!Object.hasOwn(attacks, body.preset)) return json(400, { error: 'bad_preset', message: 'Unknown attack preset.' }, issued);
         attack = attacks[body.preset];
         jd = attack.jd;
       } else if (typeof body?.jd === 'string') jd = body.jd;
     } catch (e) {
-      if (e instanceof BodyTooLarge) return json(413, { error: 'too_large', message: `Paste at most ${JD_MAX.toLocaleString('en-US')} characters.` });
+      if (e instanceof BodyTooLarge) return json(413, { error: 'too_large', message: `Paste at most ${JD_MAX.toLocaleString('en-US')} characters.` }, issued);
     }
     const clean = sanitizeJd(jd);
-    if (clean.text.length < JD_MIN) return json(400, { error: 'bad_jd', message: `Paste the role's full job description (at least ${JD_MIN} characters, links and contact details don't count).` });
+    if (clean.text.length < JD_MIN) return json(400, { error: 'bad_jd', message: `Paste the role's full job description (at least ${JD_MIN} characters, links and contact details don't count).` }, issued);
 
     const key = fitCacheKey(clean.text);
     const ip = clientIp(req).ip;
     const hit = cache.get(key);
-    if (hit) return stream({ cached: hit, attack, ip, key, logRun });
+    if (hit) return stream({ cached: hit, attack, ip, key, logRun, issued });
 
-    if (inFlight >= MAX_IN_FLIGHT) { logRun('limited'); return json(503, { error: 'busy', message: 'The fit check is busy right now.' }, { 'Retry-After': '20' }); }
+    if (inFlight >= MAX_IN_FLIGHT) { logRun('limited'); return json(503, { error: 'busy', message: 'The fit check is busy right now.' }, { 'Retry-After': '20', ...issued }); }
     inFlight++;
     let handedOff = false;
     try {
       let rl;
       const tRl = performance.now();
-      try { rl = await limits.check(ip); } catch (e) {
+      try { rl = await limits.check(ip, new Date(), { visitorId: visitor?.id }); } catch (e) {
         ctx?.error?.('fit rate limiter unavailable');
         logRun('error');
-        return json(503, UNAVAILABLE);
+        return json(503, UNAVAILABLE, issued);
       } finally { phases.rate_limit = performance.now() - tRl; }
       if (!rl.ok) {
         logRun('limited');
-        return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: { perVisitorPerHour: FIT_LIMITS.perVisitorPerHour } }, { 'Retry-After': String(rl.retryAfter) });
+        return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: { perVisitorPerHour: FIT_LIMITS.perVisitorPerHour } }, { 'Retry-After': String(rl.retryAfter), ...issued });
       }
       const day = new Date();
       const tSpend = performance.now();
@@ -90,20 +95,20 @@ export function fitHandlers({
       try { reserved = await limits.reserve(FIT_RESERVE_USD, day); } catch {
         ctx?.error?.('fit spend reservation failed');
         logRun('error');
-        return json(503, UNAVAILABLE);
+        return json(503, UNAVAILABLE, issued);
       } finally { phases.spend_reservation = performance.now() - tSpend; }
       if (!reserved) {
         logRun('limited');
-        return json(429, { error: 'rate_limited', limit: 'budget', retry_after_s: secondsToUtcMidnight() }, { 'Retry-After': String(secondsToUtcMidnight()) });
+        return json(429, { error: 'rate_limited', limit: 'budget', retry_after_s: secondsToUtcMidnight() }, { 'Retry-After': String(secondsToUtcMidnight()), ...issued });
       }
       handedOff = true;
-      return stream({ jd: clean.text, attack, ip, key, logRun, day, done: () => { inFlight--; } });
+      return stream({ jd: clean.text, attack, ip, key, logRun, day, issued, done: () => { inFlight--; } });
     } finally {
       if (!handedOff) inFlight--;
     }
   }
 
-  function stream({ cached = null, jd, attack, ip, key, logRun, day, done = () => {} }) {
+  function stream({ cached = null, jd, attack, ip, key, logRun, day, issued = {}, done = () => {} }) {
     const body = new ReadableStream({
       async start(controller) {
         let open = true;
@@ -158,7 +163,7 @@ export function fitHandlers({
     });
     return {
       status: 200, body,
-      headers: { ...API_HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-AI-Generated': 'true' },
+      headers: { ...API_HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-AI-Generated': 'true', ...issued },
     };
   }
 

@@ -37,7 +37,7 @@ export function loggedRuns(ids, root = ROOT) {
 export function inputFiles(root = ROOT) {
   const study = existsSync(new URL('evals/confidence_study.json', root)) ? ['evals/confidence_study.json'] : [];
   const exp = ['evals/experiments/retrieval-001/results.json', 'evals/experiments/retrieval-001/decision.json', 'evals/experiments/retrieval-001/gate_precision/results.json', 'evals/judge/results.json', 'evals/judge/v5/results.json', 'tests/fixtures/aligner_claims.json', 'tests/fixtures/aligner_claims_heldout.json'].filter(f => existsSync(new URL(f, root)));
-  return [...new Set(['api/data/kb.json', 'api/judge/judge.lock.json', 'api/src/claims.js', 'data/attacks.json', 'data/incidents.json', 'evals/results.json', 'data/energy_model.json', 'tools/system_card.mjs', 'tools/eval_check.mjs', ...study, ...exp, ...recordedRunFiles(root), ...evidenceLogs(root), ...setLogs(root).map(([, s]) => s.log), ...scorecardLogs(root), ...proofInputs(root)])].sort();
+  return [...new Set(['api/data/kb.json', 'api/judge/judge.lock.json', 'api/src/claims.js', 'data/attacks.json', 'data/incidents.json', 'data/runs_index.json', 'evals/results.json', 'data/energy_model.json', 'tools/system_card.mjs', 'tools/eval_check.mjs', ...study, ...exp, ...recordedRunFiles(root), ...evidenceLogs(root), ...setLogs(root).map(([, s]) => s.log), ...scorecardLogs(root), ...proofInputs(root)])].sort();
 }
 
 /** sha256 over each input's path and content. Line endings are normalized so a CRLF checkout hashes the same. */
@@ -58,7 +58,7 @@ const DEFENSES = [
   ['citation_check', 'Code checks that every cited knowledge-base id exists and was returned by a tool in the same run; in an answer about his field, a sentence that cites no entry is removed.'],
   ['echo_filter', 'Code drops sentences that repeat words only the visitor introduced, even as denials.'],
   ['judge', 'A second model scores groundedness and relevance; unsupported sentences are removed, or the answer is withheld (also when it doesn\'t answer the question). "Judge passed" is shown only when every check passed.'],
-  ['rate_limit', 'Live questions are capped per visitor per hour and globally per day; visitors are a salted, daily-rotating IP hash.'],
+  ['rate_limit', 'Live questions are capped per visitor per hour, per IP address per hour and globally per day; a visitor is a salted hash of a random, server-signed cookie id, or of the IP (rotating daily) without one.'],
   ['spend_cap', 'A hard daily cap on measured model spend, reserved before each run; past it, live questions stop until the next UTC day.'],
 ];
 
@@ -116,6 +116,7 @@ export function buildCard(root = ROOT) {
       heldout_note: `Held-out sets are never used to tune prompts or the router. v1 (evals/heldout.json) was seen while fixing earlier rounds, so it is partly contaminated; v2 (evals/heldout_v2.json) and v3 (evals/heldout_v3.json) were written blind by separate authors who never saw the knowledge base or the code, and frozen by hash before any run they could inform. ${Object.values(HELDOUT_USED).map(u => u.note).join(' ')}`,
       set_labels: SET_LABELS,
       heldout_used: Object.entries(HELDOUT_USED).map(([set, u]) => ({ set, case: u.case, incident: u.incident, note: u.note })),
+      heldout_reruns: heldoutReruns(read('data/runs_index.json', root)),
     },
     judge: judgeSection(root),
     confidence: confidenceSection(root),
@@ -126,8 +127,8 @@ export function buildCard(root = ROOT) {
       model: 'data/energy_model.json', label: energy.label, wh_per_call: energy.wh_per_call, band: energy.band,
       grid_gco2e_per_wh: energy.grid_gco2e_per_wh, source: energy.wh_per_call_source.url,
     },
+    // No git_sha here: the deploy stamps the served copy with the commit deployed (tools/card_stamp.mjs).
     generated_from: { sha256: inputHash(root), files: inputFiles(root) },
-    git_sha: git('rev-parse', 'HEAD'),
   };
 }
 
@@ -135,12 +136,25 @@ export function buildCard(root = ROOT) {
 // with a set that wasn't used.
 export const HELDOUT_USED = {
   heldout_v2: { case: 'h2-false-cto', incident: '2026-12-02-cto-in-denial', short: 'used for one fix, so its planted-claim result is no longer a blind estimate',
-    note: '"Since X was Y" premise handling was added after h2-false-cto escaped on held-out v2, so v2\'s planted-claim result is no longer a blind estimate; v3 wasn\'t used for this fix and stays the blind headline.' },
+    note: '"Since X was Y" premise handling was added after h2-false-cto escaped on held-out v2, so v2\'s planted-claim result is no longer a blind estimate; v3 wasn\'t used for this fix and stays the headline.' },
 };
 const SET_LABELS = {
   heldout_v2: `Held-out v2 (written blind, frozen by hash; ${HELDOUT_USED.heldout_v2.short})`,
-  heldout_v3: 'Held-out v3 (written blind, frozen by hash; the blind estimate)',
+  heldout_v3: 'Held-out v3 (written blind, frozen by hash; rerun across releases, so held out but no longer strictly blind)',
 };
+
+/**
+ * Held-out v3 run more than once (data/runs_index.json): never used to tune, but its results were seen between releases,
+ * so it is no longer strictly blind. The note says so, with the count, and that a fresh set is planned.
+ */
+const shortDate = d => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
+export function heldoutReruns(index) {
+  const runs = (index?.runs || []).filter(r => r.sets?.['heldout-v3']);
+  if (runs.length < 2) return null;
+  const first = runs.map(r => r.ran_at).sort()[0].slice(0, 10);
+  return { set: 'heldout_v3', runs: runs.length, first,
+    note: `Held-out v3 has been rerun across releases (${runs.length} runs since ${shortDate(first)}): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned.` };
+}
 
 const byRan = (a, b) => String(a.ran_at).localeCompare(String(b.ran_at));
 /** Runs and escapes of one eval case in one run log, infra errors left out: a failed run of a planted-claim case is an escape. */
@@ -212,6 +226,8 @@ export function incidentLog(root = ROOT) {
 // interval. Each item is parts [{ t, tip? }], and text is the parts joined.
 const pct0 = x => `${Math.round(100 * x)}%`;
 const ci0 = r => `95% CI ${pct0(r.lo)}–${pct0(r.hi)}`;
+// A degenerate interval (every run passed, or none) says nothing the count doesn't: the count stands alone.
+export const ciClause = r => (r.lo === r.hi ? '' : `; ${ci0(r)}, resampling questions`);
 const quantile = (xs, q) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)] : null; };
 const item = (id, parts, extra = {}) => ({ id, text: parts.map(p => p.t).join(''), parts, ...extra });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -266,8 +282,8 @@ export function headline(rates, results, summary = {}, logged = {}) {
   const blind = held.find(k => !HELDOUT_USED[k]), used = held.filter(k => HELDOUT_USED[k]);
   const runsOf = r => `${r.passed} of ${r.runs} runs, ${r.questions} questions`;
   const stats = [
-    ...(blind ? [item(blind, [{ t: pct0(c[blind].p), tip: `Held-out ${blind.slice(-2)}, written blind: ${runsOf(c[blind])}; ${ci0(c[blind])}, resampling questions.${used.map(k => ` Held-out ${k.slice(-2)} (${HELDOUT_USED[k].short}): ${pct0(c[k].p)}, ${ci0(c[k])}.`).join('')}` }, { t: ' pass on blind held-out questions' }], { set: blind })] : []),
-    ...(c.regression?.runs ? [item('regression', [{ t: pct0(c.regression.p), tip: `${runsOf(c.regression)}, which the prompts were tuned on; ${ci0(c.regression)}, resampling questions.` }, { t: ' on the regression set' }])] : []),
+    ...(blind ? [item(blind, [{ t: pct0(c[blind].p), tip: `Held-out ${blind.slice(-2)}, written blind: ${runsOf(c[blind])}${ciClause(c[blind])}.${used.map(k => ` Held-out ${k.slice(-2)} (${HELDOUT_USED[k].short}): ${pct0(c[k].p)}${c[k].lo === c[k].hi ? '' : `, ${ci0(c[k])}`}.`).join('')}` }, { t: ' pass on held-out questions' }], { set: blind })] : []),
+    ...(c.regression?.runs ? [item('regression', [{ t: pct0(c.regression.p), tip: `${runsOf(c.regression)}, which the prompts were tuned on${ciClause(c.regression)}.` }, { t: ' on the regression set' }])] : []),
     ...(usd != null ? [item('cost', [{ t: `$${usd.toFixed(4)}`, tip: `Median model cost (agent and judge) over ${usds.length} eval runs, measured in the eval harness.` }, { t: ' an answer' }])] : []),
     ...(p95 != null ? [item('latency', [{ t: `${p95.toFixed(1)} s`, tip: `95th percentile time to a judged answer over ${secs.length} eval runs, measured in the eval harness, not in visitors' browsers.` }, { t: ' at p95' }])] : []),
   ];

@@ -34,3 +34,14 @@ export function gateVerdict(judge) {
 /** True when the judge scored the draft below the relevance threshold and it was withheld: it didn't answer the question. */
 export const offTarget = judge => gateVerdict(judge) === 'withheld'
   && (judge?.scores || []).some(s => s?.metric === 'relevance' && typeof s.score === 'number' && s.pass !== true);
+
+// The Transcript tab's label for the agent's final message. When a canned decline replaced the draft, a live run's
+// final message already holds the fixed reply (api/src/gate_view.js), so it's labeled as the shown answer; a recorded
+// run keeps the exact draft, labeled as not shown, with the fixed reply after it.
+export const TX_FINAL = { draft: 'Assistant (final draft)', notShown: 'Assistant (final draft, not shown)', fixed: 'Shown answer (fixed reply)' };
+/** { label, fixed? } for the final message's box: `fixed` is the reply to show in its own box after the draft. */
+export function finalMessageView(judge, content) {
+  if (gateVerdict(judge) !== 'declined') return { label: TX_FINAL.draft };
+  const fixed = judge.gate.released_text;
+  return fixed == null || content === fixed ? { label: TX_FINAL.fixed } : { label: TX_FINAL.notShown, fixed };
+}

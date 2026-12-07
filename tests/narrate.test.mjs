@@ -82,14 +82,14 @@ test('no narration for a run that did not finish', () => {
   assert.equal(narrateRun(base({ passed: true }).filter(e => e.type !== 'judge')), null);
 });
 
-test('a fit run: requirements, matching, drafting, downgrades by code and by the judge, time and cost; cached and judge-failed runs too', () => {
+test('a fit run: requirements, matching, drafting, rows not shown by code and by the judge, time and cost; cached and judge-failed runs too', () => {
   const steps = [{ type: 'step', name: 'extract', state: 'done', requirements: 5, dropped: 1 }, { type: 'step', name: 'match', state: 'done', entries: 9 },
     { type: 'step', name: 'draft', state: 'done', rows: 5, claimed: 4 }, { type: 'step', name: 'judge', state: 'done', rows: 3, verified: 2, downgraded: 2 }];
   const rows = [{ status: 'Evidenced' }, { status: 'Partly evidenced' }, { status: 'Not evidenced', downgraded: true, reason: 'code' }, { status: 'Not evidenced', downgraded: true, reason: 'judge' }, { status: 'Not evidenced' }];
   const t = narrateFit({ meta: { cached: false }, steps, result: { rows, judge: { ok: true } }, done: { total_ms: 14200, cost_usd: 0.0123 } });
-  assert.equal(t, "Read the job description and pulled out 5 requirements (code dropped 1 line that read like an instruction or a claim about a person). Matched them to 9 knowledge-base entries with the site's own search tool (code, no model call). Drafted one row per requirement; 4 claimed evidence. Code checks on the sources downgraded 1 row to Not evidenced. A second model checked the 3 remaining rows against their sources: 2 passed, 1 was downgraded to Not evidenced. 14.2 s, $0.012.");
+  assert.equal(t, "Read the job description and pulled out 5 requirements (code dropped 1 line that read like an instruction or a claim about a person). Matched them to 9 knowledge-base entries with the site's own search tool (code, no model call). Drafted one row per requirement; 4 claimed evidence. 1 row that claimed evidence didn't pass the code checks on its sources, so it shows as Not evidenced. A second model checked the 3 remaining rows against their sources: 2 passed, 1 couldn't be verified and shows as Not evidenced. 14.2 s, $0.012.");
   const failed = narrateFit({ steps, result: { rows, judge: { ok: false } }, done: { total_ms: 900, cost_usd: 0.004 } });
-  assert.match(failed, /The judge couldn't check this run, so every row that depended on it was downgraded to Not evidenced\./);
+  assert.match(failed, /The judge couldn't check this run, so every row that depended on it shows as Not evidenced\./);
   const cached = narrateFit({ meta: { cached: true }, result: { rows, judge: { ok: true } }, done: { cached: true, cost_usd: 0, total_ms: 3 } });
   assert.match(cached, /^This job description was checked earlier, so the saved result was shown: no model calls, no cost/);
   assert.equal(narrateFit({}), null);

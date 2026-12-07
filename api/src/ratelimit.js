@@ -5,6 +5,8 @@ import { CANARY_RUNS_PER_DAY } from './limits.js';
 
 export const LIMITS = {
   perVisitorPerHour: Number(process.env.RATE_VISITOR_PER_HOUR) || 5,
+  // Backstop for one IP address however many visitor cookies it shows (api/src/visitor_cookie.js).
+  ipPerHour: Number(process.env.RATE_IP_PER_HOUR) || 20,
   globalPerDay: Number(process.env.RATE_GLOBAL_PER_DAY) || 150,
   // Hard spend bound: live questions stop once today's measured model cost reaches this (USD).
   dailyUsd: Number(process.env.RATE_DAILY_USD_CAP) || 0.9,
@@ -102,25 +104,47 @@ async function bump(pk, rk, max, t = getTable()) {
   throw new Error('rate-limit counter contention');
 }
 
-/** Counts one live question for this visitor and globally. Visitors are a salted, daily-rotating hash of the IP; raw IPs are never stored. */
-export async function checkAndCount(ip, at = new Date()) {
+/** Salted pseudonym of a visitor cookie's random id (api/src/visitor_cookie.js); the id itself is never stored. */
+export const cookieHash = id => createHash('sha256').update(`${salt()}|cookie|${id}`).digest('hex').slice(0, 32);
+const toHourEnd = at => 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds());
+
+/*
+ * Per-visitor keying. With a valid visitor cookie the hourly allowance belongs to the cookie (row ck-<cookieHash>),
+ * so people sharing one address (an office behind NAT) each get their own; without one it belongs to the IP (row
+ * <visitorHash>), as before. Every request also counts against its IP's backstop (row ip-<visitorHash>), so minting
+ * cookies can't multiply one address's allowance past it. The visitor's own bucket is counted first, so a refused
+ * visitor never uses up the shared backstop.
+ */
+async function countVisitor(partition, ip, day, visitorId, perVisitor, perIp, at, t) {
+  const ipHash = visitorHash(ip, day);
+  const visitor = visitorId ? `ck-${cookieHash(visitorId)}` : ipHash;
+  const bucket = visitor.slice(0, 8);
+  const network = { ok: false, limit: 'network', retryAfter: toHourEnd(at), bucket };
+  // A full backstop refuses before the visitor's own bucket is touched; the bump below still holds it under races.
+  if (await readCount(t, partition, `ip-${ipHash}`) >= perIp) return network;
+  const v = await bump(partition, visitor, perVisitor, t);
+  if (v > perVisitor) return { ok: false, limit: 'visitor', retryAfter: toHourEnd(at), bucket };
+  const n = await bump(partition, `ip-${ipHash}`, perIp, t);
+  if (n > perIp) return network;
+  return { ok: true, visitorRemaining: Math.max(0, Math.min(perVisitor - v, perIp - n)), bucket };
+}
+
+/**
+ * Counts one live question for this visitor and globally. `visitorId` is a verified visitor cookie's id, or absent.
+ * Visitors are salted hashes (of the IP, daily-rotating, or of the cookie id); raw IPs and ids are never stored.
+ */
+export async function checkAndCount(ip, at = new Date(), { visitorId = null, table: t = getTable() } = {}) {
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
 
   // Spend first: a visitor shouldn't burn their hourly allowance when the day's budget is gone.
-  let spent = 0;
-  try { spent = (await getTable().getEntity(`g-${day}`, 'spend')).microusd / 1e6; } catch (e) { if (e.statusCode !== 404) throw e; }
-  if (spent >= LIMITS.dailyUsd) return { ok: false, limit: 'budget', retryAfter: secondsToUtcMidnight(at) };
+  if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter: secondsToUtcMidnight(at) };
 
-  const visitor = visitorHash(ip, day);
-
-  const v = await bump(`v-${hour}`, visitor, LIMITS.perVisitorPerHour);
-  if (v > LIMITS.perVisitorPerHour) {
-    return { ok: false, limit: 'visitor', retryAfter: 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds()), bucket: visitor.slice(0, 8) };
-  }
-  const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay);
+  const v = await countVisitor(`v-${hour}`, ip, day, visitorId, LIMITS.perVisitorPerHour, LIMITS.ipPerHour, at, t);
+  if (!v.ok) return v;
+  const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay, t);
   if (g > LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
-  return { ok: true, visitorRemaining: LIMITS.perVisitorPerHour - v, bucket: visitor.slice(0, 8) };
+  return v;
 }
 
 /**
@@ -170,6 +194,9 @@ async function adjustRow(t, pk, rk, usd) {
 async function readMicro(t, pk, rk) {
   try { return (await t.getEntity(pk, rk)).microusd || 0; } catch (e) { if (e.statusCode !== 404) throw e; return 0; }
 }
+async function readCount(t, pk, rk) {
+  try { return (await t.getEntity(pk, rk)).count || 0; } catch (e) { if (e.statusCode !== 404) throw e; return 0; }
+}
 
 /*
  * The daily canary (api/src/canary.js) gets its own bucket instead of the per-visitor hourly one: CANARY_LIMITS.perDay
@@ -217,25 +244,25 @@ export async function settleCanaryRun(cost, usd, at = new Date(), { table: t = g
 
 /*
  * The fit check (api/src/fit.js, POST /api/fit) has its own slice of the daily spend cap, in g-<day>/fit-spend, and its
- * own per-visitor bucket (f-<hour>, the same salted daily visitor hash), so it can never use up the live questions'
+ * own per-visitor bucket (f-<hour>, keyed like the live questions': visitor cookie or IP, plus an IP backstop), so it can never use up the live questions'
  * allowance. Every fit run is also counted in the site-wide spend row, like the canary's. A cached fit result costs
  * nothing and isn't counted here at all.
  */
 export const FIT_LIMITS = {
   perVisitorPerHour: Number(process.env.FIT_VISITOR_PER_HOUR) || 1,
+  ipPerHour: Number(process.env.FIT_IP_PER_HOUR) || 4,
   dailyUsd: Number(process.env.FIT_DAILY_USD_CAP) || 0.15,
 };
 
-/** Counts one fit check for this visitor (per UTC hour), after checking both spend caps. */
-export async function checkAndCountFit(ip, at = new Date(), { table: t = getTable() } = {}) {
+/** Counts one fit check for this visitor (per UTC hour, keyed like checkAndCount), after checking both spend caps. */
+export async function checkAndCountFit(ip, at = new Date(), { visitorId = null, table: t = getTable() } = {}) {
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
   const retryAfter = secondsToUtcMidnight(at);
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'fit-spend') >= Math.round(FIT_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
-  const v = await bump(`f-${hour}`, visitorHash(ip, day), FIT_LIMITS.perVisitorPerHour, t);
-  if (v > FIT_LIMITS.perVisitorPerHour) return { ok: false, limit: 'visitor', retryAfter: 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds()) };
-  return { ok: true, visitorRemaining: FIT_LIMITS.perVisitorPerHour - v };
+  const v = await countVisitor(`f-${hour}`, ip, day, visitorId, FIT_LIMITS.perVisitorPerHour, FIT_LIMITS.ipPerHour, at, t);
+  return v.ok ? { ok: true, visitorRemaining: v.visitorRemaining } : { ok: false, limit: v.limit, retryAfter: v.retryAfter };
 }
 
 /** Reserves `usd` of the fit budget and of the site-wide budget; false, holding nothing, when either would pass its cap. */

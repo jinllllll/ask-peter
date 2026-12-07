@@ -4,7 +4,7 @@ import { postLabel } from './judge-report.js';
 import { showAttackResult } from './lab.js';
 import { mountWaterfall, buildSpans } from './waterfall.js';
 import { offerShare } from './share.js';
-import { VERDICTS, gateVerdict, offTarget } from './verdict.js';
+import { VERDICTS, gateVerdict, offTarget, finalMessageView, TX_FINAL } from './verdict.js';
 import { NEXT_COPY, pickFollowups, contactTopic, contactPrefill, contactLinkStep, isReleased } from './followups.js';
 import { cleanQuestion, PREFILL_MAX } from './ask-prefill.js';
 import { narrateRun } from './narrate.js';
@@ -809,13 +809,16 @@ async function playRecorded(t) {
   setBusy(false);
 }
 
-async function* liveEvents(body, signal) {
+async function* liveEvents(body, signal, retried = false) {
   const res = await fetch('/api/ask', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
   if (!res.ok) {
     let info = {};
     try { info = await res.json(); } catch { /* not JSON */ }
+    // A first question from a shared address that's used its allowance: the refusal came with a visitor cookie, so this
+    // visitor's own allowance applies on one retry (api/src/visitor_cookie.js).
+    if (res.status === 429 && info.retry_with_cookie && !retried) { yield* liveEvents(body, signal, true); return; }
     throw Object.assign(new Error('http ' + res.status), { status: res.status, info });
   }
   const reader = res.body.getReader();
@@ -845,6 +848,9 @@ function limitMessage(err) {
   }
   if (err.status === 429 && i.limit === 'global') {
     return `The site has had all the live questions it takes in a day. Live questions reopen at midnight UTC${about ? `, in about ${about}` : ''}.${still}`;
+  }
+  if (err.status === 429 && i.limit === 'network') {
+    return `Everyone on your network has used this hour's live questions.${about ? ` Try again in about ${about}.` : ''}${still}`;
   }
   if (err.status === 429) {
     return `You've asked ${i.limits?.perVisitorPerHour ?? 5} live questions this hour.${about ? ` Live questions open again in about ${about}.` : ''}${still}`;
@@ -1027,10 +1033,13 @@ function prettyContent(c) {
   return t;
 }
 
-function txMessage(m) {
+const judgeOf = run => run.events.find(e => e.type === 'judge') || run.recorded?.find(e => e.type === 'judge');
+
+function txMessage(m, judge) {
   const r = ROLE[m.role] || { tone: 'grey', label: m.role };
   const tone = m.discarded ? 'orange' : r.tone;
-  const label = m.discarded ? 'Assistant (discarded)' : m.final ? 'Assistant (final draft)' : r.label;
+  const fin = m.final && finalMessageView(judge, m.content);
+  const label = m.discarded ? 'Assistant (discarded)' : fin ? fin.label : r.label;
   const meta = [
     html`<span class="pill t-${tone}">${label}</span>`,
     m.name ? html`<span class="nm">${m.name}</span>` : '',
@@ -1045,7 +1054,8 @@ function txMessage(m) {
     : html`<pre>${text}</pre>`;
   const calls = (m.tool_calls || []).map(tc =>
     html`<div class="tx-call"><span class="fn">${tc.name}</span> <span class="muted mono">${tc.id}</span><pre>${prettyContent(tc.arguments)}</pre></div>`);
-  return html`<li class="tx-msg"><div class="tx-meta">${meta}</div>${body}${calls}</li>`;
+  const shown = fin?.fixed ? html`<li class="tx-msg tx-fixed"><div class="tx-meta"><span class="pill t-orange">${TX_FINAL.fixed}</span></div><pre>${fin.fixed}</pre></li>` : '';
+  return html`<li class="tx-msg"><div class="tx-meta">${meta}</div>${body}${calls}</li>${shown}`;
 }
 
 function transcriptJson(run) {
@@ -1080,9 +1090,9 @@ function renderTranscript() {
       </header>
       <p class="mode-note">${AI_BADGE} The exact messages exchanged with the models in this run, shown as plain text.${run.mode === 'live' ? ' Text the gate withheld or removed is replaced with a placeholder.' : ''} Long messages are collapsed. ${t.tools?.length ? html`The agent also had these tool definitions: ${joined(t.tools.map(x => html`<code>${x.name}</code>`), ', ')}.` : ''}</p>
       <h4 class="tx-section"><span class="pill t-purple">Agent</span> ${t.model} <span class="muted">· temperature ${t.agent_params?.temperature ?? ''}, max ${t.agent_params?.max_tokens ?? ''} tokens per call</span></h4>
-      <ol class="tx-list">${(t.agent || []).map(txMessage)}</ol>
+      <ol class="tx-list">${(t.agent || []).map(m => txMessage(m, judgeOf(run)))}</ol>
       <h4 class="tx-section"><span class="pill t-orange">Judge</span> ${t.judge_model}</h4>
-      <ol class="tx-list">${t.judge?.length ? t.judge.map(txMessage) : html`<li class="tx-msg muted">The judge model wasn't called for this run.</li>`}</ol>
+      <ol class="tx-list">${t.judge?.length ? t.judge.map(m => txMessage(m)) : html`<li class="tx-msg muted">The judge model wasn't called for this run.</li>`}</ol>
       <p class="tx-status sr-only" role="status"></p>
     </article>`;
   const status = txEl.querySelector('.tx-status');

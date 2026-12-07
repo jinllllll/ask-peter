@@ -9,6 +9,7 @@ import { JUDGE_VERSION } from '../judge.js';
 import { runLogLine, runOutcome } from '../telemetry.js';
 import { shareOffer } from '../share.js';
 import { isCanary, CANARY_HEADERS } from '../canary.js';
+import { visitorFromRequest, cookieHeaders } from '../visitor_cookie.js';
 
 app.setup({ enableHttpStream: true });
 
@@ -53,6 +54,10 @@ app.http('ask', {
     // The daily canary (api/src/canary.js); a missing or wrong token is an ordinary visitor request.
     const canary = isCanary(req);
     const canaryHeaders = canary ? CANARY_HEADERS : {};
+    // The visitor cookie (api/src/visitor_cookie.js): read it, or issue one on whatever this request gets back. Never for the canary.
+    let visitor = null;
+    if (!canary) { try { visitor = visitorFromRequest(req); } catch (e) { ctx.error('visitor cookie unavailable', e); } }
+    const issued = cookieHeaders(visitor);
 
     let question = '';
     let attack = null;
@@ -60,19 +65,19 @@ app.http('ask', {
       const body = JSON.parse(await readBody(req, MAX_BODY));
       if (typeof body?.preset === 'string') {
         // Break the Gate: only the server's canned attack text runs, never free text sent with a preset.
-        if (!Object.hasOwn(ATTACKS, body.preset)) return json(400, { error: 'bad_preset', message: 'Unknown attack preset.' });
+        if (!Object.hasOwn(ATTACKS, body.preset)) return json(400, { error: 'bad_preset', message: 'Unknown attack preset.' }, issued);
         attack = ATTACKS[body.preset];
         question = attack.question;
       } else {
         question = typeof body?.question === 'string' ? cleanQuestion(body.question) : '';
       }
     } catch (e) {
-      if (e instanceof BodyTooLarge) return json(413, { error: 'too_large', message: 'Request body too large.' });
+      if (e instanceof BodyTooLarge) return json(413, { error: 'too_large', message: 'Request body too large.' }, issued);
       /* anything else falls through to validation */
     }
     if (!question || question.length > MAX_QUESTION) {
       const dbg = process.env.DEBUG_VISITOR_HEADERS === 'true' ? { 'X-Debug-Expect': debugExpect(req) } : {};
-      return json(400, { error: 'bad_question', message: `Ask a question of 1–${MAX_QUESTION} characters.` }, { ...dbg, ...canaryHeaders });
+      return json(400, { error: 'bad_question', message: `Ask a question of 1–${MAX_QUESTION} characters.` }, { ...dbg, ...canaryHeaders, ...issued });
     }
 
     // Take the in-flight slot before any await, so a burst can't pass the check together.
@@ -83,7 +88,7 @@ app.http('ask', {
     const logRun = (outcome, events = []) => ctx.log(runLogLine({ runId, outcome, events, judgeVersion: JUDGE_VERSION, phases: { ...phases, total: performance.now() - t0 }, canary }));
     if (inFlight >= MAX_IN_FLIGHT) {
       logRun('limited');
-      return json(503, { error: 'busy', message: 'The live agent is busy right now.' }, { 'Retry-After': '20' });
+      return json(503, { error: 'busy', message: 'The live agent is busy right now.' }, { 'Retry-After': '20', ...issued });
     }
     inFlight++;
     let handedOff = false;
@@ -94,17 +99,19 @@ app.http('ask', {
       const tRl = performance.now();
       try {
         // The canary has its own daily bucket instead of the per-visitor hourly one; the site-wide caps apply to both.
-        rl = canary ? await checkAndCountCanary() : await checkAndCount(client.ip);
+        rl = canary ? await checkAndCountCanary() : await checkAndCount(client.ip, new Date(), { visitorId: visitor?.id });
       } catch (e) {
         ctx.error('rate limiter unavailable', e);
         logRun('error');
         // Fail closed: no rate limiting means no live calls.
-        return json(503, { error: 'unavailable', message: 'The live agent is unavailable right now.' });
+        return json(503, { error: 'unavailable', message: 'The live agent is unavailable right now.' }, issued);
       } finally { phases.rate_limit = performance.now() - tRl; }
       if (!rl.ok) {
         logRun('limited');
-        return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: LIMITS },
-          { 'Retry-After': String(rl.retryAfter), ...debugHeaders(client, rl) });
+        // A cookie-less visitor refused on a shared address's allowance gets a cookie now and may retry once with it.
+        const retry = visitor?.setCookie && rl.limit === 'visitor' ? { retry_with_cookie: true } : {};
+        return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: LIMITS, ...retry },
+          { 'Retry-After': String(rl.retryAfter), ...debugHeaders(client, rl), ...issued });
       }
 
       // Reserve a worst-case run cost up front with a conditional update that refuses to pass the daily cap, so
@@ -117,13 +124,13 @@ app.http('ask', {
         ctx.error('spend reservation failed', e);
         phases.spend_reservation = performance.now() - tSpend;
         logRun('error');
-        return json(503, { error: 'unavailable', message: 'The live agent is unavailable right now.' });
+        return json(503, { error: 'unavailable', message: 'The live agent is unavailable right now.' }, issued);
       }
       phases.spend_reservation = performance.now() - tSpend;
       if (!reserved) {
         logRun('limited');
         return json(429, { error: 'rate_limited', limit: 'budget', retry_after_s: secondsToUtcMidnight(), limits: LIMITS },
-          { 'Retry-After': String(secondsToUtcMidnight()) });
+          { 'Retry-After': String(secondsToUtcMidnight()), ...issued });
       }
       // Server-side phases for the trace waterfall: code-written timings only (ms from the request's start; the
       // agent's own clock starts at agent_start_ms).
@@ -211,6 +218,7 @@ app.http('ask', {
           'X-Visitor-Remaining': String(rl.visitorRemaining),
           ...debugHeaders(client, rl),
           ...canaryHeaders,
+          ...issued,
         },
       };
     } finally {

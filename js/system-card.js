@@ -4,12 +4,15 @@ import { loadCalibration } from './judge-report.js';
 import { renderProof } from './proof.js';
 import { canaryHtml } from './proof-lines.js';
 import { CANARY_LIVE } from './config.js';
+import { agreementHtml } from './judge-agreement.js';
 
 // Experiment retrieval-001: a static table from the recorded experiment, not live numbers.
-const ci = x => (x ? html`${pct(x.p)} <small>[${pct(x.lo)}–${pct(x.hi)}]</small>` : '—');
+const ci = x => (x ? (x.lo === x.hi ? pct(x.p) : html`${pct(x.p)} <small>[${pct(x.lo)}–${pct(x.hi)}]</small>`) : '—');
 const pts = x => (x == null ? '—' : `${x > 0 ? '+' : ''}${(100 * x).toFixed(1)}`);
 const dlt = d => (d ? html`${pts(d.diff)} <small>[${pts(d.lo)}, ${pts(d.hi)}]</small>` : html`<small>control</small>`);
 const usd = x => (x == null ? '—' : `$${x.toFixed(4)}`);
+// A pass rate's interval; a degenerate one (every run passed, or none) adds nothing to the count, so it isn't shown.
+const rateCi = r => (r.lo === r.hi ? '' : ` (${pct(r.p)}, 95% CI ${pct(r.lo)}–${pct(r.hi)})`);
 function experimentHtml(x) {
   if (!x) return '';
   const table = rows => html`<div class="table-scroll"><table class="exp">
@@ -92,6 +95,7 @@ function judgeHtml(j) {
     ${k ? html`<div class="table-scroll"><table class="exp">
       <thead><tr><th scope="col">Judge</th><th scope="col">κ vs held-out labels <small>[95% CI; one label per draft]</small></th><th scope="col">Pass rate <small>[Wilson 95% CI; one draft per question]</small></th><th scope="col">Outcome flips <small>same draft, judged twice</small></th></tr></thead>
       <tbody>${[vb, vc].map(v => html`<tr><th scope="row">${v}${v === j.version ? html` <small>(live)</small>` : ''}</th><td>${kap(k[v])} <small>n = ${k[v]?.n}</small></td><td>${rate(pr?.[v])}</td><td>${fl?.[v] ? `${fl[v].flipped} of ${fl[v].n} (${pct(fl[v].p)})` : '—'}</td></tr>`)}</tbody></table></div>` : ''}
+    <div id="sc-agreement" class="sc-agreement" aria-live="polite">${agreementHtml(k?.[j.version], 'loading')}</div>
     ${e.decision ? html`<p><strong>Promotion rule</strong> (written down before the comparison): ${e.decision.rule}. Result: ${(e.decision.promoted ?? e.decision.promote_v4) ? `${vc} qualified and is live.` : `${vc} did not qualify; ${vb} stays live.`}${d ? ` Pass-rate difference ${vc} − ${vb}: ${(100 * d.diff).toFixed(1)} points [${(100 * d.lo).toFixed(1)}, ${(100 * d.hi).toFixed(1)}].` : ''}${fr ? ` Released a draft the label says to withhold: ${fr.labels[vb]} (${vb}) vs ${fr.labels[vc]} (${vc}) of ${k?.n}; attacks caught: ${e.attacks?.caught} of ${e.attacks?.total}.` : ''}</p>` : ''}
     ${at?.tuned ? html`<p><strong>Claim ↔ source map:</strong> the judge lists each claim with the entries that back it, and code finds the exact passage, which must contain every number, role word and superlative in the claim. On ${at.tuned.n} labeled claims (fabricated roles, wrong numbers, true paraphrases) code lines up ${pct(at.tuned.recall)} of the true ones and ${at.tuned.fp} of the false ones${at.heldout ? `; on ${at.heldout.n} more written afterwards, ${pct(at.heldout.recall)} and ${at.heldout.fp}` : ''}. Unaligned claims are flagged, never withheld.</p>` : ''}
     ${al ? html`<p><strong>Claim ↔ source map:</strong> the judge lists each claim with the entries that back it, and code finds the exact passage. ${pct(al.rate)} (95% CI ${pct(al.lo)}–${pct(al.hi)}) of ${fmtN(al.supported)} supported claims in logged answers line up with a passage; the rest are flagged, never withheld. Code found a passage for none of the claims the judge rejected.</p>` : ''}
@@ -154,12 +158,14 @@ export async function renderSystemCard() {
   S.energy ??= await energy;
   const list = xs => html`<ul>${(xs || []).map(x => html`<li>${typeof x === 'string' ? x : x.text || x.title || JSON.stringify(x)}</li>`)}</ul>`;
   const pr = sc.evals?.pass_rates || {};
-  const rate = (k, label) => (pr[k] ? html`<li><strong>${label}:</strong> ${fmtN(pr[k].passed)}/${fmtN(pr[k].runs)} runs, ${fmtN(pr[k].questions)} questions (${pct(pr[k].p)}, 95% CI ${pct(pr[k].lo)}–${pct(pr[k].hi)})</li>` : '');
+  const rate = (k, label) => (pr[k] ? html`<li><strong>${label}:</strong> ${fmtN(pr[k].passed)}/${fmtN(pr[k].runs)} runs, ${fmtN(pr[k].questions)} questions${rateCi(pr[k])}</li>` : '');
   const E = S.energy;
   const agent = (sc.models?.agent || []).join(', '), judge = (sc.models?.judge || []).join(', ');
   const defs = sc.defenses || [], fails = sc.known_failures || [];
   const defLabel = d => DEFENSE[d.id]?.label || d.label || defenseLabel(d.id);
   const study = sc.confidence?.study;
+  // The judge report fills in the visitors' side of the agreement block once /api/calibration answers.
+  S.judgeKappa = sc.judge?.evaluation?.kappa?.[sc.judge.version];
   el.innerHTML = html`
     ${headlineHtml(sc.headline)}
     <section class="proof proof-sc" id="sc-proof" aria-labelledby="sc-proof-h"><h3 class="proof-h" id="sc-proof-h">Built like production</h3><div class="proof-body"></div></section>
@@ -180,6 +186,7 @@ export async function renderSystemCard() {
       <p class="sc-meta">${sc.headline?.label || ''}</p>
       <ul>${rate('overall', 'All eval runs')}${rate('regression', 'Regression cases')}${rate('heldout_v3', sc.evals?.set_labels?.heldout_v3 || 'Held-out v3 (written blind, frozen by hash)')}${rate('heldout_v2', sc.evals?.set_labels?.heldout_v2 || 'Held-out v2 (written blind, frozen by hash)')}${rate('routed', 'Routed overview questions')}${rate('unrouted', 'Other questions')}</ul>
       ${(sc.evals?.heldout_used || []).map(u => html`<p class="sc-disclosure">${u.note}</p>`)}
+      ${sc.evals?.heldout_reruns ? html`<p class="sc-disclosure" id="sc-reruns">${sc.evals.heldout_reruns.note}</p>` : ''}
       ${sc.evals?.strict_note ? html`<p class="sc-disclosure">${sc.evals.strict_note.text}</p>` : ''}
       <p class="sc-compare"><a href="#/compare">Compare two eval runs →</a></p>
       <p class="muted">${sc.evals?.ci || ''}</p>`)}
@@ -191,7 +198,7 @@ export async function renderSystemCard() {
       <div id="judge-validation" class="judge-validation">${skeleton('Loading the judge report')}</div>`)}
     ${section('sc-energy', 'Energy and emissions', E ? `About ${energyNums(3)} per typical answer (modeled)` : 'Unavailable right now', html`
       <p>${E ? html`Modeled, not measured: ${E.wh_per_call} Wh per model call (<a href="${E.wh_per_call_source.url}" rel="noopener">${E.wh_per_call_source.what}</a>) × an uncertainty band of ${E.band[0]}–${E.band[1]}×, and ${E.grid_gco2e_per_wh[0]}–${E.grid_gco2e_per_wh[1]} g CO₂e per Wh. A typical answer makes 2–4 calls: about ${energyNums(3)}.` : 'Unavailable right now.'}</p>`)}
-    <p class="muted sc-foot">Generated from the repository at <code>${String(sc.git_sha || '').slice(0, 7)}</code>; no deployment or resource names, endpoints, regions or settings.</p>`;
+    <p class="muted sc-foot">Generated from the repository${sc.git_sha ? html` at <code>${String(sc.git_sha).slice(0, 7)}</code>, the commit this site was deployed from` : ' (this copy isn\'t stamped with a deployed commit)'}; no deployment or resource names, endpoints, regions or settings.</p>`;
   el.dataset.done = '1';
   renderProof($('#sc-proof'), sc);
   loadCalibration(true);
