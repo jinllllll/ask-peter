@@ -27,6 +27,8 @@ async function handler(req, ctx) {
   ctx.log('endpoint', process.env.AZURE_OPENAI_ENDPOINT);
   // ok: sensitive-data-in-logs
   ctx.log(runLogLine({ runId: req.headers.get('x-ms-invocation-id'), outcome: 'released', events: [] }));
+  // ok: sensitive-data-in-logs
+  ctx.log(fitLogLine({ runId: req.headers.get('x-ms-invocation-id'), outcome: 'released', calls: [] }));
   // ruleid: object-dump-in-api-logs
   console.log('state', JSON.stringify({ n: 1 }));
 }

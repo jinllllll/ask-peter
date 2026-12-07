@@ -109,25 +109,41 @@ export function validateRequirements(raw) {
  * job description never reaches a tool.
  */
 export function matchRequirements(requirements) {
+  // Each requirement's entries in the order the draft should prefer (it tends to cite the first), before the cap so the
+  // best ones are kept: entries that pass the topic check before those that don't; among them by Peter's role in the
+  // entry (roleStrength: designed or led it, contributed, no role), an entry the requirement is pinned to (pinnedFor:
+  // the skills list for skills or a language, the profile and positions for years or a title) counting as a
+  // contribution; then in search order.
+  const key = (r, id, at) => [offTopic(r, evidenceText(id)) ? 1 : 0, primaryPin(r, id) ? Math.min(1, roleStrength(id)) : roleStrength(id), at];
+  const byKey = (a, b) => { for (let j = 0; j < a.k.length; j++) if (a.k[j] !== b.k[j]) return a.k[j] - b.k[j]; return 0; };
   const ranked = requirements.map(r => {
     const hits = (TOOL_IMPLS.search_work({ query: r, limit: 8 }).hits || []).filter(h => h.score >= MIN_SCORE).slice(0, PER_REQ).map(h => h.id);
-    return [...new Set([...hits.slice(0, 1), ...pinnedFor(r), ...hits.slice(1)])];
+    return [...new Set([...hits.slice(0, 1), ...pinnedFor(r), ...hits.slice(1)])]
+      .map((id, at) => ({ id, k: key(r, id, at) })).sort(byKey).map(c => c.id);
   });
   const keep = [];
   for (let rank = 0; keep.length < MAX_ENTRIES && ranked.some(l => l.length > rank); rank++) {
     for (const list of ranked) if (list[rank] && !keep.includes(list[rank]) && keep.length < MAX_ENTRIES) keep.push(list[rank]);
   }
-  // Each requirement's candidates in the order the draft should prefer (it tends to cite the first): entries that pass
-  // the topic check, projects before the skills list unless the requirement asks for skills or a language, then the rest.
-  const order = (r, id) => (offTopic(r, evidenceText(id)) ? 2 : id === 'skills' && !SKILLISH.test(r) ? 1 : 0);
-  const candidates = ranked.map((l, i) => l.filter(id => keep.includes(id))
-    .map((id, at) => ({ id, at, o: order(requirements[i], id) })).sort((a, b) => a.o - b.o || a.at - b.at).map(c => c.id));
+  const candidates = ranked.map(l => l.filter(id => keep.includes(id)));
   const toolOutputs = keep.map(id => ({ tool: 'get_project', args: { id }, result: TOOL_IMPLS.get_project({ id }) }));
   return { candidates, toolOutputs };
 }
 const skillish = r => SKILLISH.test(r) || namedTerms(r).some(t => SKILLS_STEMS.has(stem(t)));
 const SKILLISH = /\b(?:skills?|programming|coding|languages?|proficien\w*|fluen\w*|stack|frameworks?|tools?|tooling|librar(?:y|ies)|sdks?)\b/i;
 const TENURE = /\b(?:years?|yrs?|senior|staff|principal|lead|title|seniority|tenure)\b/i;
+const YEARS_OR_TITLE = /\b(?:\d+\s*\+?\s*(?:years?|yrs?)|senior|staff|principal|title|seniority|tenure)\b/i;
+const primaryPin = (r, id) => (id === 'skills' && SKILLISH.test(r)) || ((id === 'profile' || id === 'microsoft') && YEARS_OR_TITLE.test(r));
+// Peter's role in an entry, strongest first: he designed or led it (sole architect, founding engineer, tech lead,
+// designer, architected, led), he contributed to it (built, wrote, a part such as "UI, MCP and data layer", evaluation
+// partner), or the entry gives no role for him in a piece of work (the skills list, the profile, positions, education,
+// side projects without one).
+const ROLE_STRONG = /^(?:sole architect|founding engineer|tech(?:nical)? lead|lead|led|designer|designed|architect|architected|co-?founder|founder)\b/i;
+export function roleStrength(id) {
+  const e = ENTRY.get(id), role = String(e?.role ?? '').trim();
+  if (!role || !['project', 'role'].includes(e.type)) return 2;
+  return ROLE_STRONG.test(role) ? 0 : 1;
+}
 /** Entries a requirement always gets as candidates (see matchRequirements), if they exist. */
 export function pinnedFor(requirement) {
   const out = [];
@@ -333,9 +349,9 @@ const REQ_STOP = new Set('and the for with from into onto over using use used vi
 const REQ_GENERIC = new Set([...GENERIC, ...('years year development developing develop developer developers software engineering engineer engineers systems system team teams environment environments production large scale tools tool services service plus work works worked hands-on practical professional industry role roles skills skill track record strong ability excellent '
   + 'build builds built run runs running ran create creating created own owns owned drive driving deliver delivering ensure ensuring help helping support supporting make making new new ideas closely day across').split(' ')]);
 const stem = w => (w.length > 3 ? w.replace(/s$/, '') : w).slice(0, 5);
-/** A word with light inflection folded away: plurals, -ing, -ed, -ation ("pipelines" → "pipelin", "evaluating" and "evaluation" → "evaluat"). */
+/** A word with light inflection folded away: plurals, -ing, -ed, -ation ("pipelines" → "pipelin", "evaluating" and "evaluation" → "evaluat", "experimentation" → "experiment"). */
 export const lemma = w => (/[+#]/.test(w) ? w : w.length === 4 ? w.replace(/(?<=[^aeiou s])s$/, '') : w.length < 4 ? w
-  : w.replace(/ies$/, 'y').replace(/(?<=[a-z]{3})(?:ing|ed)$/, '').replace(/(?<=[a-z]{3})(?:es|s)$/, '').replace(/ation$/, 'at').replace(/e$/, ''));
+  : w.replace(/ies$/, 'y').replace(/(?<=[a-z]{3})(?:ing|ed)$/, '').replace(/(?<=[a-z]{3})(?:es|s)$/, '').replace(/(?<=ent)ation$/, '').replace(/ation$/, 'at').replace(/e$/, ''));
 // A name spelled out before its acronym ("Model Context Protocol (MCP)") is one concept: the acronym stands for it.
 function spelledOut(requirement) {
   const out = new Set();
@@ -499,7 +515,7 @@ export const NOTES = {
 };
 /** The visible note for a row code downgraded: the requirement-level reason first, else the generic one. */
 export const codeNote = fails => (fails.includes('unknown_term') ? NOTES.unknown : fails.includes('off_topic') ? NOTES.off_topic : fails.includes('role_scope') ? NOTES.role : fails.includes('requirement_number') ? NOTES.number : NOTES.code);
-export const NOT_EVIDENCED_TEXT = 'No entry in the knowledge base shows this.';
+export const NOT_EVIDENCED_TEXT = 'Not in the knowledge base.';
 /** A row's final status: the drafted one when every check passed, else Not evidenced. Never stronger than the draft. */
 export const finalStatus = (drafted, verified) => (verified && STATUSES.includes(drafted) ? drafted : NOT);
 

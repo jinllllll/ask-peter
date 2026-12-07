@@ -47,6 +47,10 @@ rules:
       # The contact-link click line (same file) keeps only a run id matching a fixed pattern and a knowledge-base
       # entry id, each null otherwise; tests/observability.test.mjs and tests/contact.test.mjs check it.
       - pattern: contactLinkLine(...)
+      # The per-request fit-check line (same file) keeps counts, timings, token totals, the cost and fixed words: never the
+      # job description, requirements, evidence, IPs or visitor hashes, and the run id only if it matches a fixed pattern;
+      # tests/fit.test.mjs checks the allowlist.
+      - pattern: fitLogLine(...)
       - pattern: $X.length
       - pattern: Boolean(...)
       - pattern: typeof $X

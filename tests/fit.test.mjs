@@ -119,6 +119,16 @@ test('matchRequirements: a skill or language requirement gets the skills entry, 
   const ordered = matchRequirements(['Ability to score production conversations using LLM evaluators', 'Experience instrumenting agent traces for debugging', 'Strong programming skills in Python or C#']);
   assert.deepEqual(ordered.candidates.map(c => c[0]), ['cs-online-eval', 'skills', 'skills']);
   assert.equal(ordered.candidates[0].at(-1), 'cs-agent-reliability', 'the search\'s top hit, which never mentions scoring conversations, goes last');
+  // Among entries that pass it, Peter's role decides: designed or led it, then contributed, then no role.
+  assert.deepEqual(['cs-shadow-replay', 'cs-config-control-plane', 'cs-offline-eval', 'ms-copilot-studio', 'cs-quality-data-platform', 'cs-quality-hub', 'cs-agent-reliability', 'skills', 'profile', 'berkeley-march'].map(F.roleStrength), [0, 0, 0, 0, 0, 1, 1, 2, 2, 2]);
+  const ab = matchRequirements(['Experience with experimentation including A/B tests and shadow traffic']).candidates[0];
+  assert.deepEqual(ab.slice(0, 2), ['cs-config-control-plane', 'cs-shadow-replay'], `the sole-architect entries before the hub (UI, MCP and data layer): ${ab}`);
+  assert.ok(ab.indexOf('cs-quality-hub') > 1, `${ab}`);
+  // Pinning still holds: the skills list stays with skill requirements, the profile and positions with years.
+  const pins = matchRequirements(['Familiarity with Model Context Protocol (MCP) or agent tool integration', '10+ years of software engineering experience']).candidates;
+  assert.deepEqual(pins[0].slice(0, 2), ['cs-eval-mcp', 'skills'], 'a pinned skills list counts as a contribution, after the entry Peter built');
+  assert.ok(pins[1].includes('profile') && pins[1].includes('microsoft'), `${pins[1]}`);
+  assert.equal(F.lemma('experimentation'), F.lemma('experiments'));
 });
 
 test('matchQuote: case, quote marks, dashes, punctuation, an ellipsis and words left out are tolerated; new or changed words never are', async () => {
