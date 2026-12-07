@@ -8,8 +8,8 @@
   header's role line, each top project title from data/resume_view.json, "100+ contributors across many teams", the
   AI quality hub leadership line, the Business Applications AI rollout numbers and the two
   Skills lines, and the email only while DIRECT_EMAIL_LIVE is on.
-- The proof strip on Ask (js/resume.js, js/resume-facts.js), at 390 and 1280 px with the API held: four numbers quoted
-  from data/resume.json and a "Download résumé (PDF)" button, above the fold; on a phone a compact card under the
+- The outcome lines on Ask (js/resume.js, js/resume-facts.js), at 390, 360 and 1280 px with the API held: four lines quoted
+  from data/resume.json, each with Peter's part from its entry's role, and a "Download résumé (PDF)" button, above the fold; on a phone a compact card under the
   approved role line; no footnote repeating the subtitle.
 - Pages render before a slow API: with every /api/* call held for 5 s, each route shows its main content within
   1.5 s, no bare "Loading…" is left once it has, and what does wait on the API shows a skeleton.
@@ -334,7 +334,7 @@ STRIP = """() => {
   const items = [...s.querySelectorAll('.pstrip-items li')], pdf = s.querySelector('a[href="resume.pdf"][download]');
   const out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 1 && (b.left < -0.5 || b.right > innerWidth + 0.5); }).length;
   return { n: items.length, texts: items.map(li => li.innerText.replace(/\\s+/g, ' ').trim()), fold, out, height: Math.round(s.getBoundingClientRect().height),
-           figures: items.map(li => [...li.querySelectorAll('.pstrip-big, .pstrip-label')].map(e => e.textContent.trim()).join(' ')),
+           figures: items.map(li => li.querySelector('.pstrip-line')?.textContent.trim() ?? ''),
            parts: items.map(li => li.querySelector('.pstrip-who')?.textContent.trim() ?? ''),
            bottom: Math.round(Math.max(...[...items, pdf].filter(Boolean).map(e => e.getBoundingClientRect().bottom))),
            pdf: vis(pdf) ? pdf.innerText.trim() : null, pdfH: pdf ? pdf.getBoundingClientRect().height : 0,
@@ -343,10 +343,10 @@ STRIP = """() => {
 }"""
 
 def strip(b, base, w):
-    """The proof strip on Ask: four numbers quoted from data/resume.json and a "Download résumé (PDF)" button, above the
+    """The outcome lines on Ask: four lines quoted from data/resume.json and a "Download résumé (PDF)" button, above the
     fold at 390 and 1280 px (in the trace pane on desktop, a compact card above the chat on phones, under the role line),
     even with the API held."""
-    tag = f'{w}px proof strip'
+    tag = f'{w}px outcome lines'
     kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
     pg = b.new_page(**kw)
@@ -357,21 +357,21 @@ def strip(b, base, w):
     pg.wait_for_function("() => [...document.querySelectorAll('.pstrip-items')].some(e => e.getClientRects().length)", timeout=10000)
     pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(200)
     m = pg.evaluate(STRIP)
-    quoted = ' '.join(x for i in ('cs-offline-eval', 'cs-online-eval', 'cs-ai-native-team') for x in by_id[i]['metrics']).lower()
+    quoted = ' '.join(x for i in ('cs-offline-eval', 'cs-online-eval', 'cs-config-control-plane', 'cs-ai-native-team') for x in [*by_id[i]['metrics'], by_id[i]['summary']]).lower()
     loose = [t for line in m['figures'] for t in re.findall(r'~?\d[\d,.]*K?\+?|weeks|minutes|millions|thousands', line, re.I) if t.lower() not in quoted]
-    check(m['n'] == 4 and not loose, f'{tag}: four numbers, each quoted from data/resume.json {m["figures"]} {loose}')
-    said = ' '.join(f"{by_id[i]['role']} {by_id[i]['summary']}" for i in ('cs-offline-eval', 'cs-online-eval', 'cs-ai-native-team'))
+    check(m['n'] == 4 and not loose, f'{tag}: four outcome lines, each figure quoted from data/resume.json {m["figures"]} {loose}')
+    said = ' '.join(f"{by_id[i]['role']} {by_id[i]['summary']}" for i in ('cs-offline-eval', 'cs-online-eval', 'cs-config-control-plane', 'cs-ai-native-team'))
     unsaid = [n for p in m['parts'] for n in re.findall(r'\d+', p) if n != '1' and n not in said]
-    check(not unsaid, f'{tag}: each tile\'s line naming Peter\'s part only uses numbers his entries state {m["parts"]} {unsaid}')
+    check(not unsaid, f'{tag}: each line naming Peter\'s part only uses numbers his entries state {m["parts"]} {unsaid}')
     check(m['bottom'] <= m['fold'], f'{tag}: the numbers and the PDF button are above the fold (bottom {m["bottom"]} px, fold {m["fold"]} px)')
     check(m['pdf'] == 'Download résumé (PDF)' and (w >= 900 or m['pdfH'] >= 44), f'{tag}: a "Download résumé (PDF)" button ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
     check(m['headRole'] == ROLE, f'{tag}: the header\'s role line is the approved one ({m["headRole"]!r})')
     if w < 900:
-        # 241 px with Windows fonts (each tile's line naming Peter's part included); Linux CI's fonts run ~26% taller.
-        # The cap is about compactness; above-the-fold is checked above.
-        check(m['role'] == ROLE and m['height'] <= 320, f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
-    parts = [t for t in m['texts'] if re.search(r'founding engineer \(1 of \d+\)|led a core team of \d+', t)]
-    check(len(parts) == 3 and all('contributors' in t for t in m['texts'] if 'teams' in t), f'{tag}: three tiles name Peter\'s part, and the headcount reads as contributors {m["texts"]}')
+        # The brief's ~300 px with Windows fonts (the bold lines may wrap to two); Linux CI's fonts run ~26% taller, so the cap is
+        # looser there. Above-the-fold is checked above.
+        check(m['role'] == ROLE and m['height'] <= (380 if os.environ.get('CI') else 300), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
+    want = ['founding engineer, offline eval platform', 'founding engineer, online eval platform', 'sole architect, agent config control plane', 'tech lead']
+    check([p.lstrip('· ').strip() for p in m['parts']] == want and all('contributors' in t for t in m['texts'] if 'grew to' in t), f'{tag}: each line names Peter\'s part in grey, and the headcount reads as contributors {m["texts"]}')
     check(not m['out'] and m['wide'] <= w, f'{tag}: nothing past the screen edge ({m["out"]} elements, page {m["wide"]} px)')
     check(pg.locator('.ask-how').count() == 0 and pg.locator('.how-list').count() == 0, f'{tag}: no footnote repeating the subtitle, no "What you\'ll see" list')
     if SHOTS: pg.screenshot(path=os.path.join(SHOTS, f'proof-strip-{w}.png'))
@@ -467,7 +467,7 @@ try:
         pages(b, base)
         for w in [1280, 390]:
             selected_work(b, base, w)
-        for w in [390, 1280]:
+        for w in [390, 360, 1280]:
             strip(b, base, w)
         for w in [390, 1280]:
             proof(b, base, w)

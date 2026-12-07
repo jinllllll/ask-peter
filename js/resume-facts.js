@@ -1,34 +1,31 @@
-// Facts the pages show from data/resume.json, picked out of its metric lines rather than typed: the proof strip on
-// Ask and the year range of the Timeline's "Earlier" section. Pure (no DOM), so tests/resume_view.test.mjs runs it.
+// Facts the pages show from data/resume.json, picked out of its lines rather than typed: the outcome lines on Ask (and
+// og.png) and the year range of the Timeline's "Earlier" section. Pure (no DOM), so tests/resume_view.test.mjs runs it.
 
-// Each strip item quotes one metric line of one entry: `pick` matches the line, `show` turns the match into the big
-// figure and its label. A line that stops matching drops its item (and fails the test), so a number can't go stale.
-// `who` names Peter's part from the same entry's role or summary, so a number never reads as bigger than his share.
-const founding = area => e => {
-  const m = /^founding engineer \(one of (\d+)\b/i.exec(e.role || '');
-  return m ? [area, `founding engineer (1 of ${m[1]})`] : null;
-};
-const ledTeam = e => {
-  const m = /\bLed [^.]*?\b(\d+)-engineer core team\b/.exec(e.summary || '');
-  return m ? [null, `led a core team of ${m[1]}`] : null;
-};
+// Each outcome quotes one line of one entry: `pick` matches a metric (or, with `from: 'summary'`, the summary), `show`
+// turns the match into the bold line, keeping any figure from the quote, and `role` names Peter's part from the same
+// entry's role field. A line that stops matching, or a role that changes, drops its item (and fails the test), so an
+// outcome can't go stale or read as bigger than his share.
+const roleIs = (re, text) => e => (re.test(e.role || '') ? text : null);
 const STRIP = [
-  { id: 'cs-offline-eval', pick: /\bfrom (weeks) to (minutes)\b/i, show: m => [`${m[1]} → ${m[2]}`, 'change-to-eval'], who: founding('offline evals') },
-  { id: 'cs-offline-eval', pick: /^(thousands) of evaluation runs a week$/i, show: m => [m[1].toLowerCase(), 'eval runs / week'] },
-  { id: 'cs-online-eval', pick: /\b(millions) of production conversations a day\b/i, show: m => [m[1], 'conversations scored / day'], who: founding('online evals') },
-  { id: 'cs-ai-native-team', pick: /\b(\d[\d,]*\+?) contributors across (many|\d[\d,]*\+?) teams\b/i, show: m => [m[1], `contributors across ${m[2]} teams`], who: ledTeam },
+  { id: 'cs-offline-eval', pick: /\bfrom (weeks) to (minutes)\b/i, show: m => `Cut model-release evaluation from ${m[1]} to ${m[2]}`,
+    role: roleIs(/^founding engineer\b/i, 'founding engineer, offline eval platform') },
+  { id: 'cs-online-eval', pick: /^Scores (millions) of production conversations a day$/i, show: m => `Scores ${m[1]} of production conversations a day`,
+    role: roleIs(/^founding engineer\b/i, 'founding engineer, online eval platform') },
+  { id: 'cs-config-control-plane', from: 'summary', pick: /\ba shadow experiment launches with an API call instead of a code deploy\b/, show: () => 'Launches shadow experiments without a code deploy',
+    role: roleIs(/^sole architect$/i, 'sole architect, agent config control plane') },
+  { id: 'cs-ai-native-team', pick: /^The platform grew to (\d[\d,]*\+?) contributors\b/i, show: m => `Led an internal AI quality hub that grew to ${m[1]} contributors`,
+    role: roleIs(/^tech lead$/i, 'tech lead') },
 ];
 
-/** The proof strip: [{ big, label, who, area, part, source, quote }] from data/resume.json, in order. `who` is the
- *  whole line ("offline evals, founding engineer (1 of 3)"): `area` (null if none) and Peter's `part`; null if unstated. */
+/** The outcome lines: [{ line, role, source, quote }] from data/resume.json, in order. `quote` is the metric or summary
+ *  the line stands on; `role` is Peter's part, from the entry's role field. */
 export function stripItems(resume) {
   const byId = new Map((resume?.entries || []).map(e => [e.id, e]));
-  return STRIP.flatMap(({ id, pick, show, who }) => {
-    const quote = (byId.get(id)?.metrics || []).find(x => pick.test(x));
-    if (!quote) return [];
-    const [big, label] = show(quote.match(pick));
-    const [area, part] = (who && who(byId.get(id))) || [null, null];
-    return [{ big, label, who: part ? [area, part].filter(Boolean).join(', ') : null, area, part, source: id, quote }];
+  return STRIP.flatMap(({ id, from, pick, show, role }) => {
+    const e = byId.get(id);
+    const quote = from === 'summary' ? (pick.test(e?.summary || '') ? e.summary : null) : (e?.metrics || []).find(x => pick.test(x));
+    const part = quote && role(e);
+    return part ? [{ line: show(quote.match(pick)), role: part, source: id, quote }] : [];
   });
 }
 
