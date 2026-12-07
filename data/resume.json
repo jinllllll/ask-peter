@@ -95,7 +95,7 @@
    "org": "Microsoft · Copilot Studio",
    "role": "Founding engineer (one of 3 founding engineers)",
    "status": "active",
-   "summary": "Offline evaluation platform that gates every model and orchestration release (a change to the models or to the logic that plans the agent's steps). Peter designed the run infrastructure: config-defined test suites, a scheduler and parallel workers. He was one of 3 founding engineers; total team size isn't stated.",
+   "summary": "Offline evaluation platform that gates every model and orchestration release (a change to the models or to the logic that plans the agent's steps). Peter designed the run infrastructure: config-defined test suites, a scheduler and parallel workers. The offline evaluation platform runs multi-turn tests in which an AI plays the user and pursues a goal. He was one of 3 founding engineers; total team size isn't stated.",
    "metrics": [
     "Change-to-eval time cut from weeks to minutes",
     "Thousands of evaluation runs a week",

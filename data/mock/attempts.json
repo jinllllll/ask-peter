@@ -1,0 +1,4 @@
+{
+ "_help": "Mock interview attempts (tools/record_mock.mjs). An attempt is written, with its frozen hashes, before its first model call; Take N is the Nth attempt for an interview, whatever its outcome. An attempt still \"started\" (a crash or a kill) blocks the next one until it is finalized as incomplete (--finalize-incomplete), and then it is published as that take. A new take needs a new freeze.",
+ "attempts": []
+}
