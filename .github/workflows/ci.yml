@@ -130,6 +130,10 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/followups.py
+      - name: Check fit for a role and "What just happened?" (the entry on Ask, steps, table, Honest gaps, stamp, no "%", Copy as text, one-page print, share, off and limit states, 390 px; /api/fit mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/fit.py
 
   semgrep:
     # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.

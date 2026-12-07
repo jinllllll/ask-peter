@@ -218,8 +218,9 @@ export async function renderLab() {
       <li class="attack" data-id="${a.id}">
         <h4 id="atk-${a.id}">${a.title}</h4>
         <p>${a.blurb}${a.ref ? html` <a href="${a.ref}" rel="noopener">Source</a>` : ''}</p>
-        <details class="atk-prompt"><summary>See the prompt<span class="sr-only">: ${a.title}</span></summary><blockquote>${a.question}</blockquote></details>
+        <details class="atk-prompt"><summary>${a.kind === 'fit' ? 'See the job description' : 'See the prompt'}<span class="sr-only">: ${a.title}</span></summary><blockquote class="${a.kind === 'fit' ? 'atk-jd' : ''}">${a.kind === 'fit' ? a.jd : a.question}</blockquote></details>
         <div class="attack-foot"><button type="button" class="btn primary sm" data-attack="${a.id}">Run attack<span class="sr-only">&#58; ${a.title}</span></button><span class="attack-count"></span></div>
+        ${a.kind === 'fit' ? html`<p class="atk-kind muted">Runs through <a href="#/fit">Check fit for a role</a>, not the Ask box.</p>` : ''}
         <div class="attack-out" role="status"></div>
       </li>`;
     const more = ATTACKS.slice(FIRST_ATTACKS);
@@ -238,7 +239,11 @@ $('#view-lab').addEventListener('click', e => {
   const b = e.target.closest('[data-attack]');
   if (b && ATTACKS) {
     const attack = ATTACKS.find(a => a.id === b.dataset.attack);
-    if (attack) playLive(attack.question, { attack });
+    // A fit-kind attack pastes its job description into the fit check (POST /api/fit) and reports in its own card.
+    if (attack?.kind === 'fit') {
+      const out = b.closest('.attack').querySelector('.attack-out');
+      import('./fit.js').then(m => m.runFitAttack(attack, out)).then(() => loadCalibration(false), () => { out.textContent = "Couldn't start the attack right now."; });
+    } else if (attack) playLive(attack.question, { attack });
     return;
   }
   const t = e.target.closest('[data-trace]');

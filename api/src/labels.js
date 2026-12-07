@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { odata } from '@azure/data-tables';
 import { salt, dayKey, tableClient, purgeCounters } from './ratelimit.js';
-import { ATTACKS } from './defenses.js';
+import { ATTACKS, FIT_ATTACKS } from './defenses.js';
 import { quarantineEnabled, questionTag, purgeQuarantine } from './quarantine.js';
 
 /*
@@ -256,7 +256,7 @@ export async function getCalibration() {
     return Object.fromEntries(fields.map(c => [c, ent?.[c] ?? 0]));
   };
   const withN = o => ({ ...o, n: CELLS.reduce((a, c) => a + o[c], 0) });
-  const ids = Object.keys(ATTACKS);
+  const ids = [...Object.keys(ATTACKS), ...Object.keys(FIT_ATTACKS)];
   const itemIds = Object.keys(BTJ);
   const [btj, judged, feedback, excluded, rounds, ...rest] = await Promise.all([
     read('btj'), read('judged-live', ['n', 'pass']), read('feedback', ['up', 'down']), read('btj-excluded'), read('btj-rounds', ROUND_FIELDS),

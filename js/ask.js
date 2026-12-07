@@ -7,6 +7,7 @@ import { offerShare } from './share.js';
 import { VERDICTS, gateVerdict, offTarget } from './verdict.js';
 import { NEXT_COPY, pickFollowups, contactTopic, contactPrefill, contactLinkStep, isReleased } from './followups.js';
 import { cleanQuestion, PREFILL_MAX } from './ask-prefill.js';
+import { narrateRun } from './narrate.js';
 
 /* ------------------------------------------------------------------ *
  * Ask Peter: agent chat + live trace
@@ -517,6 +518,17 @@ function loadTitles() {
 }
 
 const AI_BADGE = html`<a class="ai-badge" href="#/system-card">AI-generated · how it's checked</a>`;
+// "What just happened?" under a finished answer: a collapsed line that opens to a plain account of the run, written by
+// code from the run's own events (js/narrate.js), never by a model.
+function addNarration(agentMsg, run) {
+  const text = narrateRun([run.meta, ...shownEvents(run)].filter(Boolean));
+  agentMsg.querySelector('.wjh')?.remove();
+  if (!text) return;
+  const d = document.createElement('details');
+  d.className = 'wjh';
+  d.innerHTML = html`<summary>What just happened</summary><p>${text}</p>`;
+  follow(messagesEl, () => agentMsg.querySelector('.msg-foot').after(d));
+}
 // One pill for the judge's checks on this answer (the same checks as its Judge report), instead of raw scores.
 function checksPill(run) {
   const checks = answerChecks(run);
@@ -543,6 +555,7 @@ function finishMessage(agentMsg, run) {
       run.mode === 'recorded' && judge?.gate?.passed && !judge.gate.declined ? html`<button type="button" class="msg-mail" data-open="contact">Email Peter</button>` : ''}`;
   });
   if (hadFocus) agentMsg.querySelector('.to-trace').focus({ preventScroll: true });
+  addNarration(agentMsg, run);
   if (run.attack) return;   // a Break the Gate run reports its result in its attack card
   if (isReleased({ judge, answer, attack: run.attack })) {
     if (NEXT_DATA) offerNext(agentMsg, run, cites, NEXT_DATA);

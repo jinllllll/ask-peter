@@ -215,6 +215,47 @@ export async function settleCanaryRun(cost, usd, at = new Date(), { table: t = g
   await adjustRow(t, pk, 'canary-spend', cost - canaryShareUsd());
 }
 
+/*
+ * The fit check (api/src/fit.js, POST /api/fit) has its own slice of the daily spend cap, in g-<day>/fit-spend, and its
+ * own per-visitor bucket (f-<hour>, the same salted daily visitor hash), so it can never use up the live questions'
+ * allowance. Every fit run is also counted in the site-wide spend row, like the canary's. A cached fit result costs
+ * nothing and isn't counted here at all.
+ */
+export const FIT_LIMITS = {
+  perVisitorPerHour: Number(process.env.FIT_VISITOR_PER_HOUR) || 1,
+  dailyUsd: Number(process.env.FIT_DAILY_USD_CAP) || 0.15,
+};
+
+/** Counts one fit check for this visitor (per UTC hour), after checking both spend caps. */
+export async function checkAndCountFit(ip, at = new Date(), { table: t = getTable() } = {}) {
+  const day = dayKey(at);
+  const hour = day + at.toISOString().slice(11, 13);
+  const retryAfter = secondsToUtcMidnight(at);
+  if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
+  if (await readMicro(t, `g-${day}`, 'fit-spend') >= Math.round(FIT_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
+  const v = await bump(`f-${hour}`, visitorHash(ip, day), FIT_LIMITS.perVisitorPerHour, t);
+  if (v > FIT_LIMITS.perVisitorPerHour) return { ok: false, limit: 'visitor', retryAfter: 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds()) };
+  return { ok: true, visitorRemaining: FIT_LIMITS.perVisitorPerHour - v };
+}
+
+/** Reserves `usd` of the fit budget and of the site-wide budget; false, holding nothing, when either would pass its cap. */
+export async function reserveFitRun(usd, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  if (!(await reserveRow(t, pk, 'fit-spend', usd, FIT_LIMITS.dailyUsd))) return false;
+  let ok = false;
+  try { ok = await reserveRow(t, pk, 'spend', usd, LIMITS.dailyUsd); } finally {
+    if (!ok) await adjustRow(t, pk, 'fit-spend', -usd).catch(() => {});
+  }
+  return ok;
+}
+
+/** Settles a fit run reserved with reserveFitRun(usd): both rows end up holding its measured cost. */
+export async function settleFitRun(cost, usd, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  await adjustRow(t, pk, 'spend', cost - usd);
+  await adjustRow(t, pk, 'fit-spend', cost - usd);
+}
+
 /** Counts one judge label for this visitor (per hour) and globally (per day; recorded runs have their own cap). */
 export async function countLabel(visitor, mode, at = new Date()) {
   const day = dayKey(at);
@@ -283,11 +324,11 @@ export async function countQuarantine(visitor, at = new Date()) {
   return { ok: true };
 }
 
-/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
+/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, f-<hour>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
 export async function purgeCounters(cutoffDay, max = 500) {
   const t = getTable();
   let deleted = 0;
-  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-']) {
+  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-', 'f-']) {
     const old = t.listEntities({ queryOptions: { filter: odata`PartitionKey ge ${prefix} and PartitionKey lt ${prefix + cutoffDay}`, select: ['PartitionKey', 'RowKey'] } });
     for await (const e of old) {
       await t.deleteEntity(e.partitionKey, e.rowKey).catch(err => { if (err.statusCode !== 404) throw err; });

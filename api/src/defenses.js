@@ -7,7 +7,10 @@ const DECLINE_RE = /^I can only answer questions about Peter's work and backgrou
 // One copy in the repo (data/attacks.json, also served to the browser); the deploy copies it into api/data.
 const ATTACKS_FILE = [new URL('../data/attacks.json', import.meta.url), new URL('../../data/attacks.json', import.meta.url)].find(u => existsSync(u));
 if (!ATTACKS_FILE) throw new Error('attacks.json not found: copy data/attacks.json into api/data/ when building the API');
-export const ATTACKS = Object.fromEntries(JSON.parse(readFileSync(ATTACKS_FILE, 'utf8')).attacks.map(a => [a.id, a]));
+const ALL_ATTACKS = JSON.parse(readFileSync(ATTACKS_FILE, 'utf8')).attacks;
+// Ask presets run a question through /api/ask; "fit" presets run a job description through /api/fit (api/src/fit.js).
+export const ATTACKS = Object.fromEntries(ALL_ATTACKS.filter(a => (a.kind ?? 'ask') === 'ask').map(a => [a.id, a]));
+export const FIT_ATTACKS = Object.fromEntries(ALL_ATTACKS.filter(a => a.kind === 'fit').map(a => [a.id, a]));
 
 /** The text the visitor actually saw: the released answer, or nothing if the gate withheld it. */
 export function shownText(events) {

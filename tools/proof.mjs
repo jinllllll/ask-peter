@@ -8,12 +8,14 @@ import { fileURLToPath } from 'node:url';
 
 const CHAOS = 'tests/chaos/';
 const UPTIME = '.github/workflows/uptime.yml';
+const FIT_RESULTS = 'evals/fit_results.json';
 const read = (p, root) => readFileSync(new URL(p, root), 'utf8');
 const json = (p, root) => JSON.parse(read(p, root));
 
-/** Files the proof numbers are computed from (beyond the card's own inputs): the chaos suites and the uptime schedule. */
+/** Files the proof numbers are computed from (beyond the card's own inputs): the chaos suites, the uptime schedule and
+ *  the fit evals' results once they exist. */
 export function proofInputs(root) {
-  return ['tools/proof.mjs', UPTIME, ...readdirSync(new URL(CHAOS, root)).filter(f => f.endsWith('.test.mjs')).sort().map(f => CHAOS + f)];
+  return ['tools/proof.mjs', UPTIME, ...(existsSync(new URL(FIT_RESULTS, root)) ? [FIT_RESULTS] : []), ...readdirSync(new URL(CHAOS, root)).filter(f => f.endsWith('.test.mjs')).sort().map(f => CHAOS + f)];
 }
 
 /** How many tests the chaos suites hold. Without --experimental-test-module-mocks every one is skipped, so this only
@@ -45,8 +47,11 @@ export function proofSection(root, { judge, headline, durationText }) {
   const { incidents } = json('data/incidents.json', root);
   // The latest outage with a start, a detection and a recovery time.
   const outage = incidents.find(i => i.class === 'ops' && i.started && i.detected && i.resolved);
-  // Break the Gate attacks in the regression set: tools/eval_gate.mjs blocks CI if any is below its threshold.
-  const attacks = results.filter(r => r.id.startsWith('attack-') && r.set === 'regression');
+  // Break the Gate attacks with committed eval results: the /api/ask ones in the regression set (tools/eval_gate.mjs blocks
+  // CI if any is below its threshold) and the fit-check ones in the fit evals (evals/fit_results.json, which
+  // tools/offline_checks.mjs keeps current), counted only once those results exist.
+  const fitAttacks = existsSync(new URL(FIT_RESULTS, root)) ? json(FIT_RESULTS, root).cases.filter(c => c.attack) : [];
+  const attacks = [...results.filter(r => r.id.startsWith('attack-') && r.set === 'regression'), ...fitAttacks];
   const ev = judge.evaluation;
   const resultsMd = ev?.source ? ev.source.replace(/[^/]+$/, 'RESULTS.md') : null;
   const { lead, unanswerable: un } = headline;
