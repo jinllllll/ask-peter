@@ -10,6 +10,7 @@
 // "Not evidenced" with a visible note: never withheld, never rewritten into a stronger claim. If the judge can't run,
 // every row that depended on it is downgraded (fail closed). The Honest gaps block is always built, by code.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { getClient, callJudge, judgeInput, unsupportedOf, plantedNameClaims, MODEL, JUDGE_MODEL } from './agent.js';
 import { JUDGE_VERSION, judgePrompt } from './judge.js';
 import { ENTRIES, TOOL_IMPLS, isEntryId } from './tools.js';
@@ -265,16 +266,23 @@ export function matchQuote(quote, fields) {
   }
   return best && best.n >= 3 && best.n >= Math.ceil(0.6 * all.length) ? { kind: 'snapped', quote: best.text } : { kind: 'none', quote: null };
 }
-/** A drafted row with each quote matched against its cited entry: matched quotes become the entry's text; a failed one is kept as drafted (and fails checkRow). */
+/**
+ * A drafted row with each quote matched against its cited entry: matched quotes become the entry's text. A quote that
+ * matches nothing is dropped (its citation stays, shown without a quote) when another citation in the row is quoted
+ * word for word, since the judge still checks the claim against the full cited entries; with no matched quote at
+ * all it's kept as drafted, and checkRow downgrades the row.
+ */
 export function alignQuotes(row) {
   const matches = [];
-  const citations = row.citations.map(c => {
+  let citations = row.citations.map(c => {
     if (!c.quote || !isEntryId(c.id)) return c;
     const m = matchQuote(c.quote, evidenceText(c.id));
     matches.push(m.kind);
-    return m.quote ? { ...c, quote: m.quote } : c;
+    return m.quote ? { ...c, quote: m.quote } : { ...c, unmatched: true };
   });
-  return { ...row, citations, quote_match: matches };
+  const anyMatched = citations.some(c => c.quote && !c.unmatched);
+  citations = citations.map(({ unmatched, ...c }) => (unmatched && anyMatched ? { ...c, quote: null } : c));
+  return { ...row, citations, quote_match: matches.map(k => (k === 'none' && anyMatched ? 'dropped' : k)) };
 }
 
 // Every word stem the knowledge base uses. A requirement that names something outside it (a capitalized name, an
@@ -413,14 +421,35 @@ export function rolePhrases(text) {
   return out;
 }
 const sameObject = (said, entry) => ` ${said} `.includes(` ${entry} `) || (` ${entry} `.includes(` ${said} `) && said.includes(' '));
-/** Whether a role phrase from the evidence is one a cited entry states (see above). */
+/**
+ * Whether a role phrase from the evidence is one a cited entry states. Either an entry's text states that role with
+ * the same object (see above), or a cited entry's own role field is that bare role ("Sole architect"): the entry is the
+ * object, so the draft may name it in its own words ("the systems behind shadow and A/B experiments"). The one thing a
+ * bare role can't do is stretch to something else: an object word the cited entries don't have that is in their org
+ * line ("sole architect of Copilot Studio", "of Microsoft") or in another entry's title ("founding engineer of offline
+ * and online evaluation platforms" citing only the offline one) fails.
+ */
 export function roleStated({ role, object }, ids) {
   const entries = ids.map(id => ENTRY.get(id)).filter(Boolean);
   if (entries.some(e => evidenceText(e.id).some(t => rolePhrases(t).some(k => k.role === role && sameObject(object, k.object))))) return true;
   const bare = entries.filter(e => { const r = flatWords(String(e.role ?? '').split('(')[0]); return r.startsWith(role) && !/\b(?:of|for)\b/.test(r); });
   if (!bare.length) return false;
-  const have = lemmasOf(bare.flatMap(e => evidenceText(e.id)));
-  return object.split(' ').filter(w => w.length >= 3 && !REQ_STOP.has(w)).every(w => have.has(lemma(w)));
+  const own = lemmasOf(bare.flatMap(e => evidenceText(e.id).filter(t => t !== e.org)));
+  const org = lemmasOf(bare.map(e => String(e.org ?? '')));
+  const others = lemmasOf(ENTRIES.filter(e => !ids.includes(e.id)).map(e => String(e.title ?? '')));
+  CONTAINERS.forEach(w => others.delete(lemma(w)));
+  return !object.split(' ').filter(w => w.length >= 3 && !REQ_STOP.has(w)).some(w => !own.has(lemma(w)) && (org.has(lemma(w)) || others.has(lemma(w))));
+}
+// Words that name the kind of thing, not which thing: another entry's title using them doesn't make an object borrowed.
+const CONTAINERS = 'system systems platform platforms tooling tool tools infrastructure pipeline pipelines service services framework frameworks stack layer layers engine product products work team teams'.split(' ');
+// Role words a draft can assert without "of" ("As sole architect, he …", "a founding engineer, he …"): each must be one
+// a cited entry's role field or text uses. A row that states no role is never touched by this or roleStated.
+const ROLE_WORDS = ['sole architect', 'founding engineer', 'tech lead', 'technical lead', 'cofounder', 'co-founder', 'founder'];
+export function roleWordsUnstated(text, ids) {
+  const said = ROLE_WORDS.filter(w => new RegExp(`\\b${w}\\b`, 'i').test(text));
+  if (!said.length) return [];
+  const have = fold(ids.map(id => ENTRY.get(id)).filter(Boolean).flatMap(e => [String(e.role ?? ''), ...evidenceText(e.id)]).join(' '));
+  return said.filter(w => !have.includes(w.replace('technical', 'tech').replace('co-founder', 'cofounder')) && !have.includes(w));
 }
 // "5+ years" in a requirement is met by "N+ years" or "N years" in a cited entry with N at least as large.
 const yearsIn = t => [...fold(t).matchAll(/(\d+)\s*\+?\s*(?:years?|yrs?)\b/g)].map(m => Number(m[1]));
@@ -456,7 +485,7 @@ export function checkRow(row, { requirement = '', provided, requirements, toolOu
   const reqNums = numbersIn(requirement.replace(/(\d+)\s*\+?\s*(?:years?|yrs?)\b/gi, ''));
   if (!yearsMet(requirement, texts) || [...reqNums.values].some(v => !have.values.has(v))) out.push('requirement_number');
   if (texts.length && offTopic(requirement, texts)) out.push('off_topic');
-  if (rolePhrases(text).some(r => !roleStated(r, known))) out.push('role_scope');
+  if (rolePhrases(text).some(r => !roleStated(r, known)) || roleWordsUnstated(text, known).length) out.push('role_scope');
   if (plantedNameClaims(text, requirements.join('. '), toolOutputs.filter(t => known.includes(t.result?.id))).length) out.push('names_from_requirements');
   if (positionCheck(text).length) out.push('title_date');
   if (stripContactDetails(text).removed) out.push('contact_details');
@@ -550,7 +579,10 @@ export const countsOf = rows => ({
 /* ---------------- 8. cache: per instance, keyed on the job description and everything that could change a row ---------------- */
 
 const KB_HASH = sha256(JSON.stringify(ENTRIES));
-export const FIT_VERSION = sha256(`${EXTRACT_SYSTEM}\n${DRAFT_SYSTEM}\n${JUDGE_QUESTION}`).slice(0, 12);
+// The cache key's version covers this file's own source (prompts and every code check), so any change to the pipeline
+// stops a cached result from being served again.
+const SELF = (() => { try { return readFileSync(new URL(import.meta.url), 'utf8'); } catch { return ''; } })();
+export const FIT_VERSION = sha256(`${EXTRACT_SYSTEM}\n${DRAFT_SYSTEM}\n${JUDGE_QUESTION}\n${SELF}`).slice(0, 12);
 const judgeHash = () => `${JUDGE_VERSION}:${judgePrompt(JUDGE_VERSION).lock?.sha256 ?? 'unlocked'}`;
 /** sha256 of the scrubbed, normalized job description with the knowledge base, the judge lock and the fit prompts. */
 export const fitCacheKey = (jd, { kb = KB_HASH, judge = judgeHash(), version = FIT_VERSION } = {}) => sha256(JSON.stringify({ v: version, kb, judge, jd }));
@@ -679,6 +711,24 @@ export async function* runFit(jd, { llm: injected = null, meter = { started: 0, 
   for (const r of drafted) {
     if (r.invalid && r.invalid !== 'missing_row') checks.set(r.n, ['draft_unreadable']);
     else if (CLAIMS.has(r.status)) checks.set(r.n, checkRow(r, { requirement: reqs[r.n - 1], provided, requirements: reqs, toolOutputs }));
+  }
+  // A row whose only failed check is the role check usually tacks a role its sources don't hold onto a sound claim
+  // ("…, and was founding engineer of X"). It gets one redraft that names those phrases; the redraft goes through every
+  // check again, and if it still fails it's downgraded like any other row.
+  const roleOnly = drafted.filter(r => CLAIMS.has(r.status) && checks.get(r.n)?.length === 1 && checks.get(r.n)[0] === 'role_scope');
+  if (roleOnly.length && remaining() > 15000) {
+    const sub = roleOnly.map(r => candidates[r.n - 1]);
+    const said = roleOnly.map(r => { const known = r.ids.filter(id => provided.includes(id)); const { text } = extractCitations(r.evidence || '');
+      return [...rolePhrases(text).filter(p => !roleStated(p, known)).map(p => `${p.role} of ${p.object}`), ...roleWordsUnstated(text, known)]; });
+    const note = `\n\nRedo only these rows. Each earlier draft stated a role its cited entries don't give: ${roleOnly.map((r, i) => `row ${i + 1}: "${said[i].join('", "')}"`).join('; ')}. State Peter's role only as a cited entry's role field words it, or state no role.`;
+    const redo = await call('draft', { max_tokens: 900, messages: [{ role: 'system', content: DRAFT_SYSTEM }, { role: 'user', content: draftInput(roleOnly.map(r => reqs[r.n - 1]), sub, toolOutputs.filter(t => sub.flat().includes(t.result?.id))) + note }] });
+    (parseDraft(redo.text, roleOnly.length) ?? []).forEach((r, i) => {
+      if (r.invalid) return;
+      const n = roleOnly[i].n, row = alignQuotes({ ...r, n, ids: [...new Set([...extractCitations(r.evidence).cited, ...r.citations.map(c => c.id)])].filter(isEntryId) });
+      drafted[n - 1] = row;
+      if (CLAIMS.has(row.status)) checks.set(n, checkRow(row, { requirement: reqs[n - 1], provided, requirements: reqs, toolOutputs })); else checks.delete(n);
+    });
+    trace.role_redraft = { rows: roleOnly.length, passed: roleOnly.filter(r => CLAIMS.has(drafted[r.n - 1].status) && !checks.get(r.n)?.length).length };
   }
   const toJudge = drafted.filter(r => CLAIMS.has(r.status) && !checks.get(r.n)?.length);
   const batches = [];

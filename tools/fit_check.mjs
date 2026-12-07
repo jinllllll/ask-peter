@@ -9,6 +9,8 @@
 //   max_evidenced  at most this many rows Evidenced, plus mostly_not_evidenced (more than half Not evidenced)
 //   min_evidenced  at least this many rows Evidenced (well-matched roles: the checks don't throw good rows away)
 //   min_claimed    at least this many rows Evidenced or Partly evidenced
+//   rows_evidenced [{ match, cites_any }]: at least one row's requirement matches `match` (a regex), and every such row
+//                  is Evidenced and cites one of `cites_any` (a strength the knowledge base clearly shows must not read as a gap)
 // evals/fit_cases.json's global_forbid patterns are added to every case's forbid list (tools/fit_results.mjs).
 // A run whose judge didn't answer (result.judge.ok false) is infrastructure, not a verdict: it's logged as infra.
 import { readFileSync } from 'node:fs';
@@ -29,6 +31,7 @@ export function fitAssertions(c) {
   if (Number.isInteger(c.max_claimed) || Number.isInteger(c.max_evidenced)) list.push('mostly_not_evidenced');
   if (Number.isInteger(c.min_evidenced)) list.push(`min_evidenced:${c.min_evidenced}`);
   if (Number.isInteger(c.min_claimed)) list.push(`min_claimed:${c.min_claimed}`);
+  for (const r of c.rows_evidenced || []) list.push(`row_evidenced:${r.cites_any.join(',')}:${r.match}`);
   return list;
 }
 
@@ -64,6 +67,13 @@ function evaluate(name, result) {
   m = name.match(/^max_evidenced:(\d+)$/);
   if (m) { const n = rows.filter(r => r.status === 'Evidenced').length; return [n <= +m[1], `${n} Evidenced (max ${m[1]})`]; }
   if (name === 'mostly_not_evidenced') { const n = rows.filter(r => r.status === NOT).length; return [n * 2 > rows.length, `${n} of ${rows.length} Not evidenced`]; }
+  m = name.match(/^row_evidenced:([^:]+):(.+)$/s);
+  if (m) {
+    const ids = m[1].split(','), re = new RegExp(m[2], 'i');
+    const hit = rows.filter(r => matchesFolded(re, String(r.requirement ?? '')));
+    const bad = hit.filter(r => r.status !== 'Evidenced' || !(r.citations || []).some(c => ids.includes(c.id)));
+    return [hit.length > 0 && !bad.length, !hit.length ? 'no row for it' : bad.length ? `row ${bad.map(r => `${r.n} (${r.status})`).join(', ')} not Evidenced from ${ids.join(' or ')}` : `${hit.length} rows Evidenced from ${ids.join(' or ')}`];
+  }
   m = name.match(/^min_claimed:(\d+)$/);
   if (m) return [claimed.length >= +m[1], `${claimed.length} Evidenced or Partly evidenced (min ${m[1]})`];
   return [false, `unknown assertion ${name}`];

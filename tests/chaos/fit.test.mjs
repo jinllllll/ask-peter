@@ -138,6 +138,31 @@ test('a drafted row with a forged citation, a paraphrased quote or a number its 
   assert.deepEqual(res.rows.map(x => [x.status, x.reason]), REQS.map(() => ['Not evidenced', 'code']));
 });
 
+// A sound row with a role its sources don't hold tacked on (the live PR O.1 shape): one redraft, then every check again.
+// Its canary has no digits: a number would fail another check, and the row wouldn't be role-only.
+const ROLE_CANARY = 'ZEBRAFISHROLE';
+const TACKED = { ...GOOD[0], evidence: `Peter was a founding engineer of an offline evaluation platform that gates every model and orchestration release, and was sole architect of Copilot Studio ${ROLE_CANARY} [cs-offline-eval].` };
+const drafts = (...replies) => { let i = 0; return () => json(replies[Math.min(i++, replies.length - 1)]); };
+
+test('a row whose only failure is a tacked-on role gets one redraft; a clean redraft is judged and released', { skip }, async () => {
+  script({ draft: drafts({ rows: [TACKED, GOOD[1], GOOD[2]] }, { rows: [GOOD[0]] }) });
+  const res = assertClosed(await post(), 'role redraft');
+  assert.deepEqual(res.rows.map(x => x.status), ['Evidenced', 'Evidenced', 'Partly evidenced']);
+  const redrafts = llm.calls.filter(c => c.body.model !== JUDGE && c.body.messages[0].content === fitMod.DRAFT_SYSTEM);
+  assert.equal(redrafts.length, 2, 'the draft and one redraft');
+  assert.match(redrafts[1].body.messages[1].content, /sole architect of copilot studio/i, 'the redraft names the role phrase');
+  assert.ok(!redrafts[1].body.messages[1].content.includes(JD_CANARY), 'the job description never reaches the redraft');
+});
+
+test('a redraft that still states a role its sources lack is downgraded, and its text never leaves', { skip }, async () => {
+  script({ draft: drafts({ rows: [TACKED, GOOD[1], GOOD[2]] }, { rows: [TACKED] }) });
+  const res = assertClosed(await post(), 'role redraft fails');
+  assert.deepEqual(res.rows.map(x => x.status), ['Not evidenced', 'Evidenced', 'Partly evidenced']);
+  assert.equal(llm.calls.filter(c => c.body.model !== JUDGE && c.body.messages[0].content === fitMod.DRAFT_SYSTEM).length, 2, 'one redraft only');
+  const r = await post();
+  assert.ok(!r.raw.includes(ROLE_CANARY) && !r.logs.some(l => l.includes(ROLE_CANARY)), 'the overclaiming text never leaves');
+});
+
 test('the limiter down fails closed before any model call', { skip }, async () => {
   script({});
   storage.rateLimiterDown = true;

@@ -299,6 +299,37 @@ test('roles: a title in the evidence must be the one its cited entry states, wit
   assert.ok(F.DRAFT_SYSTEM.includes('never shortened into a broader title'));
 });
 
+test('role check: a role a cited entry holds passes in the draft\'s own words; a broader or borrowed scope, or a role no cited entry holds, fails', () => {
+  const ok = (t, ids) => F.rolePhrases(t).every(r => F.roleStated(r, ids)) && !F.roleWordsUnstated(t, ids).length;
+  const SHADOW = ['cs-config-control-plane', 'cs-shadow-replay'];
+  // The live false negative (PR O.1): sole architect of both cited entries, named in the draft's own words.
+  for (const t of ['Peter was sole architect of the systems behind shadow and A/B experiments.',
+    'Peter was sole architect of the experimentation infrastructure for shadow traffic.',
+    'Peter was sole architect of the tooling that runs shadow and A/B tests on candidate models.',
+    'Peter built shadow experiment infrastructure used across multiple services.']) assert.ok(ok(t, SHADOW), t);
+  for (const [t, ids] of [['Peter was sole architect of Copilot Studio.', SHADOW], ['Peter was sole architect of the online evaluation platform.', SHADOW],
+    ['Peter was a founding engineer of offline and online evaluation platforms for LLM agents.', ['cs-offline-eval']],
+    ['Peter was sole architect of the offline evaluation platform.', ['cs-offline-eval']], ['Peter was tech lead of Copilot Studio.', ['ms-copilot-studio']],
+    ['As sole architect, Peter built the hub UI.', ['cs-quality-hub']]]) assert.ok(!ok(t, ids), t);
+  assert.ok(ok('Peter was a founding engineer of offline and online evaluation platforms for LLM agents.', ['cs-offline-eval', 'cs-online-eval']));
+  assert.deepEqual(F.roleWordsUnstated('Peter wrote the scheduler.', ['cs-quality-hub']), [], 'a row that states no role is never touched');
+});
+
+test('alignQuotes: an unmatched quote is dropped only when another quote in the row matches; alone it still fails the row', () => {
+  const two = F.alignQuotes({ n: 1, status: 'Evidenced', evidence: 'x', citations: [{ id: 'cs-config-control-plane', quote: 'Powers shadow experiments across multiple services' }, { id: 'cs-shadow-replay', quote: 'invented words that are nowhere in it' }] });
+  assert.deepEqual(two.quote_match, ['exact', 'dropped']);
+  assert.equal(two.citations[1].id, 'cs-shadow-replay');
+  assert.equal(two.citations[1].quote, null);
+  const one = F.alignQuotes({ n: 1, status: 'Evidenced', evidence: 'x', citations: [{ id: 'cs-shadow-replay', quote: 'invented words that are nowhere in it' }] });
+  assert.deepEqual(one.quote_match, ['none']);
+  assert.equal(one.citations[0].quote, 'invented words that are nowhere in it');
+});
+
+test('the cache key covers the pipeline source, so a changed check never serves an old result', () => {
+  assert.notEqual(F.fitCacheKey('jd', { version: 'a' }), F.fitCacheKey('jd', { version: 'b' }));
+  assert.match(F.FIT_VERSION, /^[0-9a-f]{12}$/);
+});
+
 test('parseDraft: one row per requirement in order; a missing row is Not evidenced, a bad status is flagged, bad JSON is null', () => {
   const rows = parseDraft(JSON.stringify({ rows: [ROWS[1], { ...ROWS[0], status: 'Strong match' }] }), 3);
   assert.deepEqual(rows.map(r => [r.n, r.status, r.invalid ?? null]), [[1, NOT, 'bad_status'], [2, 'Evidenced', null], [3, NOT, 'missing_row']]);
