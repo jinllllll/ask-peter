@@ -94,7 +94,7 @@
   ".github/scripts/leak_guard.mjs": "62795267b6efa4d5e7852d72802d5e1779742cd953468504e079a0339ab9db4f"
  },
  "agent": {
-  "commit": "d1f187031bee864a34f377893d53214560697f0d",
+  "commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
   "model": "gpt-4.1-mini",
   "judge_model": "gpt-5-mini",
   "judge_version": "v5",
@@ -114,5 +114,5 @@
   }
  },
  "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
- "freeze_sha256": "1c75e9ad1452248e9b1c2d6a6881121f87cac645f4e34dcebf52eefae1eab04d"
+ "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6"
 }
