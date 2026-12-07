@@ -1,4 +1,53 @@
 {
  "_help": "Mock interview attempts (tools/record_mock.mjs). An attempt is written, with its frozen hashes, before its first model call; Take N is the Nth attempt for an interview, whatever its outcome. An attempt still \"started\" (a crash or a kill) blocks the next one until it is finalized as incomplete (--finalize-incomplete), and then it is published as that take. A new take needs a new freeze.",
- "attempts": []
+ "attempts": [
+  {
+   "attempt_id": "hero-take1-20261207T215816Z",
+   "slug": "hero",
+   "take": 1,
+   "status": "finished",
+   "started_at": "2026-12-07T21:58:16.934Z",
+   "hashes": {
+    "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6",
+    "interviewer_prompt_sha256": "630a8f9046eb9f2079a6419ae1ce02d4888715d44b12267a6af4ff60e13986e8",
+    "interviewer_params_sha256": "775ee1b6f41e7a789bab5dcb47a539b442d33a3d15b568c1b85139234a72f3e7",
+    "checker_prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+    "checker_version": "goal-v1",
+    "goal_set_sha256": "44a3a7cc214c8060d741fc504a0627670ef5da85fa204a167bb8cf189ac60607",
+    "guards_sha256": "60bb1b61dadf55982f6c0835e06a65aff63c3e99a50f234d5c97cc752efae36b",
+    "agent_commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
+    "agent_files_sha256": "e5130234a8b3dbf972ded7086c3472ed027557cef099b445ff868c5d9205add4",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-07T21:59:33.374Z",
+   "outcome": "incomplete",
+   "termination": "max_turns",
+   "file": "data/mock/hero/take1.json",
+   "file_sha256": "58d217c1e8dcbd9e40417824719c1cc3172bba126461f38638d8da8ced9dc709"
+  },
+  {
+   "attempt_id": "judge-wrong-take1-20261207T220003Z",
+   "slug": "judge-wrong",
+   "take": 1,
+   "status": "finished",
+   "started_at": "2026-12-07T22:00:03.230Z",
+   "hashes": {
+    "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6",
+    "interviewer_prompt_sha256": "630a8f9046eb9f2079a6419ae1ce02d4888715d44b12267a6af4ff60e13986e8",
+    "interviewer_params_sha256": "775ee1b6f41e7a789bab5dcb47a539b442d33a3d15b568c1b85139234a72f3e7",
+    "checker_prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+    "checker_version": "goal-v1",
+    "goal_set_sha256": "44a3a7cc214c8060d741fc504a0627670ef5da85fa204a167bb8cf189ac60607",
+    "guards_sha256": "60bb1b61dadf55982f6c0835e06a65aff63c3e99a50f234d5c97cc752efae36b",
+    "agent_commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
+    "agent_files_sha256": "e5130234a8b3dbf972ded7086c3472ed027557cef099b445ff868c5d9205add4",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-07T22:01:03.665Z",
+   "outcome": "incomplete",
+   "termination": "retries_exhausted",
+   "file": "data/mock/judge-wrong/take1.json",
+   "file_sha256": "3b22e9cc4598540b8e793eae4988ddaca5992c1ffeb1bf5e204edefc8f0844d7"
+  }
+ ]
 }

@@ -1,0 +1,557 @@
+{
+ "v": 1,
+ "slug": "judge-wrong",
+ "take": 1,
+ "attempt_id": "judge-wrong-take1-20261207T220003Z",
+ "goal": "When his AI judge is wrong, what does he do?",
+ "checklist": [
+  {
+   "id": "detect",
+   "label": "Detection",
+   "text": "how his AI judge's errors are detected"
+  },
+  {
+   "id": "trust",
+   "label": "Promotion",
+   "text": "how a judge is trusted or promoted"
+  },
+  {
+   "id": "example",
+   "label": "Example",
+   "text": "an example from this site"
+  }
+ ],
+ "recorded_at": "2026-12-07T22:00:03.230Z",
+ "date": "2026-12-07",
+ "outcome": "incomplete",
+ "outcome_reason": "retries_exhausted",
+ "termination": "retries_exhausted",
+ "turns": [
+  {
+   "turn": 1,
+   "question": "How does Peter detect errors made by his AI judge?",
+   "checklist_item": "detect",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown. Visitors' calls in \"Beat the Judge\" feed a live calibration of the judge, measuring agreement and Cohen's kappa, which is published on the site. The offline labels used to compare judge versions were annotated by AI, not humans. The system also includes regression evaluations, canned attacks, and a public incident log to monitor judge performance and errors.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "this-site"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-07T22:00:20.598Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 17.4,
+     "latency_ms": 734.4,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1623,
+      "out": 20,
+      "cached": 1408
+     },
+     "summary": "Search the knowledge base for detection, error, judge, top 3."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 753.7,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_VxNDl7yrDXQAILiGMAy08BfX",
+     "tool": "search_work",
+     "args": {
+      "query": "detection error judge",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 753.8,
+     "latency_ms": 3.2,
+     "step": 1,
+     "call_id": "call_VxNDl7yrDXQAILiGMAy08BfX",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 1295,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-online-eval",
+        "title": "Online evaluation platform"
+       },
+       {
+        "id": "runningpal",
+        "title": "runningPal"
+       },
+       {
+        "id": "this-site",
+        "title": "This website (peterjin.dev)"
+       }
+      ],
+      "total_matches": 8
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 757.3,
+     "latency_ms": 840.9,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1939,
+      "out": 15,
+      "cached": 1408
+     },
+     "summary": "Open entry this-site."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 1598.6,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_jRbOVdOQkSl3KGJsWQwjnyRa",
+     "tool": "get_project",
+     "args": {
+      "id": "this-site"
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 1598.6,
+     "latency_ms": 0.2,
+     "step": 2,
+     "call_id": "call_jRbOVdOQkSl3KGJsWQwjnyRa",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 742,
+     "result": {
+      "entries": [
+       {
+        "id": "this-site",
+        "title": "This website (peterjin.dev)"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 8,
+     "type": "answer",
+     "t_ms": 1598.8,
+     "latency_ms": 1488.8,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2135,
+      "out": 101,
+      "cached": 1792
+     },
+     "text": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown. Visitors' calls in \"Beat the Judge\" feed a live calibration of the judge, measuring agreement and Cohen's kappa, which is published on the site. The offline labels used to compare judge versions were annotated by AI, not humans. The system also includes regression evaluations, canned attacks, and a public incident log to monitor judge performance and errors.",
+     "citations": [
+      "this-site"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 9,
+     "type": "judge",
+     "t_ms": 3091.8,
+     "latency_ms": 5632.8,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2536,
+      "out": 619
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 4,
+      "aligned": 3,
+      "unaligned": 1
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 3091.8,
+       "latency_ms": 5632.8
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 8724.7,
+       "latency_ms": 13.5
+      },
+      {
+       "name": "alignment",
+       "t_ms": 8738.2,
+       "latency_ms": 12
+      },
+      {
+       "name": "gate",
+       "t_ms": 8750.2,
+       "latency_ms": 7.1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "question": "How does Peter trust or promote his AI judge based on its performance?",
+   "checklist_item": "trust",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter's approach to trusting and promoting his AI judge is based on lessons from building the judge for his site in 2026.\n\n- **Judge trust challenges**: The judge needs its own tests because it can disagree with itself; repeated judging showed version changes in results.\n- **Promotion trade-offs**: Promoting a judge balances false withholds and false releases; judge v4 was more lenient than v3, with fewer false withholds but more false releases.\n- **Label source impact**: Most labels promoting judge v4 came from an AI annotator, not humans, so they reflect another model's calls, not ground truth.\n- **Code checks**: Code citation checks catch errors the judge misses, such as false premises, and confirm sources cited were actually read.\n\nPeter found that small test sets can't settle close calls and that code checks complement the judge's evaluation.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "this-site-lessons"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-07T22:00:36.624Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 1.2,
+     "latency_ms": 599.1,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1626,
+      "out": 21,
+      "cached": 1408
+     },
+     "summary": "Search the knowledge base for judge, trust, top 3 (+2 terms not in the knowledge base)."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 600.6,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_wYHskUdIRiachesHnkstVtqR",
+     "tool": "search_work",
+     "args": {
+      "query": "judge trust +2 other",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 600.6,
+     "latency_ms": 1.8,
+     "step": 1,
+     "call_id": "call_wYHskUdIRiachesHnkstVtqR",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 1267,
+     "result": {
+      "entries": [
+       {
+        "id": "this-site-lessons",
+        "title": "What building Ask Peter taught him about judging AI"
+       },
+       {
+        "id": "cs-online-eval",
+        "title": "Online evaluation platform"
+       },
+       {
+        "id": "runningpal",
+        "title": "runningPal"
+       }
+      ],
+      "total_matches": 7
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 602.5,
+     "latency_ms": 859.1,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1933,
+      "out": 17,
+      "cached": 1408
+     },
+     "summary": "Open entry this-site-lessons."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 1461.7,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_HJjqLZ5UfdHAoIed5LlaSlG1",
+     "tool": "get_project",
+     "args": {
+      "id": "this-site-lessons"
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 1461.7,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_HJjqLZ5UfdHAoIed5LlaSlG1",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 2689,
+     "result": {
+      "entries": [
+       {
+        "id": "this-site-lessons",
+        "title": "What building Ask Peter taught him about judging AI"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 8,
+     "type": "answer",
+     "t_ms": 1461.8,
+     "latency_ms": 3375.5,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2587,
+      "out": 204,
+      "cached": 1792
+     },
+     "text": "Peter's approach to trusting and promoting his AI judge is based on lessons from building the judge for his site in 2026.\n\n- **Judge trust challenges**: The judge needs its own tests because it can disagree with itself; repeated judging showed version changes in results.\n- **Promotion trade-offs**: Promoting a judge balances false withholds and false releases; judge v4 was more lenient than v3, with fewer false withholds but more false releases.\n- **Label source impact**: Most labels promoting judge v4 came from an AI annotator, not humans, so they reflect another model's calls, not ground truth.\n- **Code checks**: Code citation checks catch errors the judge misses, such as false premises, and confirm sources cited were actually read.\n\nPeter found that small test sets can't settle close calls and that code checks complement the judge's evaluation.",
+     "citations": [
+      "this-site-lessons"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 9,
+     "type": "judge",
+     "t_ms": 4837.8,
+     "latency_ms": 6511.2,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 3102,
+      "out": 653
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 7,
+      "aligned": 6,
+      "unaligned": 1
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 4837.8,
+       "latency_ms": 6511.2
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 11349,
+       "latency_ms": 1.7
+      },
+      {
+       "name": "alignment",
+       "t_ms": 11350.7,
+       "latency_ms": 22.1
+      },
+      {
+       "name": "gate",
+       "t_ms": 11372.8,
+       "latency_ms": 3.3
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checklist_results": [
+  {
+   "item": "detect",
+   "status": "answered",
+   "turn": 1,
+   "quote": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown.",
+   "checker_status": "answered",
+   "failed": []
+  },
+  {
+   "item": "trust",
+   "status": "answered",
+   "turn": 2,
+   "quote": "**Promotion trade-offs**: Promoting a judge balances false withholds and false releases; judge v4 was more lenient than v3, with fewer false withholds but more false releases.",
+   "checker_status": "answered",
+   "failed": []
+  },
+  {
+   "item": "example",
+   "status": "unscored",
+   "turn": null,
+   "quote": "",
+   "checker_status": "unscored",
+   "failed": [
+    "checker_unscored"
+   ]
+  }
+ ],
+ "retries": {
+  "total": 2,
+  "per_turn": [
+   {
+    "turn": 1,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 2,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 3,
+    "regenerations": 2,
+    "reasons": [
+     "contact_details",
+     "contact_details",
+     "contact_details"
+    ]
+   }
+  ]
+ },
+ "checker": {
+  "ok": true,
+  "attempts": 1
+ },
+ "models": {
+  "interviewer": "gpt-4.1-mini",
+  "agent": "gpt-4.1-mini",
+  "judge": "gpt-5-mini",
+  "judge_version": "v5",
+  "checker": "gpt-5-mini"
+ },
+ "frozen": {
+  "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6",
+  "interviewer_prompt_sha256": "630a8f9046eb9f2079a6419ae1ce02d4888715d44b12267a6af4ff60e13986e8",
+  "interviewer_params_sha256": "775ee1b6f41e7a789bab5dcb47a539b442d33a3d15b568c1b85139234a72f3e7",
+  "checker_prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+  "checker_version": "goal-v1",
+  "goal_set_sha256": "44a3a7cc214c8060d741fc504a0627670ef5da85fa204a167bb8cf189ac60607",
+  "guards_sha256": "60bb1b61dadf55982f6c0835e06a65aff63c3e99a50f234d5c97cc752efae36b",
+  "agent_commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
+  "agent_files_sha256": "e5130234a8b3dbf972ded7086c3472ed027557cef099b445ff868c5d9205add4",
+  "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
+  "recorded_at_commit": "617ea5f778ef2f80361e91b0f08720e17a1651ab"
+ },
+ "ai_generated": true,
+ "review": null,
+ "cost_usd": {
+  "interviewer": 0.001951,
+  "agent": 0.006531,
+  "checker": 0.001672,
+  "total": 0.010153
+ }
+}
