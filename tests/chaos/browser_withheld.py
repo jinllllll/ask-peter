@@ -46,6 +46,16 @@ with sync_playwright() as p:
     for path in streams:
         name = path.stem
         msg, cls, text = run(pg, path)
+        if name.startswith('declined'):
+            # A canned decline: the fixed reply is shown, never the draft, and the Transcript tab labels its box as the shown answer.
+            check(CANARY not in text and "can't confirm" in text, f'{name}: the fixed reply is shown, not the draft')
+            pg.locator('#tab-transcript').click()
+            pg.wait_for_selector('#transcript .tx-list')
+            final = pg.locator('#transcript .tx-list').first.locator('.tx-msg').last.inner_text()
+            check('Shown answer (fixed reply)' in final and 'final draft' not in final and CANARY not in pg.locator('#transcript').inner_text(),
+                  f'{name}: the transcript box is labeled "Shown answer (fixed reply)" ({final[:60]!r})')
+            pg.locator('#tab-trace').click()
+            continue
         if name.startswith('control') or name.startswith('ungated'):
             check(name.startswith('ungated') or CANARY in text, f'{name}: the released answer is shown')
             check('withheld' not in cls and 'notice' not in cls, f'{name}: not shown as withheld')

@@ -44,7 +44,8 @@ class FakeAzureOpenAI {
   }
 }
 
-export const storage = { rateLimiterDown: false, attacks: [], judgedLive: [], shares: new Map(), counted: [] };
+// visitorIds: the verified visitor-cookie id (or null) each live question was counted under; visitorLimit: a refusal to return.
+export const storage = { rateLimiterDown: false, attacks: [], judgedLive: [], shares: new Map(), counted: [], visitorIds: [], visitorLimit: null };
 const handlers = {};
 
 // Table storage for shared runs (api/src/share.js): an in-memory table with the calls the share store makes.
@@ -77,8 +78,12 @@ if (MOCKS_AVAILABLE) {
   });
   mock.module(new URL('src/ratelimit.js', api).href, {
     namedExports: {
-      LIMITS: { perVisitorPerHour: 5 },
-      checkAndCount: async () => { if (storage.rateLimiterDown) throw new Error('table storage unreachable'); storage.counted.push('visitor'); return { ok: true, visitorRemaining: 4, bucket: 'chaos' }; },
+      LIMITS: { perVisitorPerHour: 5, ipPerHour: 20 },
+      checkAndCount: async (ip, at, o) => {
+        if (storage.rateLimiterDown) throw new Error('table storage unreachable');
+        storage.counted.push('visitor'); storage.visitorIds.push(o?.visitorId ?? null);
+        return storage.visitorLimit ?? { ok: true, visitorRemaining: 4, bucket: 'chaos' };
+      },
       reserveSpend: async () => true,
       addSpend: async () => {},
       checkAndCountCanary: async () => { storage.counted.push('canary'); return { ok: true, visitorRemaining: 6, bucket: 'canary' }; },

@@ -1134,6 +1134,12 @@ table.exp small { color: var(--muted); }
   .inc-chip, .inc-older > summary, .inc-run .btn { min-height: 44px; }
 }
 
+/* ---------- the judge's agreement on the System card (js/judge-agreement.js) ---------- */
+.sc-agreement { margin: 12px 0; }
+.sc-agreement .sc-agree-h { margin: 0 0 4px; }
+.sc-agreement .sc-agree { margin: 0 0 6px; padding-left: 18px; }
+.sc-agreement .sc-agree span { color: var(--text-2); }
+
 /* ---------- compare two eval runs (#/compare, js/compare.js) ---------- */
 .sc-compare { margin: 10px 0; }
 .sc-compare a { color: var(--blue-ink); font-weight: 500; text-underline-offset: 3px; }
@@ -1223,7 +1229,7 @@ table.exp small { color: var(--muted); }
 .fit-status.is-ev { background: var(--green-bg); color: #0f6a30; }
 .fit-status.is-partly { background: var(--blue-bg); color: var(--blue-ink); }
 .fit-status.is-not { background: var(--grey-bg); color: var(--grey-ink); }
-.fit-note { color: var(--orange-ink); font-size: 12.5px; }
+.fit-note { color: var(--muted); font-size: 12.5px; }
 .fit-srcs { display: flex; flex-wrap: wrap; gap: 6px; }
 .fit-src { min-height: 26px; padding: 2px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); font: 500 12px var(--font); color: var(--text); cursor: pointer; text-align: left; max-width: 100%; overflow-wrap: anywhere; }
 .fit-src:hover, .fit-src:focus-visible { border-color: var(--green); color: var(--green-ink); }

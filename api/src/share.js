@@ -5,7 +5,7 @@ import { clientIp, crossSiteBlocked, foreignOrigin, readBody, BodyTooLarge } fro
 import { ENTRIES, NAMES, idsIn } from './tools.js';
 import { assertsClaim } from './gate.js';
 import { fold } from './textnorm.js';
-import { NOTES as FIT_NOTE_TEXT } from './fit.js';
+import { NOTES as FIT_NOTE_TEXT, LEGACY_NOTES as FIT_LEGACY_NOTES } from './fit.js';
 
 /*
  * Shareable trace permalinks (/t/{id}), opt-in and off unless SHARE_ENABLED=true.
@@ -262,7 +262,7 @@ export function shareable(events) {
 /*
  * Fit checks (api/src/fit.js) share the same way, with a snapshot of their own: the extracted requirements (already
  * sanitized, and scrubbed again here), each row's status, its released evidence, its sources' ids and quotes, the
- * fixed downgrade note and the judge stamp. Never the job description: the server never stored it. Titles come from
+ * fixed note on a row a check didn't confirm (an earlier wording is shown in the current one) and the judge stamp. Never the job description: the server never stored it. Titles come from
  * the knowledge base and the Honest gaps block is rebuilt from the rows, so a stored snapshot can't add either.
  */
 const FIT_STATUSES = ['Evidenced', 'Partly evidenced', 'Not evidenced'];
@@ -277,7 +277,7 @@ export function fitSnapshot(fit) {
       evidence: claimed ? fitText(r.evidence, 400) : '',
       citations: claimed && Array.isArray(r.citations) ? r.citations.filter(c => ENTRY.has(c?.id)).slice(0, 3)
         .map(c => clean({ id: c.id, title: ENTRY.get(c.id).title, quote: typeof c.quote === 'string' ? fitText(c.quote, 200) || undefined : undefined })) : [],
-      note: FIT_NOTES.has(r.note) ? r.note : undefined, downgraded: r.downgraded === true ? true : undefined,
+      note: FIT_NOTES.has(r.note) ? r.note : Object.hasOwn(FIT_LEGACY_NOTES, r.note ?? '') ? FIT_LEGACY_NOTES[r.note] : undefined, downgraded: r.downgraded === true ? true : undefined,
     });
   }).filter(r => r.requirement);
   return {

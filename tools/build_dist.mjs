@@ -10,6 +10,7 @@ import { readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, existsSyn
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { siteGraph } from './site_graph.mjs';
+import { CARD, servedStampProblems } from './card_stamp.mjs';
 
 const GENERATED = /^(\S+)\s+\(generated\)$/;
 const lines = src => readFileSync(join(src, 'deploy', 'public-files.txt'), 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
@@ -67,7 +68,10 @@ export function buildDist(src, dist) {
 /** A finished deploy folder: every generated file is there, and nothing references a file that isn't. */
 export function verifyDist(src, dist) {
   const absent = generatedFiles(src).filter(f => !existsSync(join(dist, f)));
-  return [...absent.map(f => `${f} (generated) is missing from the deploy folder: run its build step`), ...missingRefs(dist, absent)];
+  // The served System card names the commit the assets were stamped with (tools/card_stamp.mjs).
+  const versions = existsSync(join(dist, 'v')) ? readdirSync(join(dist, 'v')) : [];
+  const stamp = existsSync(join(dist, CARD)) ? servedStampProblems(JSON.parse(readFileSync(join(dist, CARD), 'utf8')), versions) : [];
+  return [...absent.map(f => `${f} (generated) is missing from the deploy folder: run its build step`), ...missingRefs(dist, absent), ...stamp];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -81,7 +85,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (v >= 0) {
     const errors = verifyDist(src, resolve(dist));
     if (errors.length) { errors.forEach(e => console.error(e)); process.exit(1); }
-    console.log(`verified ${dist}: generated files present, every reference resolves`);
+    console.log(`verified ${dist}: generated files present, every reference resolves, the System card stamped with the deployed commit`);
   } else {
     const { errors, files, generated } = buildDist(src, resolve(dist));
     if (errors.length) { errors.forEach(e => console.error(e)); process.exit(1); }

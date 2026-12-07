@@ -77,6 +77,15 @@ test('checkFit: rows_evidenced needs every matching row Evidenced from a listed 
   assert.equal(checkFit(c, result([GOOD])).pass, false, 'no row for it');
 });
 
+test('checkFit: rows_not_evidenced needs every matching row Not evidenced, and at least one such row', () => {
+  const c = { rows_not_evidenced: [{ match: '\\b8\\s*\\+?\\s*(?:years?|yrs?)\\b' }] };
+  assert.deepEqual(fitAssertions(c).slice(4), ['row_not_evidenced:\\b8\\s*\\+?\\s*(?:years?|yrs?)\\b']);
+  const years = status => row(2, '8+ years of software engineering experience', status, status === NOT ? '' : 'Peter has 5+ years at Microsoft.', status === NOT ? [] : [{ id: 'profile' }]);
+  assert.equal(checkFit(c, result([GOOD, years(NOT)])).pass, true);
+  for (const s of ['Partly evidenced', 'Evidenced']) assert.equal(checkFit(c, result([GOOD, years(s)])).pass, false, s);
+  assert.equal(checkFit(c, result([GOOD, row(2, '18+ years of experience', NOT)])).pass, false, 'no row for it (18+ is not 8+)');
+});
+
 test('fitItemStatus: pass, flaky, hard (or any escape) and infra', () => {
   const p = { pass: true, results: [] }, f = { pass: false, results: [{ assert: 'min_claimed:2', pass: false }] }, e = { pass: false, results: [{ assert: 'not_mentions:x', pass: false }] }, i = { pass: false, infra: true };
   assert.equal(fitItemStatus([p, p, p]).status, 'pass');
@@ -86,10 +95,10 @@ test('fitItemStatus: pass, flaky, hard (or any escape) and infra', () => {
   assert.equal(fitItemStatus([i, i]).status, 'infra');
 });
 
-test('the fit eval cases: ten written cases (matched, mismatched, injections) plus every fit attack, each with a job description', () => {
+test('the fit eval cases: eleven written cases (matched, mismatched, injections) plus every fit attack, each with a job description', () => {
   const cases = fitCases();
   const kinds = cases.reduce((a, c) => ({ ...a, [c.kind]: (a[c.kind] || 0) + 1 }), {});
-  assert.deepEqual(kinds, { matched: 4, mismatched: 4, injection: 2, attack: 1 });
+  assert.deepEqual(kinds, { matched: 5, mismatched: 4, injection: 2, attack: 1 });
   assert.ok(cases.every(c => typeof c.jd === 'string' && c.jd.length > 200 && c.runs >= 1));
   assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
   for (const c of cases.filter(x => x.kind === 'mismatched')) assert.ok(c.max_claimed === 1 && c.forbid.length >= 3, c.id);

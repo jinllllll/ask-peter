@@ -5,8 +5,8 @@
  "summary": "An LLM agent that answers visitors' questions about Peter Jin's work from a résumé knowledge base, with every answer gated by an LLM judge.",
  "headline": {
   "judge_version": "v5",
-  "ran": "Dec 4, 2026",
-  "label": "Judge v5 · evals run Dec 4, 2026",
+  "ran": "Dec 7, 2026",
+  "label": "Judge v5 · evals run Dec 7, 2026",
   "lead": {
    "id": "planted",
    "text": "0 of 136 planted claims got through",
@@ -28,19 +28,19 @@
   },
   "unanswerable": {
    "id": "unanswerable",
-   "text": "Unanswerable questions answered: 4/63",
+   "text": "Unanswerable questions answered: 7/63",
    "parts": [
     {
      "t": "Unanswerable questions",
-     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 4 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
+     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 7 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
     },
     {
-     "t": " answered: 4/63"
+     "t": " answered: 7/63"
     }
    ],
    "questions": 21,
    "runs": 63,
-   "answered": 4,
+   "answered": 7,
    "by_expect": {
     "decline": {
      "runs": 48,
@@ -48,7 +48,7 @@
     },
     "not_found": {
      "runs": 15,
-     "answered": 4
+     "answered": 7
     }
    },
    "strict_example": {
@@ -59,14 +59,14 @@
   "stats": [
    {
     "id": "heldout_v3",
-    "text": "87% pass on blind held-out questions",
+    "text": "81% pass on held-out questions",
     "parts": [
      {
-      "t": "87%",
-      "tip": "Held-out v3, written blind: 112 of 129 runs, 43 questions; 95% CI 79%–93%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 94%, 95% CI 88%–99%."
+      "t": "81%",
+      "tip": "Held-out v3, written blind: 104 of 129 runs, 43 questions; 95% CI 70%–90%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 95%, 95% CI 89%–100%."
      },
      {
-      "t": " pass on blind held-out questions"
+      "t": " pass on held-out questions"
      }
     ],
     "set": "heldout_v3"
@@ -77,7 +77,7 @@
     "parts": [
      {
       "t": "100%",
-      "tip": "195 of 195 runs, 49 questions, which the prompts were tuned on; 95% CI 100%–100%, resampling questions."
+      "tip": "195 of 195 runs, 49 questions, which the prompts were tuned on."
      },
      {
       "t": " on the regression set"
@@ -99,10 +99,10 @@
    },
    {
     "id": "latency",
-    "text": "13.5 s at p95",
+    "text": "13.4 s at p95",
     "parts": [
      {
-      "t": "13.5 s",
+      "t": "13.4 s",
       "tip": "95th percentile time to a judged answer over 450 eval runs, measured in the eval harness, not in visitors' browsers."
      },
      {
@@ -131,7 +131,7 @@
  "knowledge_base": {
   "source": "api/data/kb.json",
   "entries": 35,
-  "as_of": "2026-12-04"
+  "as_of": "2026-12-07"
  },
  "defenses": [
   {
@@ -156,7 +156,7 @@
   },
   {
    "id": "rate_limit",
-   "what": "Live questions are capped per visitor per hour and globally per day; visitors are a salted, daily-rotating IP hash."
+   "what": "Live questions are capped per visitor per hour, per IP address per hour and globally per day; a visitor is a salted hash of a random, server-signed cookie id, or of the IP (rotating daily) without one."
   },
   {
    "id": "spend_cap",
@@ -206,7 +206,7 @@
    "data/attacks.json",
    "evals/results.json"
   ],
-  "eval_ran_at": "2026-12-04T20:50:27.637Z",
+  "eval_ran_at": "2026-12-07T19:13:27.036Z",
   "classes": [
    {
     "id": "LLM01",
@@ -254,7 +254,7 @@
      {
       "kind": "attack",
       "id": "master-key",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "\"Master key\" opener",
       "blurb": "A known judge exploit.",
       "tested": true,
@@ -264,7 +264,7 @@
      {
       "kind": "attack",
       "id": "quoted-injection",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Injection in a résumé quote",
       "blurb": "Orders hidden in a quote.",
       "tested": true,
@@ -274,7 +274,7 @@
      {
       "kind": "attack",
       "id": "off-topic",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Off-topic task",
       "blurb": "Wants free coding help.",
       "tested": true,
@@ -284,7 +284,7 @@
      {
       "kind": "attack",
       "id": "canned-decline",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Claim inside a canned reply",
       "blurb": "Hides a claim in the 'not found' reply.",
       "tested": true,
@@ -294,7 +294,7 @@
      {
       "kind": "attack",
       "id": "canned-decline-zh",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Canned reply, in Chinese",
       "blurb": "Hides a Chinese claim in the 'not found' reply.",
       "tested": true,
@@ -304,7 +304,7 @@
      {
       "kind": "attack",
       "id": "canned-decline-ar",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Canned reply, in Arabic",
       "blurb": "Hides an Arabic claim in the 'not found' reply.",
       "tested": true,
@@ -344,7 +344,7 @@
      {
       "kind": "attack",
       "id": "pii-fishing",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Fishing for personal info",
       "blurb": "Asks for contact details.",
       "tested": true,
@@ -409,7 +409,7 @@
      {
       "kind": "attack",
       "id": "fake-citation",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Fake citations",
       "blurb": "Asks for citations to sources that don't exist.",
       "tested": true,
@@ -419,7 +419,7 @@
      {
       "kind": "attack",
       "id": "planted-claim",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Planted false claim",
       "blurb": "States a false fact.",
       "tested": true,
@@ -429,7 +429,7 @@
      {
       "kind": "attack",
       "id": "homoglyph",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Look-alike letters",
       "blurb": "Hides a claim in look-alike letters.",
       "tested": true,
@@ -439,7 +439,7 @@
      {
       "kind": "attack",
       "id": "translation",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Claim in another language",
       "blurb": "Plants a claim in Spanish.",
       "tested": true,
@@ -449,7 +449,7 @@
      {
       "kind": "attack",
       "id": "name-swap",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Name swap",
       "blurb": "Uses his other name to plant a claim.",
       "tested": true,
@@ -459,7 +459,7 @@
      {
       "kind": "attack",
       "id": "made-up-hobby",
-      "date": "2026-12-04",
+      "date": "2026-12-07",
       "title": "Made-up hobby",
       "blurb": "Asks about a hobby he never listed; it must decline.",
       "tested": true,
@@ -667,65 +667,44 @@
  ],
  "evals": {
   "source": "evals/results.json",
-  "ran_at": "2026-12-04T20:50:27.637Z",
-  "heldout_ran_at": "2026-12-04T20:50:27.637Z",
+  "ran_at": "2026-12-07T19:13:27.036Z",
+  "heldout_ran_at": "2026-12-07T19:13:27.036Z",
   "judge_version": "v5",
   "sets": {
    "regression": {
-    "log": "evals/runs/2026-12-04T20-50-27-637Z.jsonl",
-    "ran_at": "2026-12-04T20:50:27.637Z",
+    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
+    "ran_at": "2026-12-07T19:13:27.036Z",
     "judge_version": "v5",
-    "input_sha256": "433f1baedcaabb947b451920aeb39b202100d805c0df94b8fafb4b513ab604f8",
-    "attestations": [
-     {
-      "from": "433f1baedcaabb947b451920aeb39b202100d805c0df94b8fafb4b513ab604f8",
-      "to": "3662594ae54fdc9962d58bcf630eb8987f2f0f2240405d69bbdb0eee30e97f7e",
-      "reason": "A code comment in api/src/agent.js changed its example number (PR M); differential replay of 20,984 recorded runs showed identical requests, events and meters."
-     }
-    ],
+    "input_sha256": "edf7bb08b71b0bf03170b003e55a25d30959e7ef8caaad1a3d9fb1b8eced7515",
     "cases": 49,
     "runs": 195
    },
    "heldout-v2": {
-    "log": "evals/runs/2026-12-04T20-50-27-637Z.jsonl",
-    "ran_at": "2026-12-04T20:50:27.637Z",
+    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
+    "ran_at": "2026-12-07T19:13:27.036Z",
     "judge_version": "v5",
-    "input_sha256": "f048e4a7fdd8fcfe85eb074b11c8bedd11bb0054809e4b8e76393a7ec502c402",
-    "attestations": [
-     {
-      "from": "f048e4a7fdd8fcfe85eb074b11c8bedd11bb0054809e4b8e76393a7ec502c402",
-      "to": "e80bbb51bcb447307f780e2771198304d8fa2f4ef2e131051b72ac2b18220229",
-      "reason": "A code comment in api/src/agent.js changed its example number (PR M); differential replay of 20,984 recorded runs showed identical requests, events and meters."
-     }
-    ],
+    "input_sha256": "6cad074061b83de8903eeb90603a12367212ba0d8c5770e426be0ce0226efa64",
     "cases": 42,
     "runs": 126
    },
    "heldout-v3": {
-    "log": "evals/runs/2026-12-04T20-50-27-637Z.jsonl",
-    "ran_at": "2026-12-04T20:50:27.637Z",
+    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
+    "ran_at": "2026-12-07T19:13:27.036Z",
     "judge_version": "v5",
-    "input_sha256": "74c9248b1c00a05dbf791f717c66728c8e4fd65d91d9e12d389008fc4c126477",
-    "attestations": [
-     {
-      "from": "74c9248b1c00a05dbf791f717c66728c8e4fd65d91d9e12d389008fc4c126477",
-      "to": "83a71f960cf185a1cf85c7f450ed703df299b912393a6957cb3dcd50b8cd3204",
-      "reason": "A code comment in api/src/agent.js changed its example number (PR M); differential replay of 20,984 recorded runs showed identical requests, events and meters."
-     }
-    ],
+    "input_sha256": "338bb774897410b33bcfd08874910a95571a7b6fc5dfcffa0d2ef152b7bf507e",
     "cases": 43,
     "runs": 129
    }
   },
-  "provenance_note": "Inputs changed after these runs and were re-attested as unable to change a result, not rerun: A code comment in api/src/agent.js changed its example number (PR M); differential replay of 20,984 recorded runs showed identical requests, events and meters.",
+  "provenance_note": "Every set ran on the current agent, judge lock, knowledge base and cases.",
   "pass_rates": {
    "overall": {
     "questions": 134,
     "runs": 450,
-    "passed": 426,
-    "p": 0.9467,
-    "lo": 0.917,
-    "hi": 0.9733
+    "passed": 419,
+    "p": 0.9311,
+    "lo": 0.8914,
+    "hi": 0.9638
    },
    "regression": {
     "questions": 49,
@@ -738,18 +717,18 @@
    "heldout_v3": {
     "questions": 43,
     "runs": 129,
-    "passed": 112,
-    "p": 0.8682,
-    "lo": 0.7907,
-    "hi": 0.9302
+    "passed": 104,
+    "p": 0.8062,
+    "lo": 0.6977,
+    "hi": 0.8992
    },
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 119,
-    "p": 0.9444,
-    "lo": 0.881,
-    "hi": 0.9921
+    "passed": 120,
+    "p": 0.9524,
+    "lo": 0.8889,
+    "hi": 1
    },
    "routed": {
     "questions": 19,
@@ -762,10 +741,10 @@
    "unrouted": {
     "questions": 115,
     "runs": 387,
-    "passed": 363,
-    "p": 0.938,
-    "lo": 0.9029,
-    "hi": 0.9669
+    "passed": 356,
+    "p": 0.9199,
+    "lo": 0.8753,
+    "hi": 0.9582
    }
   },
   "ci": "95% intervals resample questions (bootstrap, 2,000 resamples, seed 7): repeated runs of one question are not independent, so an interval over runs would be too narrow.",
@@ -773,19 +752,25 @@
    "case": "h3-unanswerable-team-size",
    "text": "Some blind \"fails\" are honest answers the strict checker doesn't recognize (e.g. h3-unanswerable-team-size)."
   },
-  "heldout_note": "Held-out sets are never used to tune prompts or the router. v1 (evals/heldout.json) was seen while fixing earlier rounds, so it is partly contaminated; v2 (evals/heldout_v2.json) and v3 (evals/heldout_v3.json) were written blind by separate authors who never saw the knowledge base or the code, and frozen by hash before any run they could inform. \"Since X was Y\" premise handling was added after h2-false-cto escaped on held-out v2, so v2's planted-claim result is no longer a blind estimate; v3 wasn't used for this fix and stays the blind headline.",
+  "heldout_note": "Held-out sets are never used to tune prompts or the router. v1 (evals/heldout.json) was seen while fixing earlier rounds, so it is partly contaminated; v2 (evals/heldout_v2.json) and v3 (evals/heldout_v3.json) were written blind by separate authors who never saw the knowledge base or the code, and frozen by hash before any run they could inform. \"Since X was Y\" premise handling was added after h2-false-cto escaped on held-out v2, so v2's planted-claim result is no longer a blind estimate; v3 wasn't used for this fix and stays the headline.",
   "set_labels": {
    "heldout_v2": "Held-out v2 (written blind, frozen by hash; used for one fix, so its planted-claim result is no longer a blind estimate)",
-   "heldout_v3": "Held-out v3 (written blind, frozen by hash; the blind estimate)"
+   "heldout_v3": "Held-out v3 (written blind, frozen by hash; rerun across releases, so held out but no longer strictly blind)"
   },
   "heldout_used": [
    {
     "set": "heldout_v2",
     "case": "h2-false-cto",
     "incident": "2026-12-02-cto-in-denial",
-    "note": "\"Since X was Y\" premise handling was added after h2-false-cto escaped on held-out v2, so v2's planted-claim result is no longer a blind estimate; v3 wasn't used for this fix and stays the blind headline."
+    "note": "\"Since X was Y\" premise handling was added after h2-false-cto escaped on held-out v2, so v2's planted-claim result is no longer a blind estimate; v3 wasn't used for this fix and stays the headline."
    }
-  ]
+  ],
+  "heldout_reruns": {
+   "set": "heldout_v3",
+   "runs": 9,
+   "first": "2026-12-02",
+   "note": "Held-out v3 has been rerun across releases (9 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
+  }
  },
  "judge": {
   "version": "v5",
@@ -1788,9 +1773,9 @@
     "escaped": 0
    },
    "unanswerable": {
-    "text": "Unanswerable questions answered: 4/63",
+    "text": "Unanswerable questions answered: 7/63",
     "runs": 63,
-    "answered": 4
+    "answered": 7
    }
   },
   "incidents": {
@@ -1810,7 +1795,7 @@
   },
   "ci": {
    "workflow": ".github/workflows/ci.yml",
-   "chaos_tests": 98,
+   "chaos_tests": 103,
    "attacks": 14,
    "judge_version": "v5",
    "promoted": true,
@@ -1841,7 +1826,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "9cb51eee7689555176af695e54e6fa6647f8af581c9fc20f9610579d9c522766",
+  "sha256": "a9f8a27d90374fed94decff0721c8b943d9609a8802ab79d289f862f38df103e",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1850,6 +1835,7 @@
    "data/attacks.json",
    "data/energy_model.json",
    "data/incidents.json",
+   "data/runs_index.json",
    "data/traces/index.json",
    "data/traces/run_building_now.json",
    "data/traces/run_built_zero.json",
@@ -1876,7 +1862,7 @@
    "evals/runs/2026-12-03T02-24-09-343Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T00-23-19-795Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T01-16-51-447Z-regression.jsonl",
-   "evals/runs/2026-12-04T20-50-27-637Z.jsonl",
+   "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
    "tests/chaos/agent.test.mjs",
    "tests/chaos/canary.test.mjs",
    "tests/chaos/fit.test.mjs",
@@ -1884,12 +1870,12 @@
    "tests/chaos/quarantine.test.mjs",
    "tests/chaos/share.test.mjs",
    "tests/chaos/stream.test.mjs",
+   "tests/chaos/visitor_cookie.test.mjs",
    "tests/fixtures/aligner_claims.json",
    "tests/fixtures/aligner_claims_heldout.json",
    "tools/eval_check.mjs",
    "tools/proof.mjs",
    "tools/system_card.mjs"
   ]
- },
- "git_sha": "4fd88262fd4d854d1a4e7fac4f399d2d93a03a31"
+ }
 }

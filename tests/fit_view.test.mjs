@@ -9,7 +9,7 @@ const RESULT = {
   rows: [
     { n: 1, requirement: 'Experience building offline evaluation platforms', status: 'Evidenced', evidence: 'Peter was a founding engineer of an offline evaluation platform.', citations: [{ id: 'cs-offline-eval', title: 'Offline evaluation platform', quote: 'gates every model and orchestration release' }] },
     { n: 2, requirement: 'Experience with CI/CD and release engineering', status: 'Partly evidenced', evidence: 'Peter built staged releases with approval gates.', citations: [{ id: 'cs-release-engineering', title: 'Release engineering' }] },
-    { n: 3, requirement: 'Experience with Kubernetes operators', status: 'Not evidenced', evidence: '', citations: [], note: 'Downgraded: it names something the knowledge base never mentions.', downgraded: true },
+    { n: 3, requirement: 'Experience with Kubernetes operators', status: 'Not evidenced', evidence: '', citations: [], note: "Not shown: it names something the knowledge base doesn't mention.", downgraded: true },
     { n: 4, requirement: 'Strong <b>written</b> communication', status: 'Not evidenced', evidence: '', citations: [] },
   ],
   judge: { version: 'v5', model: 'gpt-5-mini', ok: true }, checked_at: '2026-12-04',
@@ -23,7 +23,7 @@ test('the table: one row per requirement with its status, evidence and source pi
   assert.match(t, /fit-status is-ev">Evidenced/);
   assert.match(t, /fit-status is-partly">Partly evidenced/);
   assert.match(t, /data-row="0" data-cite="0"[^>]*>Offline evaluation platform<\/button>/);
-  assert.match(t, /class="fit-note">Downgraded: it names something the knowledge base never mentions\./);
+  assert.match(t, /class="fit-note">Not shown: it names something the knowledge base doesn&#39;t mention\./);
   assert.ok(t.includes(NOT_EVIDENCED_TEXT));
   assert.ok(t.includes('Strong &lt;b&gt;written&lt;/b&gt; communication') && !t.includes('<b>written'));
   assert.match(t, /data-label="Requirement"/, 'cells carry labels for the stacked phone layout');
@@ -60,7 +60,7 @@ test('Copy as text: every row, its status, evidence and sources, the gaps and th
   const t = fitPlainText(RESULT);
   assert.ok(t.startsWith('Fit check: Peter Jin (Peng Jin)'));
   assert.match(t, /1\. Experience building offline evaluation platforms\n {3}Status: Evidenced\n {3}Evidence: Peter was a founding engineer of an offline evaluation platform\.\n {3}Sources: Offline evaluation platform \("gates every model and orchestration release"\)/);
-  assert.match(t, /3\. Experience with Kubernetes operators\n {3}Status: Not evidenced\n {3}Downgraded: it names something/);
+  assert.match(t, /3\. Experience with Kubernetes operators\n {3}Status: Not evidenced\n {3}Not shown: it names something/);
   assert.match(t, /Honest gaps\nNot evidenced in Peter's knowledge base:\n- Experience with Kubernetes operators\n- Strong <b>written<\/b> communication\nOnly partly evidenced:\n- Experience with CI\/CD and release engineering/);
   assert.match(t, /Checked by judge v5 · Dec 4, 2026\nhttps:\/\/peterjin\.dev\/#\/fit$/);
 });

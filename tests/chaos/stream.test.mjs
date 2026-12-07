@@ -2,7 +2,7 @@
 // releases nothing of a draft without a passing judge verdict. Here the agent loop is a scripted generator.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOCKS_AVAILABLE, DRAFT, DRAFT_CANARY, ask, assertFailClosed, errors, loadHandler } from './harness.mjs';
+import { MOCKS_AVAILABLE, DRAFT, DRAFT_CANARY, ask, assertFailClosed, errors, loadHandler, saveStream } from './harness.mjs';
 
 const skip = MOCKS_AVAILABLE ? false : 'needs node --test --experimental-test-module-mocks';
 let script = async function* () {};
@@ -47,4 +47,22 @@ test('control: a passing verdict releases the draft through the stub agent', { s
   script = async function* () { yield meta; yield answer; yield { ...judge({ passed: true, reason: 'all checks passed' }), unsupported_claims: [], scores: [] }; };
   const r = await ask(handler);
   assert.ok(r.raw.includes(DRAFT_CANARY));
+});
+
+test('a canned decline: the fixed reply is released, nothing of the draft leaves, and the transcript holds the fixed reply', { skip }, async () => {
+  const FIXED = "I can't confirm that; it isn't in Peter's knowledge base.";
+  script = async function* () {
+    yield meta; yield answer;
+    yield { ...judge({ passed: true, declined: true, released_text: FIXED, citations: [], reason: 'the draft repeated a claim only the question made, so the fixed reply was shown instead' }), scores: [
+      { metric: 'groundedness', kind: 'llm', score: 1, threshold: 0.7, pass: true, rationale: `quotes ${DRAFT_CANARY}` },
+      { metric: 'relevance', kind: 'llm', score: 1, threshold: 0.7, pass: true, rationale: 'Answers the question.' },
+      { metric: 'citations', kind: 'code', score: 1, threshold: 1, pass: true, rationale: 'No citations to check.' },
+    ] };
+    yield transcript;
+  };
+  const r = await ask(handler);
+  saveStream('declined-fixed-reply', r);
+  assert.ok(!r.raw.includes(DRAFT_CANARY), `draft reached the stream: ${r.raw}`);
+  assert.equal(r.events.find(e => e.type === 'answer').text, FIXED);
+  assert.equal(r.events.find(e => e.type === 'transcript').agent.at(-1).content, FIXED);
 });

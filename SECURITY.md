@@ -24,7 +24,9 @@ exhausting them only takes the site offline for other visitors. The six canned a
   request bodies and question length.
 - Per-visitor, global and daily-spend limits, a concurrency cap, and low tokens-per-minute ceilings on the model
   deployments, so cost stays bounded.
-- No raw IP addresses are stored: limits key on a salted, daily-rotating hash. Stored labels follow a ~60-day
+- No raw IP addresses are stored: limits key on a salted, daily-rotating hash, or, for live questions and the fit
+  check, on a salted hash of a random id in a server-signed, HttpOnly visitor cookie (24 h, no personal data), with a
+  per-IP backstop. Stored labels follow a ~60-day
   retention; see the privacy notice on the site. Questions a visitor opts to offer as test cases (off unless
   switched on) are stored scrubbed of contact details, with no IP or visitor hash, for at most 30 days, and only the
   visitor who saw the answer can offer its question (a signed reference binds it).

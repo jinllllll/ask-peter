@@ -2,12 +2,14 @@
 //   node tools/offline_checks.mjs
 // 1. the router's routing table (evals/cases.json router_checks) against routeQuestion
 // 2. the recorded suggested answers don't repeat each other (chip_bar.mjs chipOverlaps)
-// 3. data/system_card.json is fresh: its input hash matches the current inputs
+// 3. data/system_card.json is fresh: its input hash matches the current inputs, and it carries no commit stamp (the
+//    deployed copy is stamped at build time: tools/card_stamp.mjs)
 // 4. evals/fit_results.json (the fit-check evals, tools/run_fit_evals.mjs) is current for its inputs, once it exists
 import { readFileSync, existsSync } from 'node:fs';
 import { chipOverlaps } from './chip_bar.mjs';
 import { readRecordedRuns, shownAnswer } from './traces.mjs';
 import { inputHash } from './system_card.mjs';
+import { committedStampProblems } from './card_stamp.mjs';
 import { fitInputHash, fitCases, FIT_RESULTS } from './fit_results.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -28,9 +30,8 @@ const checks = {
   },
   'system-card'() {
     const card = read('data/system_card.json');
-    const now = inputHash(root);
-    return card.generated_from?.sha256 === now ? 'data/system_card.json matches its inputs'
-      : [`data/system_card.json is stale (inputs changed); run: node tools/system_card.mjs`];
+    const bad = [...(card.generated_from?.sha256 === inputHash(root) ? [] : ['data/system_card.json is stale (inputs changed); run: node tools/system_card.mjs']), ...committedStampProblems(card)];
+    return bad.length ? bad : 'data/system_card.json matches its inputs and carries no commit stamp';
   },
   'fit-results'() {
     if (!existsSync(new URL(FIT_RESULTS, root))) return `skipped: ${FIT_RESULTS} doesn't exist yet (run: node tools/run_fit_evals.mjs --eval-deployments)`;

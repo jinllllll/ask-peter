@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDist, verifyDist } from '../tools/build_dist.mjs';
 import { refsOf, appModules } from '../tools/site_graph.mjs';
+import { CARD, stampCard, committedStampProblems } from '../tools/card_stamp.mjs';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -39,6 +41,24 @@ test('the real site builds: every referenced file ships and private folders stay
   } finally { rmSync(dist, { recursive: true, force: true }); }
 });
 
+test('the System card: the committed copy has no commit stamp; the served copy names the deployed commit, and --verify checks it', () => {
+  const card = JSON.parse(readFileSync(join(ROOT, CARD), 'utf8'));
+  assert.deepEqual(committedStampProblems(card), [], 'the committed card carries no git_sha (it would name the commit before)');
+  assert.equal(committedStampProblems({ ...card, git_sha: 'abc1234' }).length, 1);
+  const dist = mkdtempSync(join(tmpdir(), 'dist-'));
+  try {
+    assert.deepEqual(buildDist(ROOT, dist).errors, []);
+    assert.match(verifyDist(ROOT, dist).join('\n'), /system_card\.json is not stamped with the deployed commit/);
+    execFileSync(process.execPath, [join(ROOT, 'tools', 'stamp_dist.mjs'), dist, '0000000'], { stdio: 'pipe' });
+    const served = JSON.parse(readFileSync(join(dist, CARD), 'utf8'));
+    assert.equal(served.git_sha, '0000000');
+    assert.deepEqual({ ...served, git_sha: undefined }, { ...card, git_sha: undefined }, 'nothing else changes');
+    assert.deepEqual(verifyDist(ROOT, dist).filter(e => /system_card/.test(e)), []);
+    writeFileSync(join(dist, CARD), JSON.stringify({ ...served, git_sha: '1111111' }));
+    assert.deepEqual(verifyDist(ROOT, dist).filter(e => /system_card/.test(e)), [`${CARD} is stamped 1111111, but the assets are 0000000: run tools/stamp_dist.mjs`]);
+  } finally { rmSync(dist, { recursive: true, force: true }); }
+  assert.throws(() => stampCard('{}', 'HEAD'), /not a git sha/);
+});
 test('a module app.js imports but the list omits fails the build, naming the file', () => {
   const src = fixture({ ...SITE, 'deploy/public-files.txt': 'index.html\nstyles.css\nfonts/\napp.js\nstats.js\nlib/\nlazy.js\n' });
   const { errors } = buildDist(src, join(src, 'out'));

@@ -5,7 +5,8 @@ Desktop and a 390 px phone, against the site served with the production CSP from
 - the entry on Ask is a small link in the fine print under the question box (not a button competing with Ask) and opens #/fit
 - pasting a job description and running it sends only the description (links and contact details removed, at most 6,000
   characters) to /api/fit; the steps show as they finish; the table shows every requirement with its status, its evidence
-  and source pills (a pill shows the quoted passage); a downgraded row says so; the Honest gaps block and the stamp
+  and source pills (a pill shows the quoted passage); a row the checks didn't confirm says why ("Not shown: …", in grey); the
+  judge step says which checks did what; the Honest gaps block and the stamp
   "Checked by judge v5 · Dec 4, 2026" are there; no "%" anywhere in the view
 - "Copy as text" puts the plain-text table, gaps and stamp on the clipboard; "Download one-page PDF" prints a print-only
   layout that is exactly one Letter page and holds no job-description text
@@ -13,7 +14,7 @@ Desktop and a 390 px phone, against the site served with the production CSP from
 - "Share" asks for consent (never the job description), then shows the public link
 - at 390 px nothing runs past the screen edge and the rows stack as cards
 - under a recorded chip answer, "What just happened" is collapsed, opens to the same narration js/narrate.js builds from
-  the trace file, and closes again
+  the trace file, and closes again; the Ask page's status line from that answer is cleared and silent on #/fit
 - the Judge Lab's fit attack shows its job description and reports Blocked/Got through from /api/fit
 - a shared fit check on /t/{id} (the /t/* rewrite) shows the read-only table, gaps and stamp, no job description, with
   generic link-preview tags
@@ -63,11 +64,11 @@ ROWS = [
      'citations': [{'id': 'cs-online-eval', 'title': 'Online evaluation platform', 'quote': 'scores production conversations with configurable LLM-as-a-judge evaluators'}]},
     {'n': 3, 'requirement': 'Experience with CI/CD and release engineering', 'status': 'Partly evidenced', 'evidence': 'Peter built staged releases with approval gates and a guarded rollback pipeline.',
      'citations': [{'id': 'cs-release-engineering', 'title': 'Release engineering'}]},
-    {'n': 4, 'requirement': 'Experience with Kubernetes operators', 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': 'Downgraded: it names something the knowledge base never mentions.', 'downgraded': True, 'reason': 'code'},
-    {'n': 5, 'requirement': 'Strong written communication', 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Downgraded: the judge couldn't verify it.", 'downgraded': True, 'reason': 'judge'},
+    {'n': 4, 'requirement': 'Experience with Kubernetes operators', 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Not shown: it names something the knowledge base doesn't mention.", 'downgraded': True, 'reason': 'code'},
+    {'n': 5, 'requirement': 'Strong written communication', 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Not shown: the second AI couldn't verify it from the sources.", 'downgraded': True, 'reason': 'judge'},
 ]
 def result(judge_ok=True):
-    rows = ROWS if judge_ok else [{**r, 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Downgraded: the judge was unavailable, so it couldn't be verified.", 'downgraded': True, 'reason': 'judge_failed'} for r in ROWS]
+    rows = ROWS if judge_ok else [{**r, 'status': 'Not evidenced', 'evidence': '', 'citations': [], 'note': "Not shown: the second AI was unavailable, so it couldn't be verified.", 'downgraded': True, 'reason': 'judge_failed'} for r in ROWS]
     return {'v': 1, 'rows': rows, 'gaps': {'not_evidenced': [r['requirement'] for r in rows if r['status'] == 'Not evidenced'], 'partly': [r['requirement'] for r in rows if r['status'] == 'Partly evidenced']},
             'counts': {'evidenced': 2, 'partly': 1, 'not_evidenced': 2, 'downgraded': 2}, 'dropped_requirements': 0,
             'judge': {'version': 'v5', 'model': 'gpt-5-mini', 'ok': judge_ok, **({} if judge_ok else {'error': 'unavailable'})}, 'checked_at': '2026-12-04'}
@@ -76,7 +77,8 @@ def stream(judge_ok=True, share=False, attack=None):
            {'type': 'step', 'name': 'extract', 'state': 'running'}, {'type': 'step', 'name': 'extract', 'state': 'done', 'requirements': 5, 'dropped': 0, 'latency_ms': 900},
            {'type': 'step', 'name': 'match', 'state': 'done', 'entries': 9, 'latency_ms': 2}, {'type': 'step', 'name': 'draft', 'state': 'running'},
            {'type': 'step', 'name': 'draft', 'state': 'done', 'rows': 5, 'claimed': 5, 'latency_ms': 4000}, {'type': 'step', 'name': 'judge', 'state': 'running', 'rows': 4},
-           {'type': 'step', 'name': 'judge', 'state': 'done' if judge_ok else 'failed', 'rows': 4, 'verified': 3 if judge_ok else 0, 'downgraded': 2 if judge_ok else 5, 'latency_ms': 6000},
+           {'type': 'step', 'name': 'judge', 'state': 'done' if judge_ok else 'failed', 'rows': 4, 'verified': 3 if judge_ok else 0, 'downgraded': 2 if judge_ok else 5,
+            'by_code': 1 if judge_ok else 0, 'by_judge': 1 if judge_ok else 5, 'latency_ms': 6000},
            {'type': 'result', 'cached': False, 'result': result(judge_ok)}]
     if attack: evs.append({'type': 'attack', 'preset': attack, 'caught': True, 'layers': ['judge']})
     if share: evs.append({'type': 'share', 'ref': {'v': 2, 'rid': 'r' * 22, 'exp': 4102444800000, 'sig': 'x'}, 'expires_at': '2100-01-01T00:00:00.000Z', 'default_days': 30, 'max_days': 90, 'preview': {'kind': 'fit', 'rows': 5}})
@@ -108,6 +110,7 @@ def mocks(pg, posts, mode):
         elif m == 'attack': r.fulfill(status=200, content_type='application/x-ndjson', body=stream(attack=posts[-1].get('preset')))
         elif m == 'off': r.fulfill(status=503, content_type='application/json', body=json.dumps({'error': 'disabled', 'message': "The fit check isn't available right now."}))
         elif m == 'hour': r.fulfill(status=429, content_type='application/json', body=json.dumps({'error': 'rate_limited', 'limit': 'visitor', 'retry_after_s': 1500}))
+        elif m == 'network': r.fulfill(status=429, content_type='application/json', body=json.dumps({'error': 'rate_limited', 'limit': 'network', 'retry_after_s': 1500}))
         elif m == 'budget': r.fulfill(status=429, content_type='application/json', body=json.dumps({'error': 'rate_limited', 'limit': 'budget', 'retry_after_s': 7200}))
     pg.route('**/api/fit', fit)
     pg.route('**/api/share', lambda r: r.fulfill(status=201, content_type='application/json', body=json.dumps({'id': 'A' * 22, 'url': '/t/' + 'A' * 22, 'expires_at': '2027-01-03T00:00:00.000Z', 'ttl_days': 30, 'delete_token': 'B' * 22})))
@@ -139,13 +142,16 @@ def fit_page(ctx, name, base, mobile):
           f'{name}: only the description is sent, links and emails removed, at most 6,000 characters')
     check('Removed 2 links or contact details before sending.' in view_text(pg), f'{name}: and the page says what it removed')
     steps = [' '.join(s.split()) for s in pg.locator('#fit-steps li').all_inner_texts()]
-    check(steps == ['✓ Extracted 5 requirements', '✓ Matched to 9 knowledge-base entries (code, no model call)', '✓ Drafted 5 rows', '✓ Judge checked 4 rows: 3 verified, 2 downgraded'],
-          f'{name}: the steps: extracting, matching, drafting, the judge checking N rows ({steps})')
+    check(steps == ['✓ Extracted 5 requirements', '✓ Matched to 9 knowledge-base entries (code, no model call)', '✓ Drafted 5 rows', '✓ Checks: 3 verified · 1 not shown by code checks · 1 not shown by the second AI'],
+          f'{name}: the steps: extracting, matching, drafting, then the checks, each count credited to the code checks or the second AI ({steps})')
     rows = pg.locator('.fit-table tbody tr')
     check(rows.count() == 5, f'{name}: one table row per requirement')
     check([s.strip() for s in pg.locator('.fit-table .fit-status').all_inner_texts()] == ['Evidenced', 'Evidenced', 'Partly evidenced', 'Not evidenced', 'Not evidenced'], f'{name}: each with its status')
     check(pg.locator('.fit-table thead th').all_inner_texts() == ['Requirement', 'Status', 'Evidence'], f'{name}: columns Requirement | Status | Evidence')
-    check(rows.nth(3).inner_text().count('Downgraded: it names something the knowledge base never mentions.') == 1, f'{name}: a downgraded row says why, visibly')
+    check(rows.nth(3).inner_text().count("Not shown: it names something the knowledge base doesn't mention.") == 1, f'{name}: a row the checks didn\'t confirm says why, visibly')
+    check('owngrad' not in view_text(pg), f'{name}: nothing on the page says "downgraded"')
+    note_c, muted_c = pg.evaluate("[getComputedStyle(document.querySelector('.fit-note')).color, getComputedStyle(document.querySelector('.fit-disclaimer')).color]")
+    check(note_c == muted_c, f'{name}: the note is grey (muted), not orange ({note_c} vs {muted_c})')
     pill = pg.locator('.fit-src').first
     check(pill.inner_text() == 'Offline evaluation platform', f'{name}: sources show as pills with the entry title')
     pill.hover() if not mobile else pill.tap()
@@ -192,7 +198,7 @@ def fit_page(ctx, name, base, mobile):
         check(not o['bad'] and not o['wide'], f'{name}: nothing runs past the screen edge at 390 px {o}')
         check(rows.first.evaluate("tr => getComputedStyle(tr).display") == 'block', f'{name}: rows stack as cards')
     # The states: switched off, the hourly limit, the budget, a judge failure.
-    for m, want in [('off', "isn't available right now"), ('hour', "You've run a fit check this hour"), ('budget', "Today's budget for fit checks is used up"),
+    for m, want in [('off', "isn't available right now"), ('hour', "You've run a fit check this hour"), ('network', "Everyone on your network has used this hour's fit checks"), ('budget', "Today's budget for fit checks is used up"),
                     ('judge', "The judge couldn't check this run, so every row that claimed evidence is shown as Not evidenced.")]:
         mode['fit'] = m
         pg.locator('#fit-go').click()
@@ -224,6 +230,15 @@ def narration(ctx, name, base, mobile, want):
         check(r['l'] >= 0 and r['r'] <= r['vw'] + 0.5, f'{name}: it fits 390 px {r}')
     d.locator('summary').click()
     check(not d.evaluate('d => d.open'), f'{name}: and closes again')
+    # The answer's status line on Ask (#sr-status) must not follow the visitor to #/fit.
+    said = pg.evaluate("document.getElementById('sr-status').textContent").strip()
+    check(bool(said), f'{name}: the answer left a status line on Ask ({said!r})')
+    pg.evaluate("location.hash = '#/fit'"); pg.wait_for_selector('#fit-jd')
+    sr = pg.evaluate("(() => { const s = document.getElementById('sr-status'); return { text: s.textContent, hidden: s.hidden }; })()")
+    check(sr['text'] == '' and sr['hidden'], f'{name}: on #/fit the Ask status line is cleared and silent {sr}')
+    check(said not in pg.evaluate("document.body.innerText") and pg.locator('#fit-status').count() == 1, f'{name}: #/fit has its own status line and none of Ask\'s')
+    pg.evaluate("location.hash = '#/'"); pg.wait_for_selector('#view-ask:not([hidden])')
+    check(not pg.evaluate("document.getElementById('sr-status').hidden"), f'{name}: back on Ask its status line is live again')
     pg.close()
 
 def lab(ctx, name, base):

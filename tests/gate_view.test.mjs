@@ -90,3 +90,34 @@ test('the live transcript never carries intermediate model text or raw tool argu
   assert.ok(out.includes('Peter studied at Berkeley.'));
   assert.ok(out.includes('(2 known terms)'));
 });
+
+test('a canned decline: the fixed reply is shown, and nothing of the draft, even when no sentence was counted as removed', () => {
+  const FIXED = "I can't confirm that; it isn't in Peter's knowledge base.";
+  const answer = { type: 'answer', text: DRAFT, citations: ['profile'], invalid_citations: [] };
+  const judge = { type: 'judge', gate: { passed: true, declined: true, released_text: FIXED, citations: [], reason: 'fixed reply' }, unsupported_claims: ['SECRETDRAFT chief executive'], scores: scores('SECRETDRAFT') };
+  const v = visitorView(answer, judge);
+  assert.equal(v.answer.text, FIXED);
+  assert.equal(v.answer.generator, 'canned reply');
+  absent(v, 'SECRETDRAFT');
+  const t = visitorTranscript(tx(DRAFT), [answer, judge]);
+  absent(t, 'SECRETDRAFT', 'DISCARDEDDRAFT');
+  assert.equal(t.agent.at(-1).content, FIXED);
+  assert.equal(t.agent.at(-1).note, 'The draft was withheld; the gate showed this fixed reply.');
+});
+
+test('Transcript tab: a canned decline labels the box with the fixed reply "Shown answer (fixed reply)", live and recorded', async () => {
+  const { finalMessageView, TX_FINAL } = await import('../js/verdict.js');
+  const FIXED = "I can't confirm that; it isn't in Peter's knowledge base.";
+  const answer = { type: 'answer', text: DRAFT, citations: [], invalid_citations: [] };
+  const judge = { type: 'judge', gate: { passed: true, declined: true, released_text: FIXED, citations: [] }, unsupported_claims: [], scores: scores('x') };
+  // Live: what the visitor's browser receives.
+  const live = visitorView(answer, judge).judge, final = visitorTranscript(tx(DRAFT), [answer, judge]).agent.at(-1);
+  assert.deepEqual(finalMessageView(live, final.content), { label: 'Shown answer (fixed reply)' });
+  // Recorded: the exact draft stays, labeled as not shown, and the fixed reply gets its own box.
+  assert.deepEqual(finalMessageView(judge, DRAFT), { label: TX_FINAL.notShown, fixed: FIXED });
+  assert.deepEqual(finalMessageView(judge, FIXED), { label: TX_FINAL.fixed }, 'a draft that is the fixed reply itself');
+  for (const gate of [{ passed: true }, { passed: false }, { passed: true, removed: ['x'], released_text: 'y' }]) {
+    assert.deepEqual(finalMessageView({ gate, scores: [] }, DRAFT), { label: 'Assistant (final draft)' });
+  }
+  assert.deepEqual(finalMessageView(undefined, DRAFT), { label: 'Assistant (final draft)' }, 'no verdict yet');
+});

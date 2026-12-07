@@ -16,6 +16,10 @@ export function route(nav = false) {
   document.querySelectorAll('.rail-item').forEach(a => (a.dataset.route === rail ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.title = VIEWS[name];
   document.body.dataset.route = name;
+  // The Ask page's status line (#sr-status) belongs to Ask: another page gets a clear, silent one, so an answer's
+  // status (or one that lands after leaving) is never read out there. The fit check has its own (#fit-status).
+  const sr = $('#sr-status');
+  if (sr) { if (name !== 'ask') sr.textContent = ''; sr.hidden = name !== 'ask'; }
   if (name === 'resume') renderResume();
   if (name === 'timeline') renderTimeline();
   if (name === 'compare') import('./compare.js').then(m => m.renderCompare(), failed('#ab'));

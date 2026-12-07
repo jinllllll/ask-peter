@@ -144,7 +144,7 @@ test('System card headline: planted claims lead, unanswerable questions answered
   assert.deepEqual(h.unanswerable.by_expect, { decline: { runs: 3, answered: 0 }, not_found: { runs: 3, answered: 1 } });
   assert.match(h.unanswerable.parts[0].tip, /Graded strictly: 1 of the 1 are h3-unanswerable-team-size/);
   assert.equal(h.label, 'Judge v5 · evals run Dec 3–4, 2026');
-  assert.deepEqual(h.stats.map(s => s.text), ['88% pass on blind held-out questions', '99% on the regression set', '$0.0020 an answer', '9.0 s at p95']);
+  assert.deepEqual(h.stats.map(s => s.text), ['88% pass on held-out questions', '99% on the regression set', '$0.0020 an answer', '9.0 s at p95']);
   assert.match(h.stats[0].parts[0].tip, /113 of 129 runs, 43 questions; 95% CI 80%–95%, resampling questions\. Held-out v2 \(used for one fix.*\): 90%, 95% CI 82%–98%\./);
   // A logged run that turns out to be a canned decline isn't an answer.
   const decline = [{ type: 'answer', text: "I can only answer questions about Peter's work and background." }, { type: 'judge', gate: { passed: true } }];

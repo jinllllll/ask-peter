@@ -128,9 +128,9 @@ export function narrateFit({ meta = null, steps = [], result = null, done = null
   sent.push(`Drafted one row per requirement; ${claimed ? `${claimed} claimed evidence` : 'none claimed evidence'}.`);
   const byCode = rows.filter(r => r.downgraded && (r.reason === 'code' || r.reason === 'draft')).length;
   const byJudge = rows.filter(r => r.downgraded && r.reason === 'judge').length;
-  if (byCode) sent.push(`Code checks on the sources downgraded ${plural(byCode, 'row')} to Not evidenced.`);
-  if (result.judge?.ok === false) sent.push("The judge couldn't check this run, so every row that depended on it was downgraded to Not evidenced.");
-  else if (j.rows) sent.push(`A second model checked ${j.rows === 1 ? 'the 1 remaining row' : `the ${j.rows} remaining rows`} against their sources: ${j.rows - byJudge} passed${byJudge ? `, ${byJudge} ${byJudge === 1 ? 'was' : 'were'} downgraded to Not evidenced` : ''}.`);
+  if (byCode) sent.push(`${plural(byCode, 'row')} that claimed evidence didn't pass the code checks on ${byCode === 1 ? 'its' : 'their'} sources, so ${byCode === 1 ? 'it shows' : 'they show'} as Not evidenced.`);
+  if (result.judge?.ok === false) sent.push("The judge couldn't check this run, so every row that depended on it shows as Not evidenced.");
+  else if (j.rows) sent.push(`A second model checked ${j.rows === 1 ? 'the 1 remaining row' : `the ${j.rows} remaining rows`} against their sources: ${j.rows - byJudge} passed${byJudge ? `, ${byJudge} couldn't be verified and ${byJudge === 1 ? 'shows' : 'show'} as Not evidenced` : ''}.`);
   if (tail) sent.push(tail);
   return sent.join(' ');
 }

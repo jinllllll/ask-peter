@@ -842,7 +842,7 @@
       "start": "",
       "org": "",
       "role": "",
-      "summary": "Languages: C#/.NET, Python, Java, KQL. Agents & LLM platforms: agent runtimes and harnesses, tool integration, Model Context Protocol (MCP), prompt and model configuration, agent tracing (planner steps, tool calls), agentic and multi-agent coding workflows (Claude Code, GitHub Copilot). AI evaluation & experimentation: offline and online evaluation, LLM-as-a-judge, agent and conversation evaluation, release gating, regression detection, shadow and A/B experimentation, counterfactual replay, synthetic test traffic.",
+      "summary": "Languages: C#/.NET, Python, Java, JavaScript/TypeScript, KQL. Agents & LLM platforms: agent runtimes and harnesses, tool integration, Model Context Protocol (MCP), prompt and model configuration, agent tracing (planner steps, tool calls), agentic and multi-agent coding workflows (Claude Code, GitHub Copilot). AI evaluation & experimentation: offline and online evaluation, LLM-as-a-judge, agent and conversation evaluation, release gating, regression detection, shadow and A/B experimentation, counterfactual replay, synthetic test traffic.",
       "metrics": [
         "ML platform: real-time and batch model deployment, model CI/CD, end-to-end model testing, model registry and versioning",
         "Distributed systems & data: event streaming, in-order and no-loss delivery, checkpointing and recovery, backfill and reconciliation, bronze/silver/gold data pipelines, Azure Data Explorer (Kusto), de-identification",

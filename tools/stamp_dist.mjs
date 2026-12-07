@@ -2,12 +2,14 @@
 // index.html at them, and makes styles.css's font URL absolute so it still resolves from the versioned folder.
 // Other top-level pages (t.html) get the same: their absolute /styles.css and entry modules point at v/<version>/.
 // The unversioned /app.js and /styles.css stay as no-cache fallbacks. app.js reads the version from its own
-// URL and adds ?v=<version> to the data files it fetches, so a deploy is visible on the next page load.
+// URL and adds ?v=<version> to the data files it fetches, so a deploy is visible on the next page load. The served
+// data/system_card.json gets the version as its git_sha stamp (tools/card_stamp.mjs).
 //
 //   node tools/stamp_dist.mjs <dist-folder> <version>
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { appModules, pages } from './site_graph.mjs';
+import { CARD, stampCard } from './card_stamp.mjs';
 
 const [dist, version] = process.argv.slice(2);
 if (!dist || !/^[0-9a-f]{7,40}$/.test(version || '')) { console.error('usage: stamp_dist.mjs <dist> <git short sha>'); process.exit(2); }
@@ -21,7 +23,9 @@ for (const m of appModules(dist)) {
   mkdirSync(join(vdir, m, '..'), { recursive: true });
   copyFileSync(join(dist, m), join(vdir, m));
 }
-for (const f of ['data/traces/index.json']) if (!existsSync(join(dist, f))) { console.error(`${f} is missing from ${dist}`); process.exit(1); }
+for (const f of ['data/traces/index.json', CARD]) if (!existsSync(join(dist, f))) { console.error(`${f} is missing from ${dist}`); process.exit(1); }
+// The served System card names the commit deployed; the committed one carries no stamp (tools/card_stamp.mjs).
+writeFileSync(join(dist, CARD), stampCard(readFileSync(join(dist, CARD), 'utf8'), version));
 const css = readFileSync(join(dist, 'styles.css'), 'utf8').replace(/url\("fonts\//g, 'url("/fonts/');
 writeFileSync(join(vdir, 'styles.css'), css);
 writeFileSync(join(dist, 'styles.css'), css);
