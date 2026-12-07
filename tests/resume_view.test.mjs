@@ -86,13 +86,13 @@ test('the outcome lines on Ask quote data/resume.json, each with Peter\'s part f
   const items = stripItems(read('data/resume.json'));
   assert.deepEqual(items.map(i => `${i.line} · ${i.role}`), [
     'Cut model-release evaluation from weeks to minutes · founding engineer, offline eval platform',
-    'Scores millions of production conversations a day · founding engineer, online eval platform',
-    'Launches shadow experiments without a code deploy · sole architect, agent config control plane',
+    'Built evaluation that scores millions of production conversations a day · founding engineer, online eval platform',
+    'Replaced code deploys with an API call for shadow experiments · sole architect, agent config control plane',
     'Led an internal AI quality hub that grew to 100+ contributors · tech lead']);
   for (const i of items) {
     const e = byId[i.source];
     assert.ok([...(e.metrics || []), e.summary].includes(i.quote), `${i.line}: no such line in ${i.source}`);
-    for (const n of [...nums(i.line), ...i.line.match(/\b(weeks|minutes|millions|thousands|days|many)\b/gi) || []]) {
+    for (const n of [...nums(i.line), ...i.line.match(/\b(weeks|minutes|millions|thousands|days|many|API call|code deploy|shadow experiment)\b/gi) || []]) {
       assert.ok(i.quote.toLowerCase().includes(n.toLowerCase()), `"${n}" in "${i.line}" isn't in "${i.quote}"`);
     }
     assert.ok(e.role.toLowerCase().startsWith(i.role.split(',')[0]), `"${i.role}" isn't ${i.source}'s role ("${e.role}")`);

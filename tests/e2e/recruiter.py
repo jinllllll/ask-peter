@@ -336,6 +336,7 @@ STRIP = """() => {
   return { n: items.length, texts: items.map(li => li.innerText.replace(/\\s+/g, ' ').trim()), fold, out, height: Math.round(s.getBoundingClientRect().height),
            figures: items.map(li => li.querySelector('.pstrip-line')?.textContent.trim() ?? ''),
            parts: items.map(li => li.querySelector('.pstrip-who')?.textContent.trim() ?? ''),
+           ownLine: items.every(li => { const a = li.querySelector('.pstrip-line'), b = li.querySelector('.pstrip-who'); return a && b && b.getBoundingClientRect().top >= a.getBoundingClientRect().bottom - 1; }),
            bottom: Math.round(Math.max(...[...items, pdf].filter(Boolean).map(e => e.getBoundingClientRect().bottom))),
            pdf: vis(pdf) ? pdf.innerText.trim() : null, pdfH: pdf ? pdf.getBoundingClientRect().height : 0,
            role: s.querySelector('.pstrip-role')?.textContent.trim() ?? null, headRole: document.querySelector('.head .role').textContent.trim(),
@@ -367,9 +368,10 @@ def strip(b, base, w):
     check(m['pdf'] == 'Download résumé (PDF)' and (w >= 900 or m['pdfH'] >= 44), f'{tag}: a "Download résumé (PDF)" button ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
     check(m['headRole'] == ROLE, f'{tag}: the header\'s role line is the approved one ({m["headRole"]!r})')
     if w < 900:
-        # The brief's ~300 px with Windows fonts (the bold lines may wrap to two); Linux CI's fonts run ~26% taller, so the cap is
-        # looser there. Above-the-fold is checked above.
-        check(m['role'] == ROLE and m['height'] <= (380 if os.environ.get('CI') else 300), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
+        # Each grey role sits on its own line under its bold line, so the card runs ~340-360 px with Windows fonts; Linux
+        # CI's fonts run ~26% taller, so the cap is looser there. Above-the-fold is checked above.
+        check(m['role'] == ROLE and m['height'] <= (470 if os.environ.get('CI') else 380), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
+    check(m['ownLine'], f'{tag}: each grey role sits on its own line under its bold line')
     want = ['founding engineer, offline eval platform', 'founding engineer, online eval platform', 'sole architect, agent config control plane', 'tech lead']
     check([p.lstrip('· ').strip() for p in m['parts']] == want and all('contributors' in t for t in m['texts'] if 'grew to' in t), f'{tag}: each line names Peter\'s part in grey, and the headcount reads as contributors {m["texts"]}')
     check(not m['out'] and m['wide'] <= w, f'{tag}: nothing past the screen edge ({m["out"]} elements, page {m["wide"]} px)')

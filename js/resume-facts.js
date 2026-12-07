@@ -9,9 +9,9 @@ const roleIs = (re, text) => e => (re.test(e.role || '') ? text : null);
 const STRIP = [
   { id: 'cs-offline-eval', pick: /\bfrom (weeks) to (minutes)\b/i, show: m => `Cut model-release evaluation from ${m[1]} to ${m[2]}`,
     role: roleIs(/^founding engineer\b/i, 'founding engineer, offline eval platform') },
-  { id: 'cs-online-eval', pick: /^Scores (millions) of production conversations a day$/i, show: m => `Scores ${m[1]} of production conversations a day`,
+  { id: 'cs-online-eval', pick: /^Scores (millions) of production conversations a day$/i, show: m => `Built evaluation that scores ${m[1]} of production conversations a day`,
     role: roleIs(/^founding engineer\b/i, 'founding engineer, online eval platform') },
-  { id: 'cs-config-control-plane', from: 'summary', pick: /\ba shadow experiment launches with an API call instead of a code deploy\b/, show: () => 'Launches shadow experiments without a code deploy',
+  { id: 'cs-config-control-plane', from: 'summary', pick: /\ba shadow experiment launches with an API call instead of a code deploy\b/, show: () => 'Replaced code deploys with an API call for shadow experiments',
     role: roleIs(/^sole architect$/i, 'sole architect, agent config control plane') },
   { id: 'cs-ai-native-team', pick: /^The platform grew to (\d[\d,]*\+?) contributors\b/i, show: m => `Led an internal AI quality hub that grew to ${m[1]} contributors`,
     role: roleIs(/^tech lead$/i, 'tech lead') },

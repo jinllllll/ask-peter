@@ -308,11 +308,11 @@ button, input { font: inherit; color: inherit; }
   .how .pstrip { display: none; }
   .pstrip-m { display: block; margin-bottom: 12px; padding: 12px 14px 14px; }
   .pstrip .pstrip-role { font-size: 13px; }
-  /* Phones: the lines stack, each with Peter's part after it in the same flow (never split), so the card stays short. */
+  /* Phones: the lines stack in one column, each with Peter's part on its own line under it. */
   .pstrip-items { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .pstrip-items li { display: block; padding: 0; border: 0; background: none; border-radius: 0; line-height: 1.28; }
+  .pstrip-items li { padding: 0; gap: 1px; border: 0; background: none; border-radius: 0; line-height: 1.28; }
   .pstrip-line { font-size: 14px; text-wrap: pretty; }
-  .pstrip-who { margin-top: 0; font-size: 11.5px; white-space: nowrap; }
+  .pstrip-who { margin-top: 0; font-size: 11.5px; }
   .pstrip-list .skel { min-height: 84px; }
   .pstrip .pstrip-foot { margin-top: 12px; }
 }

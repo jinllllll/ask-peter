@@ -52,7 +52,7 @@ def render(site):
                 raise SystemExit(f'og_image: {failed or errors[:3]}')
             info = page.evaluate("""() => ({ name: document.querySelector('.og-name').textContent, tiles: document.querySelectorAll('.og-tiles li').length,
               over: [...document.querySelectorAll('.og *')].filter(e => { const b = e.getBoundingClientRect(); return b.right > innerWidth + .5 || b.bottom > innerHeight + .5; }).length + [...document.querySelectorAll('.og-tiles li')]              .filter(li => [...li.children].some(c => c.getBoundingClientRect().right > li.getBoundingClientRect().right + .5)).length
-                              + [...document.querySelectorAll('.og-outcome')].filter(e => e.getClientRects().length > 2).length })""")
+                              + [...document.querySelectorAll('.og-outcome')].filter(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 2.5).length })""")
             if info['over']:
                               raise SystemExit(f'og_image: {info["over"]} elements run past the 1200×630 frame, out of their tile or past two lines: shorten the template (tools/og/)')
             return page.screenshot(clip={'x': 0, 'y': 0, 'width': WIDTH, 'height': HEIGHT}, type='png'), info
