@@ -43,7 +43,8 @@ export function fitHandlers({
     const t0 = performance.now();
     const phases = {};
     const runId = req.headers.get('x-ms-invocation-id') || ctx?.invocationId;
-    const log = line => (ctx?.log ?? console.log)(line);
+    // Called as a method: the host's InvocationContext.log needs its `this` (unbound, the request hangs to the timeout).
+    const log = line => (ctx?.log ? ctx.log(line) : console.log(line));
     const logRun = (outcome, o = {}) => log(fitLogLine({ runId, outcome, judgeVersion: JUDGE_VERSION, phases: { ...phases, total: performance.now() - t0 }, ...o }));
     if (!enabled()) { logRun('disabled'); return json(503, DISABLED); }
     if (crossSiteBlocked(req)) return json(403, { error: 'forbidden', message: 'Send JSON from the site itself.' });

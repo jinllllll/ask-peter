@@ -523,7 +523,16 @@ test('fitLogLine: an allowlist of numbers and fixed words, never requirement or 
 
 const JD = 'Senior Software Engineer, AI Evaluation. Build offline evaluation platforms, LLM-as-a-judge evaluators and release engineering for model launches.';
 const request = (body, headers = {}) => new Request('http://localhost/api/fit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.7, 20.42.0.1', ...headers }, body: JSON.stringify(body) });
-const ctx = () => { const logs = []; return { logs, log: l => logs.push(l), error: l => logs.push(l), invocationId: 'test-run' }; };
+// Like the Functions host's InvocationContext, whose methods need their `this`: calling ctx.log unbound throws here (in
+// the real host it hung the request until the 45 s timeout, which Static Web Apps reported as a 500).
+class TestContext {
+  #logs = [];
+  invocationId = 'test-run';
+  get logs() { return this.#logs; }
+  log(l) { this.#logs.push(l); }
+  error(l) { this.#logs.push(l); }
+}
+const ctx = () => new TestContext();
 const read = async res => (res.body ? (await new Response(res.body).text()).split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
 function harness(over = {}) {
   const seen = { check: 0, reserve: [], settle: [], runs: 0, recorded: [] };
