@@ -27,11 +27,11 @@ try {
     for (let px = start; el.getBoundingClientRect().right > limit() + 0.5 && px > start * 0.8; px -= 1) el.style.fontSize = `${px - 1}px`;
   };
   fit(document.querySelector('.og-role'), () => inner);
-  // An outcome line may wrap to two lines in its cell, never three.
+  // An outcome line may wrap to two lines in its cell, never three (down to 70% of its size for wider fonts).
   for (const el of document.querySelectorAll('.og-outcome')) {
     const start = parseFloat(getComputedStyle(el).fontSize);
     const tooTall = () => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 2.5;
-    for (let px = start; tooTall() && px > start * 0.8; px -= 1) el.style.fontSize = `${px - 1}px`;
+    for (let px = start; tooTall() && px > start * 0.7; px -= 1) el.style.fontSize = `${px - 1}px`;
   }
   document.body.dataset.ready = '1';
 } catch (e) {

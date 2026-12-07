@@ -50,11 +50,15 @@ def render(site):
             failed = page.evaluate('document.body.dataset.error || null')
             if failed or errors:
                 raise SystemExit(f'og_image: {failed or errors[:3]}')
-            info = page.evaluate("""() => ({ name: document.querySelector('.og-name').textContent, tiles: document.querySelectorAll('.og-tiles li').length,
-              over: [...document.querySelectorAll('.og *')].filter(e => { const b = e.getBoundingClientRect(); return b.right > innerWidth + .5 || b.bottom > innerHeight + .5; }).length + [...document.querySelectorAll('.og-tiles li')]              .filter(li => [...li.children].some(c => c.getBoundingClientRect().right > li.getBoundingClientRect().right + .5)).length
-                              + [...document.querySelectorAll('.og-outcome')].filter(e => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 2.5).length })""")
+            info = page.evaluate("""() => {
+              const over = [];
+              for (const e of document.querySelectorAll('.og *')) { const b = e.getBoundingClientRect(); if (b.right > innerWidth + .5 || b.bottom > innerHeight + .5) over.push(`frame: .${e.className || e.tagName}`); }
+              for (const li of document.querySelectorAll('.og-tiles li')) for (const c of li.children) if (c.getBoundingClientRect().right > li.getBoundingClientRect().right + .5) over.push(`tile: ${c.textContent}`);
+              for (const e of document.querySelectorAll('.og-outcome')) if (e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 2.5) over.push(`3+ lines: ${e.textContent}`);
+              return { name: document.querySelector('.og-name').textContent, tiles: document.querySelectorAll('.og-tiles li').length, over };
+            }""")
             if info['over']:
-                              raise SystemExit(f'og_image: {info["over"]} elements run past the 1200×630 frame, out of their tile or past two lines: shorten the template (tools/og/)')
+                raise SystemExit(f'og_image: past the 1200×630 frame, out of a tile or past two lines: {info["over"]}; shorten the template (tools/og/)')
             return page.screenshot(clip={'x': 0, 'y': 0, 'width': WIDTH, 'height': HEIGHT}, type='png'), info
         finally:
             browser.close()
