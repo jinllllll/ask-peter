@@ -88,8 +88,9 @@ export async function renderResume() {
   el.dataset.done = '1';
 }
 
-// The proof strip on Ask: four numbers quoted from data/resume.json (js/resume-facts.js), above the fold on both widths
-// (the trace pane's empty state on desktop, a card above the chat on phones, under the header's role line).
+// The outcome lines on Ask: four lines quoted from data/resume.json (js/resume-facts.js), each with Peter's part in grey,
+// above the fold on both widths (the trace pane's empty state on desktop, a card above the chat on phones, under the
+// header's role line).
 export async function renderProofStrip() {
   const role = $('.head .role')?.textContent.trim();
   document.querySelectorAll('.pstrip-role').forEach(p => { p.textContent = role || ''; });
@@ -98,8 +99,8 @@ export async function renderProofStrip() {
   let items = [];
   try { S.resume ??= await getJson('data/resume.json'); items = stripItems(S.resume); } catch { /* shown below */ }
   const list = items.length
-    ? html`<ul class="pstrip-items">${items.map(i => html`<li><strong class="pstrip-big">${i.big}</strong> <span class="pstrip-label">${i.label}</span>${i.part ? html`<span class="pstrip-who">${i.area ? html`<span class="pstrip-area">${i.area}, </span>` : ''}<span class="pstrip-part">${i.part}</span></span>` : ''}</li>`)}</ul>`
-    : html`<p class="muted">Couldn't load the numbers right now. The <a href="#/resume">résumé</a> has them.</p>`;
+    ? html`<ul class="pstrip-items">${items.map(i => html`<li><strong class="pstrip-line">${i.line}</strong> <span class="pstrip-who">${i.role}</span></li>`)}</ul>`
+    : html`<p class="muted">Couldn't load these right now. The <a href="#/resume">résumé</a> has them.</p>`;
   hosts.forEach(h => { h.innerHTML = list; });
 }
 

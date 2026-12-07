@@ -1,7 +1,7 @@
 """Renders the link-preview image (og.png, 1200×630) into a built site folder.
 
 Opens tools/og/og.html in Chromium (Playwright) against the built site: the template fills itself from the site's own
-files (the header's name and role line in index.html, the Ask proof tiles from data/resume.json via
+files (the header's name and role line in index.html, the Ask outcome lines from data/resume.json via
 js/resume-facts.js, logo.svg and the Bebas Neue font), so the image is rebuilt on every deploy and never goes stale.
 Nothing listens on a port: requests to a made-up origin are answered from the folder (and /__og/* from tools/og/).
 Fails on a page error, a missing name, role or tile, an unloaded font, or an image that isn't 1200×630.
@@ -50,10 +50,15 @@ def render(site):
             failed = page.evaluate('document.body.dataset.error || null')
             if failed or errors:
                 raise SystemExit(f'og_image: {failed or errors[:3]}')
-            info = page.evaluate("""() => ({ name: document.querySelector('.og-name').textContent, tiles: document.querySelectorAll('.og-tiles li').length,
-              over: [...document.querySelectorAll('.og *')].filter(e => { const b = e.getBoundingClientRect(); return b.right > innerWidth + .5 || b.bottom > innerHeight + .5; }).length + [...document.querySelectorAll('.og-tiles li')].filter(li => [...li.children].some(c => c.getBoundingClientRect().right > li.getBoundingClientRect().right + .5)).length })""")
+            info = page.evaluate("""() => {
+              const over = [];
+              for (const e of document.querySelectorAll('.og *')) { const b = e.getBoundingClientRect(); if (b.right > innerWidth + .5 || b.bottom > innerHeight + .5) over.push(`frame: .${e.className || e.tagName}`); }
+              for (const li of document.querySelectorAll('.og-tiles li')) for (const c of li.children) if (c.getBoundingClientRect().right > li.getBoundingClientRect().right + .5) over.push(`tile: ${c.textContent}`);
+              for (const e of document.querySelectorAll('.og-outcome')) if (e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 2.5) over.push(`3+ lines: ${e.textContent}`);
+              return { name: document.querySelector('.og-name').textContent, tiles: document.querySelectorAll('.og-tiles li').length, over };
+            }""")
             if info['over']:
-                raise SystemExit(f'og_image: {info["over"]} elements run past the 1200×630 frame or out of their tile: shorten the template (tools/og/)')
+                raise SystemExit(f'og_image: past the 1200×630 frame, out of a tile or past two lines: {info["over"]}; shorten the template (tools/og/)')
             return page.screenshot(clip={'x': 0, 'y': 0, 'width': WIDTH, 'height': HEIGHT}, type='png'), info
         finally:
             browser.close()
@@ -74,7 +79,7 @@ def main(argv):
     out = out or os.path.join(args[0], 'og.png')
     with open(out, 'wb') as f:
         f.write(png)
-    print(f'wrote {out}: {WIDTH}×{HEIGHT}, {len(png) / 1024:.0f} KB, {info["name"]}, {info["tiles"]} tiles')
+    print(f'wrote {out}: {WIDTH}×{HEIGHT}, {len(png) / 1024:.0f} KB, {info["name"]}, {info["tiles"]} outcome lines')
 
 
 if __name__ == '__main__':
