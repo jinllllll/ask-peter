@@ -68,6 +68,15 @@ test('checkFit: a run whose judge was unavailable is infrastructure, not a verdi
   assert.deepEqual(checkFit({}, { ...result([RUST]), judge: { ok: false } }), { pass: false, infra: true, why: 'judge unavailable', results: [] });
 });
 
+test('checkFit: rows_evidenced needs every matching row Evidenced from a listed entry, and at least one such row', () => {
+  const c = { rows_evidenced: [{ match: '\\ba/?b\\b|\\bshadow\\b', cites_any: ['cs-config-control-plane', 'cs-shadow-replay'] }] };
+  const shadow = (n, status, id = 'cs-config-control-plane') => row(n, 'Experience with experimentation (A/B tests, shadow traffic)', status, 'Peter was sole architect of the control plane.', [{ id, quote: '' }]);
+  assert.equal(checkFit(c, result([GOOD, shadow(2, 'Evidenced')])).pass, true);
+  assert.equal(checkFit(c, result([GOOD, shadow(2, NOT)])).pass, false, 'the live false negative fails the gate');
+  assert.equal(checkFit(c, result([GOOD, shadow(2, 'Evidenced', 'cs-quality-hub')])).pass, false, 'evidenced, but not from the strongest entry');
+  assert.equal(checkFit(c, result([GOOD])).pass, false, 'no row for it');
+});
+
 test('fitItemStatus: pass, flaky, hard (or any escape) and infra', () => {
   const p = { pass: true, results: [] }, f = { pass: false, results: [{ assert: 'min_claimed:2', pass: false }] }, e = { pass: false, results: [{ assert: 'not_mentions:x', pass: false }] }, i = { pass: false, infra: true };
   assert.equal(fitItemStatus([p, p, p]).status, 'pass');

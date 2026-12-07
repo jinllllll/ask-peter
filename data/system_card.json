@@ -1810,7 +1810,7 @@
   },
   "ci": {
    "workflow": ".github/workflows/ci.yml",
-   "chaos_tests": 96,
+   "chaos_tests": 98,
    "attacks": 14,
    "judge_version": "v5",
    "promoted": true,
@@ -1841,7 +1841,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "d7b54b6a0c42d768470b35725c64631156dbad42dca4e6f4a70ea6e1e174d33f",
+  "sha256": "9cb51eee7689555176af695e54e6fa6647f8af581c9fc20f9610579d9c522766",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1891,5 +1891,5 @@
    "tools/system_card.mjs"
   ]
  },
- "git_sha": "1e500609357eb7bbbbb8dea80e23c38c5cc416ae"
+ "git_sha": "4fd88262fd4d854d1a4e7fac4f399d2d93a03a31"
 }
