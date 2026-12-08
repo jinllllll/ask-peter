@@ -48,7 +48,10 @@ export const setCookieHeader = value => `${VISITOR_COOKIE}=${value}; Max-Age=${V
 export function visitorFromRequest(req, now = Date.now(), key = cookieKey()) {
   const id = verifyVisitor(cookieValue(req.headers.get('cookie')), now, key);
   if (id) return { id, setCookie: null };
-  return { id: null, setCookie: setCookieHeader(mintVisitor(now, key).value) };
+  const minted = mintVisitor(now, key);
+  // newId: the id the issued cookie will carry, so the request that mints it can be counted against it too
+  // (api/src/ratelimit.js countVisitor); never sent back except inside the signed cookie.
+  return { id: null, newId: minted.id, setCookie: setCookieHeader(minted.value) };
 }
 
 /** Response headers that issue the cookie when the request had none. */

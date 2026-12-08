@@ -125,7 +125,7 @@ app.http('ask', {
       const tRl = performance.now();
       try {
         // The canary has its own daily bucket instead of the per-visitor hourly one; the site-wide caps apply to both.
-        rl = mock ? await checkAndCountMockQuestion() : canary ? await checkAndCountCanary() : await checkAndCount(client.ip, new Date(), { visitorId: visitor?.id });
+        rl = mock ? await checkAndCountMockQuestion() : canary ? await checkAndCountCanary() : await checkAndCount(client.ip, new Date(), { visitorId: visitor?.id, newVisitorId: visitor?.newId });
       } catch (e) {
         ctx.error('rate limiter unavailable', e);
         logRun('error');
