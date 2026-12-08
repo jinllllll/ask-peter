@@ -283,6 +283,58 @@ export async function settleFitRun(cost, usd, at = new Date(), { table: t = getT
   await adjustRow(t, pk, 'fit-spend', cost - usd);
 }
 
+/*
+ * The mock-interview recorder (tools/record_mock.mjs, offline, never a site endpoint) has its own slice of the daily
+ * spend cap, g-<day>/recorder-spend, at most $0.50 a UTC day whatever RECORDER_DAILY_USD_CAP says, and every one of its
+ * model calls (interviewer, agent run, checker, retries) also reserves and settles in the site-wide spend row like a
+ * fit run. Each question it puts to the agent takes a slot of the site-wide daily question count (g-<day>/all) and is
+ * counted in g-<day>/recorder.
+ */
+export const RECORDER_LIMITS = {
+  dailyUsd: Math.min(Number(process.env.RECORDER_DAILY_USD_CAP) || 0.5, 0.5),
+};
+
+/** Today's counters the recorder needs before it starts a take. Throws when Table Storage is unreachable. */
+export async function recorderHeadroom(at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  const [spend, recorder, questions] = await Promise.all([readMicro(t, pk, 'spend'), readMicro(t, pk, 'recorder-spend'), readCount(t, pk, 'all')]);
+  return {
+    spendUsd: spend / 1e6, recorderUsd: recorder / 1e6, questions,
+    spendLeftUsd: Math.max(0, LIMITS.dailyUsd - spend / 1e6), recorderLeftUsd: Math.max(0, RECORDER_LIMITS.dailyUsd - recorder / 1e6),
+    questionsLeft: Math.max(0, LIMITS.globalPerDay - questions),
+  };
+}
+
+/** Counts one recorder question to the agent: both spend caps first, then the site-wide daily question count. */
+export async function checkAndCountRecorder(at = new Date(), { table: t = getTable() } = {}) {
+  const day = dayKey(at);
+  const retryAfter = secondsToUtcMidnight(at);
+  if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
+  if (await readMicro(t, `g-${day}`, 'recorder-spend') >= Math.round(RECORDER_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
+  const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay, t);
+  if (g > LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter };
+  await bump(`g-${day}`, 'recorder', Number.MAX_SAFE_INTEGER, t);
+  return { ok: true };
+}
+
+/** Reserves `usd` of the recorder budget and of the site-wide budget; false, holding nothing, when either would pass its cap. */
+export async function reserveRecorderCall(usd, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  if (!(await reserveRow(t, pk, 'recorder-spend', usd, RECORDER_LIMITS.dailyUsd))) return false;
+  let ok = false;
+  try { ok = await reserveRow(t, pk, 'spend', usd, LIMITS.dailyUsd); } finally {
+    if (!ok) await adjustRow(t, pk, 'recorder-spend', -usd).catch(() => {});
+  }
+  return ok;
+}
+
+/** Settles a call reserved with reserveRecorderCall(usd) on the same day `at`: both rows end up holding its cost. */
+export async function settleRecorderCall(cost, usd, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `g-${dayKey(at)}`;
+  await adjustRow(t, pk, 'spend', cost - usd);
+  await adjustRow(t, pk, 'recorder-spend', cost - usd);
+}
+
 /** Counts one judge label for this visitor (per hour) and globally (per day; recorded runs have their own cap). */
 export async function countLabel(visitor, mode, at = new Date()) {
   const day = dayKey(at);

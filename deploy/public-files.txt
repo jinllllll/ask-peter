@@ -21,6 +21,12 @@ favicon.svg
 logo.svg
 staticwebapp.config.json
 data/*.json
+# The recorded mock interviews (js/mock.js): the index, the reviewer overlay, the freeze and the takes.
+data/mock/index.json
+data/mock/review.json
+data/mock/freeze.json
+data/mock/hero/
+data/mock/judge-wrong/
 # Per-run outcomes for the eval run comparison (#/compare), from tools/runs_index.mjs.
 data/runs/
 data/traces/

@@ -1,0 +1,1091 @@
+{
+ "v": 1,
+ "slug": "hero",
+ "take": 2,
+ "attempt_id": "hero-take2-20261208T005642Z",
+ "goal": "Staff or senior? What did he own end to end?",
+ "checklist": [
+  {
+   "id": "owned",
+   "label": "Owned",
+   "text": "a system he owned end to end, with his role in it"
+  },
+  {
+   "id": "scope",
+   "label": "Scope",
+   "text": "the scope or scale of a system he owned"
+  },
+  {
+   "id": "decision",
+   "label": "Decision",
+   "text": "a decision or trade-off he made"
+  },
+  {
+   "id": "not-public",
+   "label": "Not public",
+   "text": "something about his work that is not shown publicly"
+  }
+ ],
+ "recorded_at": "2026-12-08T00:56:42.756Z",
+ "date": "2026-12-08",
+ "outcome": "completed",
+ "outcome_reason": "max_turns",
+ "termination": "max_turns",
+ "turns": [
+  {
+   "turn": 1,
+   "question": "What system did Peter Jin own end to end, and what was his role in it?",
+   "checklist_item": "owned",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter was sole architect of two systems at Copilot Studio and a founding engineer of two more.\n\n- **Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.\n- **Shadow replay** (sole architect): replays real production conversations against a candidate prompt or model, using recorded model inputs and outputs.\n- **Offline evaluation platform** (founding engineer, 1 of 3): gates every model and orchestration release; he designed its run infrastructure.\n- **Online evaluation platform** (founding engineer, 1 of 4): scores production conversations with LLM-as-a-judge evaluators.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "cs-config-control-plane",
+     "cs-shadow-replay",
+     "cs-offline-eval",
+     "cs-online-eval"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T00:56:49.839Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 5.4,
+     "latency_ms": 0,
+     "step": 0,
+     "model": "router",
+     "summary": "Router (code, no model call): ownership question, so it pre-fetched cs-config-control-plane, cs-shadow-replay, cs-offline-eval, cs-online-eval.",
+     "routed": "ownership"
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 6.1,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_1",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-config-control-plane"
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 6.2,
+     "latency_ms": 0.2,
+     "step": 0,
+     "call_id": "route_1",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 646,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-config-control-plane",
+        "title": "Agent runtime configuration control plane"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 5,
+     "type": "tool_call",
+     "t_ms": 6.6,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_2",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-shadow-replay"
+     }
+    },
+    {
+     "seq": 6,
+     "type": "tool_result",
+     "t_ms": 6.6,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_2",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 490,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-shadow-replay",
+        "title": "Shadow experiment replay platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_call",
+     "t_ms": 6.7,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_3",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-offline-eval"
+     }
+    },
+    {
+     "seq": 8,
+     "type": "tool_result",
+     "t_ms": 7,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_3",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 929,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 9,
+     "type": "tool_call",
+     "t_ms": 7.1,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_4",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-online-eval"
+     }
+    },
+    {
+     "seq": 10,
+     "type": "tool_result",
+     "t_ms": 7.1,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_4",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 662,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-online-eval",
+        "title": "Online evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 11,
+     "type": "answer",
+     "t_ms": 7.5,
+     "latency_ms": 1591.7,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2792,
+      "out": 169
+     },
+     "text": "Peter was sole architect of two systems at Copilot Studio and a founding engineer of two more.\n\n- **Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.\n- **Shadow replay** (sole architect): replays real production conversations against a candidate prompt or model, using recorded model inputs and outputs.\n- **Offline evaluation platform** (founding engineer, 1 of 3): gates every model and orchestration release; he designed its run infrastructure.\n- **Online evaluation platform** (founding engineer, 1 of 4): scores production conversations with LLM-as-a-judge evaluators.",
+     "citations": [
+      "cs-config-control-plane",
+      "cs-shadow-replay",
+      "cs-offline-eval",
+      "cs-online-eval"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 12,
+     "type": "judge",
+     "t_ms": 1603.6,
+     "latency_ms": 8519.7,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2766,
+      "out": 966
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 8,
+      "aligned": 5,
+      "unaligned": 3
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 1603.6,
+       "latency_ms": 8519.7
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 10123.3,
+       "latency_ms": 14.6
+      },
+      {
+       "name": "alignment",
+       "t_ms": 10137.9,
+       "latency_ms": 18.5
+      },
+      {
+       "name": "gate",
+       "t_ms": 10156.4,
+       "latency_ms": 11.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "question": "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
+   "checklist_item": "scope",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter was sole architect of two systems at Copilot Studio and a founding engineer of two more.\n\n- **Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.\n- **Shadow replay** (sole architect): replays real production conversations against a candidate prompt or model, using recorded model inputs and outputs.\n- **Offline evaluation platform** (founding engineer, 1 of 3): gates every model and orchestration release; he designed its run infrastructure.\n- **Online evaluation platform** (founding engineer, 1 of 4): scores production conversations with LLM-as-a-judge evaluators.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "cs-config-control-plane",
+     "cs-shadow-replay",
+     "cs-offline-eval",
+     "cs-online-eval"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T00:57:07.482Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 1.8,
+     "latency_ms": 0,
+     "step": 0,
+     "model": "router",
+     "summary": "Router (code, no model call): ownership question, so it pre-fetched cs-config-control-plane, cs-shadow-replay, cs-offline-eval, cs-online-eval.",
+     "routed": "ownership"
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 1.9,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_1",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-config-control-plane"
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 1.9,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_1",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 646,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-config-control-plane",
+        "title": "Agent runtime configuration control plane"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 5,
+     "type": "tool_call",
+     "t_ms": 2.1,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_2",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-shadow-replay"
+     }
+    },
+    {
+     "seq": 6,
+     "type": "tool_result",
+     "t_ms": 2.1,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_2",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 490,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-shadow-replay",
+        "title": "Shadow experiment replay platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_call",
+     "t_ms": 2.1,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_3",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-offline-eval"
+     }
+    },
+    {
+     "seq": 8,
+     "type": "tool_result",
+     "t_ms": 2.2,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_3",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 929,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 9,
+     "type": "tool_call",
+     "t_ms": 2.2,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_4",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-online-eval"
+     }
+    },
+    {
+     "seq": 10,
+     "type": "tool_result",
+     "t_ms": 2.2,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_4",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 662,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-online-eval",
+        "title": "Online evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 11,
+     "type": "answer",
+     "t_ms": 2.3,
+     "latency_ms": 1646.4,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2795,
+      "out": 169,
+      "cached": 1536
+     },
+     "text": "Peter was sole architect of two systems at Copilot Studio and a founding engineer of two more.\n\n- **Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.\n- **Shadow replay** (sole architect): replays real production conversations against a candidate prompt or model, using recorded model inputs and outputs.\n- **Offline evaluation platform** (founding engineer, 1 of 3): gates every model and orchestration release; he designed its run infrastructure.\n- **Online evaluation platform** (founding engineer, 1 of 4): scores production conversations with LLM-as-a-judge evaluators.",
+     "citations": [
+      "cs-config-control-plane",
+      "cs-shadow-replay",
+      "cs-offline-eval",
+      "cs-online-eval"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 12,
+     "type": "judge",
+     "t_ms": 1649.1,
+     "latency_ms": 7035.2,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2769,
+      "out": 860
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 0.95,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 5,
+      "aligned": 2,
+      "unaligned": 3
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 1649.1,
+       "latency_ms": 7035.2
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 8684.4,
+       "latency_ms": 1.4
+      },
+      {
+       "name": "alignment",
+       "t_ms": 8685.8,
+       "latency_ms": 5.3
+      },
+      {
+       "name": "gate",
+       "t_ms": 8691.1,
+       "latency_ms": 2.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "question": "What is an example of a key decision or trade-off Peter Jin made when designing a system he worked on?",
+   "checklist_item": "decision",
+   "regenerations": 0,
+   "answer": {
+    "text": "When designing the LLM judge for his site, Peter faced the key trade-off of how far to trust the judge's decisions. He found that promoting a judge involves balancing false withholds and false releases: judge v4 wrongly withheld fewer answers but released more incorrect ones compared to v3. He also learned that the judge needs its own tests, as it can disagree with itself and accept false premises. Small test sets can't settle close calls, and code checks are necessary to catch mistakes the judge misses. These lessons shaped the design and evaluation of the judge system.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "this-site-lessons"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T00:57:23.441Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 0.1,
+     "latency_ms": 707,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1734,
+      "out": 21,
+      "cached": 1536
+     },
+     "summary": "Search the knowledge base for design, off, trade, top 3 (+1 term not in the knowledge base)."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 708.6,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_R47cdNydVshw53nc3RzGdjjL",
+     "tool": "search_work",
+     "args": {
+      "query": "design off trade +1 other",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 708.6,
+     "latency_ms": 3.6,
+     "step": 1,
+     "call_id": "call_R47cdNydVshw53nc3RzGdjjL",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 1512,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       },
+       {
+        "id": "gensler",
+        "title": "Gensler — Designer / Design & Technology Lead"
+       },
+       {
+        "id": "this-site-lessons",
+        "title": "What building Ask Peter taught him about judging AI"
+       }
+      ],
+      "total_matches": 11
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 712.4,
+     "latency_ms": 867.6,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2085,
+      "out": 17,
+      "cached": 1536
+     },
+     "summary": "Open entry this-site-lessons."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 1580.1,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_iQSdBKonqBMtF1MBBCVQONiw",
+     "tool": "get_project",
+     "args": {
+      "id": "this-site-lessons"
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 1580.1,
+     "latency_ms": 0.1,
+     "step": 2,
+     "call_id": "call_iQSdBKonqBMtF1MBBCVQONiw",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 2689,
+     "result": {
+      "entries": [
+       {
+        "id": "this-site-lessons",
+        "title": "What building Ask Peter taught him about judging AI"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 8,
+     "type": "answer",
+     "t_ms": 1580.2,
+     "latency_ms": 1328,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2739,
+      "out": 118,
+      "cached": 1920
+     },
+     "text": "When designing the LLM judge for his site, Peter faced the key trade-off of how far to trust the judge's decisions. He found that promoting a judge involves balancing false withholds and false releases: judge v4 wrongly withheld fewer answers but released more incorrect ones compared to v3. He also learned that the judge needs its own tests, as it can disagree with itself and accept false premises. Small test sets can't settle close calls, and code checks are necessary to catch mistakes the judge misses. These lessons shaped the design and evaluation of the judge system.",
+     "citations": [
+      "this-site-lessons"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 9,
+     "type": "judge",
+     "t_ms": 2908.4,
+     "latency_ms": 6833.9,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 3058,
+      "out": 781
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 6,
+      "aligned": 3,
+      "unaligned": 3
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 2908.4,
+       "latency_ms": 6833.9
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 9742.3,
+       "latency_ms": 2.9
+      },
+      {
+       "name": "alignment",
+       "t_ms": 9745.2,
+       "latency_ms": 15.8
+      },
+      {
+       "name": "gate",
+       "t_ms": 9761,
+       "latency_ms": 1.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "question": "What is something about Peter Jin's work that is not shown publicly?",
+   "checklist_item": "not-public",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter Jin works on an internal AI quality hub at Microsoft Copilot Studio where people and AI agents track quality through offline evaluations, judge scores, regressions, and model scorecards. He contributed to the UI, MCP, and data layer of this platform, which supports shadow and A/B experiments and traces releases end to end. The hub has hundreds of monthly users and uses de-identified data with bronze/silver/gold data pipelines.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "cs-quality-hub"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T00:57:40.525Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 0.1,
+     "latency_ms": 645.1,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1726,
+      "out": 20,
+      "cached": 1536
+     },
+     "summary": "Search the knowledge base for internal, top 3 (+1 term not in the knowledge base)."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 645.6,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_m0VZKEPBVgdaBZLr4aErbCZL",
+     "tool": "search_work",
+     "args": {
+      "query": "internal +1 other",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 645.7,
+     "latency_ms": 1.7,
+     "step": 1,
+     "call_id": "call_m0VZKEPBVgdaBZLr4aErbCZL",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 1358,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-quality-hub",
+        "title": "AI quality hub (internal quality insights & experimentation platform)"
+       },
+       {
+        "id": "d365-ml-platform",
+        "title": "ML model deployment platform"
+       },
+       {
+        "id": "highlights",
+        "title": "Career highlights"
+       }
+      ],
+      "total_matches": 4
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 647.4,
+     "latency_ms": 847.7,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2039,
+      "out": 17,
+      "cached": 1536
+     },
+     "summary": "Open entry cs-quality-hub."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 1495.1,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_dOEUlLLwjNYqmtUh991THRhd",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-quality-hub"
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 1495.1,
+     "latency_ms": 0.1,
+     "step": 2,
+     "call_id": "call_dOEUlLLwjNYqmtUh991THRhd",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 626,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-quality-hub",
+        "title": "AI quality hub (internal quality insights & experimentation platform)"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 8,
+     "type": "answer",
+     "t_ms": 1495.6,
+     "latency_ms": 1098.2,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2207,
+      "out": 93,
+      "cached": 1920
+     },
+     "text": "Peter Jin works on an internal AI quality hub at Microsoft Copilot Studio where people and AI agents track quality through offline evaluations, judge scores, regressions, and model scorecards. He contributed to the UI, MCP, and data layer of this platform, which supports shadow and A/B experiments and traces releases end to end. The hub has hundreds of monthly users and uses de-identified data with bronze/silver/gold data pipelines.",
+     "citations": [
+      "cs-quality-hub"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 9,
+     "type": "judge",
+     "t_ms": 2594.1,
+     "latency_ms": 5524.5,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2500,
+      "out": 644
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 4,
+      "aligned": 4,
+      "unaligned": 0
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 2594.1,
+       "latency_ms": 5524.5
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 8118.6,
+       "latency_ms": 1.7
+      },
+      {
+       "name": "alignment",
+       "t_ms": 8120.3,
+       "latency_ms": 1.2
+      },
+      {
+       "name": "gate",
+       "t_ms": 8121.5,
+       "latency_ms": 0.7
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checklist_results": [
+  {
+   "item": "owned",
+   "status": "missed",
+   "turn": 1,
+   "quote": "",
+   "checker_status": "answered",
+   "failed": [],
+   "demoted": "no_named_system_with_role"
+  },
+  {
+   "item": "scope",
+   "status": "missed",
+   "turn": 2,
+   "quote": "",
+   "checker_status": "missed",
+   "failed": []
+  },
+  {
+   "item": "decision",
+   "status": "answered",
+   "turn": 3,
+   "quote": "He found that promoting a judge involves balancing false withholds and false releases: judge v4 wrongly withheld fewer answers but released more incorrect ones compared to v3.",
+   "checker_status": "answered",
+   "failed": []
+  },
+  {
+   "item": "not-public",
+   "status": "answered",
+   "turn": 4,
+   "quote": "Peter Jin works on an internal AI quality hub at Microsoft Copilot Studio where people and AI agents track quality through offline evaluations, judge scores, regressions, and model scorecards.",
+   "checker_status": "answered",
+   "failed": []
+  }
+ ],
+ "retries": {
+  "total": 0,
+  "per_turn": [
+   {
+    "turn": 1,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 2,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 3,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 4,
+    "regenerations": 0,
+    "reasons": []
+   }
+  ]
+ },
+ "checker": {
+  "ok": true,
+  "attempts": 1
+ },
+ "models": {
+  "interviewer": "gpt-4.1-mini",
+  "agent": "gpt-4.1-mini",
+  "judge": "gpt-5-mini",
+  "judge_version": "v5",
+  "checker": "gpt-5-mini"
+ },
+ "frozen": {
+  "freeze_sha256": "f99cfc858147e1e0f415b484edd3121f7ba05b712254bdbcaaef3c4e3bdd9bff",
+  "interviewer_prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+  "interviewer_params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35",
+  "checker_prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+  "checker_version": "goal-v2",
+  "goal_set_sha256": "adf1842df99f10ba0cd8204168e976b2f9d589fd4ad9516bdeb3e55cdd0ae2cd",
+  "guards_sha256": "29cd1959095c8c62c925894dbabcd304b7eeb8f6e7681b36bc53ecddbb2686c9",
+  "agent_commit": "f39cfd3e1b4f8d53c8433f9d9a7650b14895b977",
+  "agent_files_sha256": "9ae912e73b99be7315e601b46798f83080d55e31a2a8515ad5017e1c5571d65a",
+  "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
+  "recorded_at_commit": "b10d2ab2a26a6266cae8e221d80465fd4262710b"
+ },
+ "ai_generated": true,
+ "review": null,
+ "cost_usd": {
+  "interviewer": 0.001758,
+  "agent": 0.014064,
+  "checker": 0.001354,
+  "total": 0.017176
+ }
+}

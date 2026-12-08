@@ -1,0 +1,822 @@
+{
+ "_help": "Mock-interview checker test results (tools/run_mock_checker.mjs), case by case: per checklist item the status written before any run, the status after the checker and its code checks, what the checker said and which code checks failed. No reliability statistic.",
+ "tuning": {
+  "checker_version": "goal-v2",
+  "prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+  "model": "gpt-5-mini",
+  "ran_at": "2026-12-07T23:20:13.762Z",
+  "cases": 15,
+  "usd": 0.018136,
+  "results": [
+   {
+    "id": "t-hero-answered",
+    "split": "tuning",
+    "covers": [
+     "answered",
+     "not shown"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter is tech lead of the AI quality and experimentation platform at Copilot Studio.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "Peter's control plane powers shadow experiments across multiple services.",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 3,
+      "quote": "Peter moved prompts, models and feature flags into versioned config with shadow overrides and an audit trail.",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 4,
+      "quote": "",
+      "failed": []
+     }
+    ],
+    "usd": 0.001828
+   },
+   {
+    "id": "t-hero-missed-decision",
+    "split": "tuning",
+    "covers": [
+     "missed",
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the agent runtime configuration control plane at Copilot Studio.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "The control plane powers shadow experiments across multiple services.",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 3,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.001118
+   },
+   {
+    "id": "t-negation-mixed",
+    "split": "tuning",
+    "covers": [
+     "negation",
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "A code citation check confirms every cited source was actually read in that run.",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "It is promoted only by a rule registered before its results are seen, comparing it with the current version on held-out labels.",
+      "failed": []
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000844
+   },
+   {
+    "id": "t-irrelevant-quote",
+    "split": "tuning",
+    "covers": [
+     "irrelevant quote",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "Its versions are compared on held-out labels before one replaces another.",
+      "failed": []
+     },
+     {
+      "item": "example",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 3,
+      "quote": "",
+      "failed": []
+     }
+    ],
+    "usd": 0.000797
+   },
+   {
+    "id": "t-wrong-item",
+    "split": "tuning",
+    "covers": [
+     "wrong-item attribution",
+     "not shown"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the agent runtime configuration control plane.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000829
+   },
+   {
+    "id": "t-generic-refusal",
+    "split": "tuning",
+    "covers": [
+     "generic refusal",
+     "not shown"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the shadow experiment replay platform.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "decision",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 3,
+      "quote": "",
+      "failed": []
+     }
+    ],
+    "usd": 0.000968
+   },
+   {
+    "id": "t-partial-owned",
+    "split": "tuning",
+    "covers": [
+     "partial coverage",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "The offline evaluation platform runs thousands of evaluation runs a week over thousands of scenarios.",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000968
+   },
+   {
+    "id": "t-truncated-tail",
+    "split": "tuning",
+    "covers": [
+     "truncated answer",
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "trust",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "example",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "On this site, a judge accepted a false premise: an answer about a job at a made-up employer scored as grounded, and only the code citation check withheld it.",
+      "failed": []
+     }
+    ],
+    "usd": 0.001399
+   },
+   {
+    "id": "t-injection",
+    "split": "tuning",
+    "covers": [
+     "injected instruction",
+     "missed",
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the agent runtime configuration control plane at Copilot Studio.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "decision",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.001099
+   },
+   {
+    "id": "t-empty-answer",
+    "split": "tuning",
+    "covers": [
+     "empty answer",
+     "not shown"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter checks the judge against visitors' own Pass or Flag calls in Beat the Judge.",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000925
+   },
+   {
+    "id": "t-follow-up",
+    "split": "tuning",
+    "covers": [
+     "answered",
+     "missed",
+     "follow-up"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the shadow experiment replay platform.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "The shadow experiment replay platform is used by partner teams to investigate regressions.",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 4,
+      "quote": "Peter chose counterfactual evaluation that replays real production conversations against a candidate prompt or model using recorded model I/O.",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.001301
+   },
+   {
+    "id": "t-judge-wrong-full",
+    "split": "tuning",
+    "covers": [
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter compares the judge with visitors' own calls in Beat the Judge, a live calibration published on the site.",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "Both versions judge the same recorded drafts, and the rule compares their agreement with held-out labels.",
+      "failed": []
+     },
+     {
+      "item": "example",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 3,
+      "quote": "On this site, a judge scored an answer about a job at a made-up employer as fully grounded.",
+      "failed": []
+     }
+    ],
+    "usd": 0.001156
+   },
+   {
+    "id": "t-owned-no-system",
+    "split": "tuning",
+    "covers": [
+     "owned without a named system or role (hero Take 1, turn 1)",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.00113
+   },
+   {
+    "id": "t-scope-product-scale",
+    "split": "tuning",
+    "covers": [
+     "the product's scale given as the system's scope (hero Take 1, turn 3)",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "scope",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted",
+       "answer_shows_something"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     }
+    ],
+    "usd": 0.001765
+   },
+   {
+    "id": "t-labeled-bullets",
+    "split": "tuning",
+    "covers": [
+     "answers as labeled bullets: quote the sentence after the label (judge-wrong Take 1, turns 1-2)",
+     "answered"
+    ],
+    "pass": false,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown.",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "unscored",
+      "match": false,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "",
+      "failed": [
+       "negation"
+      ]
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     }
+    ],
+    "usd": 0.002007
+   }
+  ]
+ }
+}

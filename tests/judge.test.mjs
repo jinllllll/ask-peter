@@ -22,9 +22,12 @@ test('every locked judge prompt matches its hash: a prompt change needs a new ve
     for (const k of ['model', 'api_version', 'effort']) assert.ok(lock[k], `${v}.${k}`);
     assert.ok(!judgePrompt(v).error, judgePrompt(v).error);
   }
-  // Every prompt file is locked, so no unlocked prompt can be selected.
+  // Every prompt file is locked, so no unlocked prompt can be selected: the judge's (v<N>.md) here, the mock-interview
+  // checker's (goal-v<N>.md) in goal.lock.json (tests/mock.test.mjs checks its hash).
   const files = readdirSync(DIR).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort();
-  assert.deepEqual(files, judgeVersions().sort());
+  assert.deepEqual(files.filter(f => !f.startsWith('goal-')), judgeVersions().sort());
+  const goal = JSON.parse(readFileSync(new URL('goal.lock.json', DIR), 'utf8'));
+  assert.deepEqual(files.filter(f => f.startsWith('goal-')), [goal.version, ...(goal.previous || []).map(p => p.version)].sort());
   assert.match(judgePrompt('v99').error, /not locked/);
 });
 

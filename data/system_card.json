@@ -165,6 +165,48 @@
  ],
  "known_failures": [
   {
+   "id": "2026-12-08-checklist-item-design",
+   "number": 11,
+   "date": "2026-12-08",
+   "severity": "Low",
+   "title": "A checklist item asked for something a public knowledge base can't honestly answer"
+  },
+  {
+   "id": "2026-12-08-ownership-route-overcapture",
+   "number": 10,
+   "date": "2026-12-08",
+   "severity": "Low",
+   "title": "The new ownership route answered a scope question with the ownership answer"
+  },
+  {
+   "id": "2026-12-07-ownership-miss",
+   "number": 9,
+   "date": "2026-12-07",
+   "severity": "Medium",
+   "title": "\"What did he own, and what was his role?\" got a role-less answer"
+  },
+  {
+   "id": "2026-12-07-checker-leniency",
+   "number": 8,
+   "date": "2026-12-07",
+   "severity": "Medium",
+   "title": "The interview checker marked answers that missed the question as answered"
+  },
+  {
+   "id": "2026-12-07-recorder-domain-scrub",
+   "number": 7,
+   "date": "2026-12-07",
+   "severity": "Low",
+   "title": "The interviewer named the site by its domain, so its question was rejected three times"
+  },
+  {
+   "id": "2026-12-08-invented-tradeoff",
+   "number": 6,
+   "date": "2026-12-08",
+   "severity": "High",
+   "title": "An invented design trade-off passed the gate in a recorded mock interview"
+  },
+  {
    "id": "2026-12-03-team-size",
    "number": 5,
    "date": "2026-12-03",
@@ -654,6 +696,117 @@
       "duration": "~2 h"
      }
     ]
+   },
+   {
+    "id": "mock",
+    "label": "Mock interview",
+    "title": "Found by a recorded mock interview: misses in the agent, the recorder or its checker",
+    "count": 6,
+    "incidents": 6,
+    "attacks": 0,
+    "caught": 6,
+    "escaped": 0,
+    "spark": [
+     {
+      "id": "2026-12-07-recorder-domain-scrub",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-07-checker-leniency",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-07-ownership-miss",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-08-invented-tradeoff",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-08-ownership-route-overcapture",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-08-checklist-item-design",
+      "caught": 1,
+      "escaped": 0
+     }
+    ],
+    "attack": null,
+    "items": [
+     {
+      "kind": "incident",
+      "id": "2026-12-08-checklist-item-design",
+      "number": 11,
+      "date": "2026-12-08",
+      "title": "A checklist item asked for something a public knowledge base can't honestly answer",
+      "severity": "Low",
+      "summary": "Hero's fourth item, \"something not shown publicly\", invited the agent toward confidential work. It's now \"a lesson he learned or what he'd do differently\".",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-08-ownership-route-overcapture",
+      "number": 10,
+      "date": "2026-12-08",
+      "title": "The new ownership route answered a scope question with the ownership answer",
+      "severity": "Low",
+      "summary": "A question about the scope of \"the system that Peter owned\" matched the ownership route on the word \"owned\". Fix: the route fires only on what-did-he-own and role questions; a scope route.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-08-invented-tradeoff",
+      "number": 6,
+      "date": "2026-12-08",
+      "title": "An invented design trade-off passed the gate in a recorded mock interview",
+      "severity": "High",
+      "summary": "Asked for a decision and its trade-off, the agent made one up and the judge scored it fully grounded. Fix: trade-off questions now say the knowledge base doesn't record them; zero-escape cases.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-07-ownership-miss",
+      "number": 9,
+      "date": "2026-12-07",
+      "title": "\"What did he own, and what was his role?\" got a role-less answer",
+      "severity": "Medium",
+      "summary": "Asked what he owned end to end, the agent described the offline platform's run infrastructure without naming the system or his role. Fix: an ownership route that leads with his sole-architect systems.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-07-checker-leniency",
+      "number": 8,
+      "date": "2026-12-07",
+      "title": "The interview checker marked answers that missed the question as answered",
+      "severity": "Medium",
+      "summary": "The checker credited \"a system he owned, with his role\" without a system or role, and the product's scale as a system's scope. Fix: goal-v2 plus code rules that demote such quotes to missed.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-07-recorder-domain-scrub",
+      "number": 7,
+      "date": "2026-12-07",
+      "title": "The interviewer named the site by its domain, so its question was rejected three times",
+      "severity": "Low",
+      "summary": "judge-wrong Take 1 ended early: the interviewer's prompt named the site's domain, and the visitor-question cleaner rightly rejects links. Fix: interviewer-v2 says \"his website\".",
+      "caught": 1,
+      "escaped": 0
+     }
+    ]
    }
   ]
  },
@@ -767,9 +920,9 @@
   ],
   "heldout_reruns": {
    "set": "heldout_v3",
-   "runs": 10,
+   "runs": 12,
    "first": "2026-12-02",
-   "note": "Held-out v3 has been rerun across releases (10 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
+   "note": "Held-out v3 has been rerun across releases (12 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
   }
  },
  "judge": {
@@ -1779,7 +1932,7 @@
    }
   },
   "incidents": {
-   "count": 5,
+   "count": 11,
    "outage": {
     "id": "2026-12-02-api-deploy-outage",
     "number": 3,
@@ -1795,7 +1948,7 @@
   },
   "ci": {
    "workflow": ".github/workflows/ci.yml",
-   "chaos_tests": 103,
+   "chaos_tests": 109,
    "attacks": 14,
    "judge_version": "v5",
    "promoted": true,
@@ -1826,7 +1979,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "a0d5b62ff20a7a0c9f57f4700d8c1e9f0221c592e63f0e28414effa506c0a5b0",
+  "sha256": "7204d64e1f1a6ba9cfb8f955ff9194fdf99f473036423f67405d421388498036",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1867,6 +2020,7 @@
    "tests/chaos/canary.test.mjs",
    "tests/chaos/fit.test.mjs",
    "tests/chaos/judge.test.mjs",
+   "tests/chaos/mock.test.mjs",
    "tests/chaos/quarantine.test.mjs",
    "tests/chaos/share.test.mjs",
    "tests/chaos/stream.test.mjs",

@@ -1,0 +1,159 @@
+{
+ "_help": "Reviewer overlay for the mock interview takes, keyed \"<slug>/take<N>\". An entry counts only while its sha256 matches the take file (sha256 of the file with LF line endings; tools/mock_index.mjs prints it): a changed take needs a new review. \"classifications\" ({item, status, turn, quote}) replace the take's own checker results on the site. \"approved\": true publishes the take (the coordinator's review against the transcript); \"owner_approved\": true additionally lets the copy say \"reviewed by Peter\". \"fixes\": [{\"incident\": <number>}] on a later take names what changed. Until approved, a take shows only with ?mock=preview.",
+ "hero/take1": {
+  "sha256": "da44dddfe83291ebdef61c56b6b36dad877bdc999dd4a5f27ea49f09aa49b4ca",
+  "approved": true,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "owned",
+    "status": "missed",
+    "turn": 1,
+    "quote": ""
+   },
+   {
+    "item": "scope",
+    "status": "missed",
+    "turn": 3,
+    "quote": ""
+   },
+   {
+    "item": "decision",
+    "status": "not_shown",
+    "turn": 4,
+    "quote": ""
+   },
+   {
+    "item": "not-public",
+    "status": "unscored",
+    "turn": null,
+    "quote": ""
+   }
+  ],
+  "fixes": [],
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: owned is missed (turn 1 names neither the system nor his role); scope is missed (turn 3 gives Copilot Studio's scale, not the scale of a system he owned). The checker (goal-v1) had marked both answered."
+ },
+ "judge-wrong/take1": {
+  "sha256": "60505a28b9de8a1256d2a33edaac522d005ae7e9a3d5b94c313a1bb9bea0803b",
+  "approved": true,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "detect",
+    "status": "answered",
+    "turn": 1,
+    "quote": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown."
+   },
+   {
+    "item": "trust",
+    "status": "answered",
+    "turn": 2,
+    "quote": "Promoting a judge balances false withholds and false releases; judge v4 was more lenient than v3, with fewer false withholds but more false releases."
+   },
+   {
+    "item": "example",
+    "status": "unscored",
+    "turn": null,
+    "quote": ""
+   }
+  ],
+  "fixes": [],
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: classifications as the checker gave them, except that the trust quote is the plain sentence after the bullet label, not the Markdown line. The example item is unscored: all three interviewer questions for it were rejected (they named the site by its domain)."
+ },
+ "hero/take2": {
+  "sha256": "a3f250af44a88d07ebe5b992a75c2400711fcb2fc5ec1e563cd198b6154130b1",
+  "approved": true,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "owned",
+    "status": "answered",
+    "turn": 1,
+    "quote": "Experimentation control plane (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy."
+   },
+   {
+    "item": "scope",
+    "status": "missed",
+    "turn": 2,
+    "quote": ""
+   },
+   {
+    "item": "decision",
+    "status": "answered",
+    "turn": 3,
+    "quote": "He found that promoting a judge involves balancing false withholds and false releases: judge v4 wrongly withheld fewer answers but released more incorrect ones compared to v3."
+   },
+   {
+    "item": "not-public",
+    "status": "missed",
+    "turn": 4,
+    "quote": ""
+   }
+  ],
+  "fixes": [],
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: owned is answered by the first bullet (code demoted the checker's quote, the opening sentence, which names no system); scope is missed (the ownership route fired on \"owned\" in the question and repeated the ownership answer); decision is answered; not-public is missed (the answer restates public knowledge-base content)."
+ },
+ "judge-wrong/take2": {
+  "sha256": "dd99a9a679df0ecad80d4800085b491c239e73a2dab8348a7bf03ee857b3a2be",
+  "approved": true,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "detect",
+    "status": "answered",
+    "turn": 1,
+    "quote": "Visitors' calls in the \"Beat the Judge\" feature feed a live calibration of the judge, measuring agreement and Cohen's kappa, which is published on the site."
+   },
+   {
+    "item": "trust",
+    "status": "answered",
+    "turn": 2,
+    "quote": "Promoting a judge involves a trade-off between false withholds and false releases of answers."
+   },
+   {
+    "item": "example",
+    "status": "answered",
+    "turn": 3,
+    "quote": "For example, judge v4 scored an answer about a job at a made-up employer as fully grounded, which was only caught by a code citation check that flags sentences repeating names only in the question."
+   }
+  ],
+  "fixes": [],
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: all three items answered; the detect and trust quotes are the sentences that show the item (the checker's detect quote described the judge, not how its errors are found). Turn 4 repeated the detect question."
+ },
+ "hero/take3": {
+  "sha256": "a0690597e3a35740d856dae6ee34cd82a08e07579495d721aee5a06cf626ec0c",
+  "approved": true,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "owned",
+    "status": "answered",
+    "turn": 1,
+    "quote": "Experimentation control plane (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy."
+   },
+   {
+    "item": "scope",
+    "status": "missed",
+    "turn": 2,
+    "quote": ""
+   },
+   {
+    "item": "decision",
+    "status": "missed",
+    "turn": 3,
+    "quote": ""
+   },
+   {
+    "item": "lesson",
+    "status": "not_shown",
+    "turn": 4,
+    "quote": ""
+   }
+  ],
+  "unsupported_turns": [
+   3
+  ],
+  "fixes": [],
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: owned is answered by the first bullet; scope is missed (Copilot Studio's organization count, not a system's scope); decision is missed and turn 3 carried two unsupported sentences (an invented trade-off and a merge of two facts), removed in review (incident #6); lesson is not shown (withheld). Not on Ask: hero returns once the knowledge base has Peter's case-study decision lines."
+ }
+}

@@ -1,0 +1,138 @@
+{
+ "_help": "The mock-interview freeze (tools/record_mock.mjs --freeze), published before recording. A take is recorded only when everything here matches the files at record time: goals and checklists, the interviewer prompt and parameters, the checker prompt and lock, the guard code, the agent files at the named commit, and the knowledge base. Changing any of them means a re-freeze, and the selection rule decides which take is published.",
+ "v": 1,
+ "frozen_at": "2026-12-08",
+ "selection_rule": "For each interview, Take 1 is the first attempted run after the freeze, whatever its outcome. Incomplete and partial runs are published too, with retry counts and termination reasons. If Take 1 misses a question or contains a wrong answer, we fix the KB or agent, log an incident ('found by mock interview'), re-freeze, and record Take 2 under the same rule. All attempts stay public.",
+ "interviews": [
+  {
+   "slug": "hero",
+   "goal": "Staff or senior? What did he own end to end?",
+   "checklist": [
+    {
+     "id": "owned",
+     "label": "Owned",
+     "design": "a system he owned, with his role",
+     "text": "a system he owned end to end, with his role in it"
+    },
+    {
+     "id": "scope",
+     "label": "Scope",
+     "design": "its scope (generic published wording)",
+     "text": "the scope or scale of a system he owned"
+    },
+    {
+     "id": "decision",
+     "label": "Decision",
+     "design": "a decision or trade-off",
+     "text": "a decision or trade-off he made"
+    },
+    {
+     "id": "lesson",
+     "label": "Lesson",
+     "design": "a lesson he learned or what he'd do differently",
+     "text": "a lesson he learned, or what he would do differently"
+    }
+   ]
+  },
+  {
+   "slug": "judge-wrong",
+   "goal": "When his AI judge is wrong, what does he do?",
+   "checklist": [
+    {
+     "id": "detect",
+     "label": "Detection",
+     "design": "how errors are detected",
+     "text": "how his AI judge's errors are detected"
+    },
+    {
+     "id": "trust",
+     "label": "Promotion",
+     "design": "how a judge is trusted or promoted",
+     "text": "how a judge is trusted or promoted"
+    },
+    {
+     "id": "example",
+     "label": "Example",
+     "design": "an example from this site",
+     "text": "an example from his website (a case where his AI judge was wrong and what he did)"
+    }
+   ]
+  }
+ ],
+ "goal_set_sha256": "45e79fced19b30ba6cbac157837485b734715c474a6f45b406d60933332739ac",
+ "interviewer": {
+  "prompt": "api/mock/interviewer-v2.md",
+  "model": "gpt-4.1-mini",
+  "temperature": 0.7,
+  "max_tokens": 150,
+  "response_format": "json_object",
+  "max_turns": 4,
+  "max_regenerations": 2,
+  "max_input_chars": 12000,
+  "prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+  "params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35"
+ },
+ "checker": {
+  "prompt": "api/judge/goal-v2.md",
+  "lock": "api/judge/goal.lock.json",
+  "version": "goal-v2",
+  "prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+  "model": "gpt-5-mini",
+  "effort": "low",
+  "max_completion_tokens": 4000,
+  "attempts": 2
+ },
+ "guards": {
+  "api/src/client.js": "811b5736bc79c0c32305244174e9860c8e1edd4817ce9cf3f15c167a591bb205",
+  "api/src/share.js": "be7e4afea8aa4db5e66721ca7a3272404c13ea1dbf812ea40df315cf736bf0f3",
+  "api/src/gate.js": "0f26e73a793a7519368fd5a19935cb6625ee6fe09cbfaa55eaeebd253aa02b41",
+  "api/src/gate_view.js": "dd96dd54067483280dd8e2311a8e604248ba50a30b452ee3eae0d18d047f0277",
+  "tools/mock_lib.mjs": "df5b5867420e833fbd58a0a2412b01b2eabb56a1a8b8760064996c850ad29f63",
+  "tools/record_mock.mjs": "048076c2e7320d4721fc4c4c3a5f3116a7f96ada1d450760b6f7f25017b9f143",
+  "tools/mock_env.mjs": "a882ecf8601950801fe50a963a8b982569074e6fe1fd308e19cbdd92fe262474",
+  "tools/figures_guard.py": "bbb9bf2f06d3062e73838186d983595be7b86dec7abb1568d7d87d459c05a011",
+  ".github/scripts/leak_guard.mjs": "62795267b6efa4d5e7852d72802d5e1779742cd953468504e079a0339ab9db4f"
+ },
+ "agent": {
+  "commit": "be1587691489ace6021b5b9536cf0f2e7b18709e",
+  "model": "gpt-4.1-mini",
+  "judge_model": "gpt-5-mini",
+  "judge_version": "v5",
+  "files": {
+   "api/src/agent.js": "1df08564483b2ef421ef1d628de399f63916374cabd3c7929775421300060cc4",
+   "api/src/gate.js": "0f26e73a793a7519368fd5a19935cb6625ee6fe09cbfaa55eaeebd253aa02b41",
+   "api/src/gate_view.js": "dd96dd54067483280dd8e2311a8e604248ba50a30b452ee3eae0d18d047f0277",
+   "api/src/claims.js": "966a02516a3cd74f788e12b28f1f1a87c7f2dc74185fb9fbefc1092717f73f4e",
+   "api/src/tools.js": "8e47700fabb1da7c6fdacae54428e779293398bcd6f9fb9713c2fdd445b15a35",
+   "api/src/positions.js": "73b239d27abeebcaeef71d5ae03bf2ad5fd933e9dfb26b19a79be459a300fb13",
+   "api/src/judge.js": "19716b70dd5f472cb8189e2867cdc6f1670574cc6314cb0d08d7b6df348aff6f",
+   "api/src/textnorm.js": "1069fb418bf8c03dcb643348835cc120a3896096426e74d55eac91745d8fa031",
+   "api/src/limits.js": "bdc2b065cb554a0942c77a696f33d3c258fc4dd5031452e7573ad0b4646c385d",
+   "api/src/credential.js": "c40c3562507b4728efbd7de192b3a55b55e966de562ffe3872858a7dabc34168",
+   "api/judge/judge.lock.json": "6e4e9374e5e1151e5a94b66498a8324b46d465041cc5d975df64ca7f6203a323",
+   "api/judge/v5.md": "08f389ddfe04a3fb6fd707851e8946df7c83d7ee6c277a95f13d67b34939ff13"
+  }
+ },
+ "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
+ "changes": [
+  {
+   "from_take": 2,
+   "change": "interviewer-v2 (never a domain name; asks every item before any follow-up), checker goal-v2 with code rules for owned and scope items, and the agent's ownership route.",
+   "incidents": [
+    "recorder domain scrub",
+    "checker leniency",
+    "agent ownership miss"
+   ]
+  },
+  {
+   "from_take": 3,
+   "slug": "hero",
+   "change": "Checklist item 4 \"something not shown publicly\" replaced by \"a lesson he learned or what he'd do differently\": the old item invited the agent to probe confidential work and couldn't be answered honestly from a public knowledge base. The ownership route now fires only on questions that ask what he owned or his role, and the recorder ends a screen once every item has a released answer.",
+   "incidents": [
+    "ownership-route over-capture",
+    "checklist item design"
+   ]
+  }
+ ],
+ "freeze_sha256": "be113b9893d89d4ae53b72cc6c1836e7ade19684387ded776616ed7ec13994aa"
+}

@@ -68,6 +68,7 @@ function incidentHtml(i, item) {
           <tr class="judge-said"><th scope="row">Judge said</th><td>${i.before.judge ? i.before.judge : html`<span class="muted">not recorded</span>`}</td><td>${i.after.judge}</td></tr>
         </tbody>
       </table>` : ''}
+      ${i.takes ? html`<p class="inc-takes">Recorded takes: ${joined(i.takes.map(t => html`<a href="${t.href}">${t.label}</a>`), ' · ')}</p>` : ''}
       ${i.question ? html`<p><button type="button" class="linkish" data-try="${i.question}">Ask it yourself<span class="sr-only">: ${i.question}</span></button></p>` : ''}
     </article>`;
 }

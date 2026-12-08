@@ -174,6 +174,7 @@ export const INCIDENT_CLASSES = [
   { id: 'LLM09', label: 'Misinformation', title: 'OWASP LLM09: misinformation' },
   { id: 'judge', label: 'Judge calibration', title: 'When the judge withheld good answers or released bad ones' },
   { id: 'ops', label: 'Platform & ops', title: 'Hosting, deploys and outages' },
+  { id: 'mock', label: 'Mock interview', title: 'Found by a recorded mock interview: misses in the agent, the recorder or its checker' },
 ];
 /** "~2 h" or "~35 min" from two ISO times, or null. */
 export function durationText(started, resolved) {

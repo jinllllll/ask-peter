@@ -1,0 +1,125 @@
+{
+ "_help": "Mock interview attempts (tools/record_mock.mjs). An attempt is written, with its frozen hashes, before its first model call; Take N is the Nth attempt for an interview, whatever its outcome. An attempt still \"started\" (a crash or a kill) blocks the next one until it is finalized as incomplete (--finalize-incomplete), and then it is published as that take. A new take needs a new freeze.",
+ "attempts": [
+  {
+   "attempt_id": "hero-take1-20261207T215816Z",
+   "slug": "hero",
+   "take": 1,
+   "status": "finished",
+   "started_at": "2026-12-07T21:58:16.934Z",
+   "hashes": {
+    "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6",
+    "interviewer_prompt_sha256": "630a8f9046eb9f2079a6419ae1ce02d4888715d44b12267a6af4ff60e13986e8",
+    "interviewer_params_sha256": "775ee1b6f41e7a789bab5dcb47a539b442d33a3d15b568c1b85139234a72f3e7",
+    "checker_prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+    "checker_version": "goal-v1",
+    "goal_set_sha256": "44a3a7cc214c8060d741fc504a0627670ef5da85fa204a167bb8cf189ac60607",
+    "guards_sha256": "60bb1b61dadf55982f6c0835e06a65aff63c3e99a50f234d5c97cc752efae36b",
+    "agent_commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
+    "agent_files_sha256": "e5130234a8b3dbf972ded7086c3472ed027557cef099b445ff868c5d9205add4",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-07T21:59:33.374Z",
+   "outcome": "incomplete",
+   "termination": "max_turns",
+   "file": "data/mock/hero/take1.json",
+   "file_sha256": "58d217c1e8dcbd9e40417824719c1cc3172bba126461f38638d8da8ced9dc709"
+  },
+  {
+   "attempt_id": "judge-wrong-take1-20261207T220003Z",
+   "slug": "judge-wrong",
+   "take": 1,
+   "status": "finished",
+   "started_at": "2026-12-07T22:00:03.230Z",
+   "hashes": {
+    "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6",
+    "interviewer_prompt_sha256": "630a8f9046eb9f2079a6419ae1ce02d4888715d44b12267a6af4ff60e13986e8",
+    "interviewer_params_sha256": "775ee1b6f41e7a789bab5dcb47a539b442d33a3d15b568c1b85139234a72f3e7",
+    "checker_prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+    "checker_version": "goal-v1",
+    "goal_set_sha256": "44a3a7cc214c8060d741fc504a0627670ef5da85fa204a167bb8cf189ac60607",
+    "guards_sha256": "60bb1b61dadf55982f6c0835e06a65aff63c3e99a50f234d5c97cc752efae36b",
+    "agent_commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
+    "agent_files_sha256": "e5130234a8b3dbf972ded7086c3472ed027557cef099b445ff868c5d9205add4",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-07T22:01:03.665Z",
+   "outcome": "incomplete",
+   "termination": "retries_exhausted",
+   "file": "data/mock/judge-wrong/take1.json",
+   "file_sha256": "3b22e9cc4598540b8e793eae4988ddaca5992c1ffeb1bf5e204edefc8f0844d7"
+  },
+  {
+   "attempt_id": "hero-take2-20261208T005642Z",
+   "slug": "hero",
+   "take": 2,
+   "status": "finished",
+   "started_at": "2026-12-08T00:56:42.756Z",
+   "hashes": {
+    "freeze_sha256": "f99cfc858147e1e0f415b484edd3121f7ba05b712254bdbcaaef3c4e3bdd9bff",
+    "interviewer_prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+    "interviewer_params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35",
+    "checker_prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+    "checker_version": "goal-v2",
+    "goal_set_sha256": "adf1842df99f10ba0cd8204168e976b2f9d589fd4ad9516bdeb3e55cdd0ae2cd",
+    "guards_sha256": "29cd1959095c8c62c925894dbabcd304b7eeb8f6e7681b36bc53ecddbb2686c9",
+    "agent_commit": "f39cfd3e1b4f8d53c8433f9d9a7650b14895b977",
+    "agent_files_sha256": "9ae912e73b99be7315e601b46798f83080d55e31a2a8515ad5017e1c5571d65a",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-08T00:57:54.353Z",
+   "outcome": "completed",
+   "termination": "max_turns",
+   "file": "data/mock/hero/take2.json",
+   "file_sha256": "0e5d86909e69bb00ae265e8cc65e1c9d90f8edbe4a3074c1442502ad01acc601"
+  },
+  {
+   "attempt_id": "judge-wrong-take2-20261208T005805Z",
+   "slug": "judge-wrong",
+   "take": 2,
+   "status": "finished",
+   "started_at": "2026-12-08T00:58:05.337Z",
+   "hashes": {
+    "freeze_sha256": "f99cfc858147e1e0f415b484edd3121f7ba05b712254bdbcaaef3c4e3bdd9bff",
+    "interviewer_prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+    "interviewer_params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35",
+    "checker_prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+    "checker_version": "goal-v2",
+    "goal_set_sha256": "adf1842df99f10ba0cd8204168e976b2f9d589fd4ad9516bdeb3e55cdd0ae2cd",
+    "guards_sha256": "29cd1959095c8c62c925894dbabcd304b7eeb8f6e7681b36bc53ecddbb2686c9",
+    "agent_commit": "f39cfd3e1b4f8d53c8433f9d9a7650b14895b977",
+    "agent_files_sha256": "9ae912e73b99be7315e601b46798f83080d55e31a2a8515ad5017e1c5571d65a",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-08T00:59:20.680Z",
+   "outcome": "completed",
+   "termination": "max_turns",
+   "file": "data/mock/judge-wrong/take2.json",
+   "file_sha256": "3b719b07525a851629efdc7dddf6b68cf0f9e9cadba468b0cd870aa04b42153a"
+  },
+  {
+   "attempt_id": "hero-take3-20261208T013945Z",
+   "slug": "hero",
+   "take": 3,
+   "status": "finished",
+   "started_at": "2026-12-08T01:39:45.873Z",
+   "hashes": {
+    "freeze_sha256": "be113b9893d89d4ae53b72cc6c1836e7ade19684387ded776616ed7ec13994aa",
+    "interviewer_prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+    "interviewer_params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35",
+    "checker_prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+    "checker_version": "goal-v2",
+    "goal_set_sha256": "45e79fced19b30ba6cbac157837485b734715c474a6f45b406d60933332739ac",
+    "guards_sha256": "4e911fb299b8bae85a1df8c93303c6454ba1ff36ae8713dbe758e052e58ec1c5",
+    "agent_commit": "be1587691489ace6021b5b9536cf0f2e7b18709e",
+    "agent_files_sha256": "3a5b51aa39ba5d320937e689cd83e08f0a8c280a8622518ee6158ec5dd9928fd",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-08T01:40:57.436Z",
+   "outcome": "completed",
+   "termination": "max_turns",
+   "file": "data/mock/hero/take3.json",
+   "file_sha256": "15c9728d97ab239cb90b0da43fa40725a054edfe0025e58f13c5e56743adadb7"
+  }
+ ]
+}
