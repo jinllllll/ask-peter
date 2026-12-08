@@ -1305,14 +1305,26 @@ table.exp small { color: var(--muted); }
 .mk { position: relative; margin: 4px 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--card-2); scroll-margin-top: 12px; }
 .mk-bar {
   position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 2px; min-height: 44px; max-height: 48px; padding: 2px 6px;
+  min-width: 0; max-width: 100%; box-sizing: border-box;
   background: var(--card); border-bottom: 1px solid var(--line); border-radius: var(--r-md) var(--r-md) 0 0; white-space: nowrap; font-size: 13px;
 }
+.mk-bar > * { flex: none; }
 .mk.is-collapsed .mk-bar { border-bottom: 0; border-radius: var(--r-md); }
+/* The title is the one part that shrinks (ending in an ellipsis) when the controls need the room; the full name stays
+   its accessible name. */
+.mk-bar > .mk-title { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; }
+.mk-bar.is-measure > .mk-title { flex-shrink: 0; }
 .mk-title { min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font: 600 13.5px var(--font); color: var(--text); cursor: pointer; }
-.mk-title::after { content: "▾"; margin-left: 5px; font-size: 10px; color: var(--muted); }
-.mk-title[aria-expanded="false"]::after { content: "▸"; }
+.mk-title-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the chevron is decoration (empty alt text), so the button's name stays "Mock interview" */
+.mk-title::after { content: "▾" / ""; flex: none; margin-left: 5px; font-size: 10px; color: var(--muted); }
+.mk-title[aria-expanded="false"]::after { content: "▸" / ""; }
 .mk-prog { font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 600; padding: 0 2px; }
 .mk-dot { color: var(--muted); padding: 0 2px; }
+/* Too tight for every part (a narrow phone, a wide font): js/mock.js sets is-tight; the separators go and "Your turn"
+   shows only its ✋ (the words stay for screen readers). */
+.mk-bar.is-tight .mk-dot { display: none; }
+.mk-bar.is-tight .mk-you-t { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .mk-btn { min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; font: 500 15px var(--font); color: var(--text); cursor: pointer; }
 .mk-btn:hover, .mk-title:hover { background: var(--card-2); }
 .mk-btn[aria-disabled="true"] { color: var(--muted); cursor: default; background: none; }

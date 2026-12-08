@@ -205,13 +205,13 @@ class Player {
     const switches = (tl?.switchTo || []).filter(n => this.available.some(t => t.take === n));
     el.innerHTML = html`
       <div class="mk-bar" role="group" aria-label="${C.title} controls">
-        <button type="button" class="mk-title" aria-expanded="true" aria-controls="${this.id}-body">${C.title}</button>
+        <button type="button" class="mk-title" aria-expanded="true" aria-controls="${this.id}-body"><span class="mk-title-t">${C.title}</span></button>
         <span class="mk-prog"><span aria-hidden="true">0/${this.turns.length}</span><span class="sr-only">Turn 0 of ${this.turns.length}</span></span>
         <span class="mk-dot" aria-hidden="true">·</span>
         <button type="button" class="mk-btn mk-pp" aria-label="${C.resume}"><span aria-hidden="true">▶</span></button>
         <button type="button" class="mk-btn mk-next" aria-label="${C.nextTurn}"><span aria-hidden="true">⏭</span></button>
         <span class="mk-dot" aria-hidden="true">·</span>
-        <button type="button" class="mk-btn mk-you">${C.yourTurn}</button>
+        <button type="button" class="mk-btn mk-you">${C.yourTurn.split(' ')[0]} <span class="mk-you-t">${C.yourTurn.split(' ').slice(1).join(' ')}</span></button>
       </div>
       <div class="mk-body" id="${this.id}-body">
         ${this.unapproved ? html`<p class="mk-banner">${C.preview}</p>` : ''}
@@ -230,9 +230,20 @@ class Player {
     // Focus entering a bubble (its details, a source) pauses the replay, so nothing moves under the reader.
     el.addEventListener('focusin', e => { if (e.target.closest('.mk-q, .mk-a')) this.pause(); });
     const bar = el.querySelector('.mk-bar');
-    const measure = () => el.style.setProperty('--mk-sticky', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    // The row is one line at any width and with any font: when its parts don't fit, the separators go and "Your turn"
+    // keeps only its ✋ on screen (the words stay for screen readers); past that, the title ends in an ellipsis (CSS).
+    const fit = () => {
+      bar.classList.remove('is-tight');
+      bar.classList.add('is-measure');   // the title at its full width, to see whether everything fits as it is
+      const over = bar.scrollWidth > bar.clientWidth + 0.5;
+      bar.classList.remove('is-measure');
+      bar.classList.toggle('is-tight', over);
+    };
+    const measure = () => { fit(); el.style.setProperty('--mk-sticky', `${Math.ceil(bar.getBoundingClientRect().height)}px`); };
+    this.fit = fit;
     measure();
     if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+    document.fonts?.ready.then(measure);
     loadTitles();
     requestAnimationFrame(() => inChat(el, 'start'));
   }
@@ -336,6 +347,7 @@ class Player {
     const p = this.el.querySelector('.mk-prog');
     p.firstElementChild.textContent = `${n}/${all}`;
     p.lastElementChild.textContent = `Turn ${n} of ${all}`;
+    this.fit?.();
   }
   reveal(node) {
     if (this.el.querySelector('.mk-body').hidden) return;
@@ -509,12 +521,23 @@ function toLab(sel, fn) {
   window.addEventListener('hashchange', () => whenThere(sel, fn), { once: true });
   location.hash = '#/lab';
 }
-// Scrolls a Lab element to the top of the page's own scroll area (on desktop the view scrolls, not the window).
+// Scrolls a Lab element to the top of the page's own scroll area (on desktop the view scrolls, not the window). The
+// page has just been switched, so it jumps rather than animates (an animated scroll there conveys nothing and leaves
+// the target moving), and for a moment it keeps the target in place while sections above it finish loading, unless
+// the reader scrolls first.
 function scrollToTop(el) {
   const view = el.closest('.view-page');
-  if (view && view.scrollHeight > view.clientHeight + 1) {
-    view.scrollTo({ top: view.scrollTop + el.getBoundingClientRect().top - view.getBoundingClientRect().top - 8, behavior: behavior() });
-  } else el.scrollIntoView({ behavior: behavior(), block: 'start' });
+  if (!view || view.scrollHeight <= view.clientHeight + 1) { el.scrollIntoView({ behavior: 'auto', block: 'start' }); return; }
+  const place = () => { view.scrollTop += el.getBoundingClientRect().top - view.getBoundingClientRect().top - 8; return view.scrollTop; };
+  let at = place();
+  if (!window.ResizeObserver || !view.firstElementChild) return;
+  const ro = new ResizeObserver(() => { if (Math.abs(view.scrollTop - at) < 2) at = place(); });
+  ro.observe(view.firstElementChild);
+  const stop = () => { ro.disconnect(); view.removeEventListener('wheel', stop); view.removeEventListener('touchstart', stop); view.removeEventListener('keydown', stop); };
+  view.addEventListener('wheel', stop, { passive: true, once: true });
+  view.addEventListener('touchstart', stop, { passive: true, once: true });
+  view.addEventListener('keydown', stop, { once: true });
+  setTimeout(stop, 2000);
 }
 function goLab() {
   toLab('#mock-lab .mk-lab', () => {

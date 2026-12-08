@@ -162,6 +162,14 @@ def skip_to_end(pg, card='.mk'):
     for _ in range(10):
         if pg.locator(f'{card} .mk-endcard').count(): return
         pg.locator(f'{card} .mk-next').click(); pg.wait_for_timeout(60)
+# Wider fonts than the dev machine's (CI's Linux runner renders wider): appended to the site's own stylesheet, so the
+# production CSP still applies.
+WIDE_FONT_CSS = '\n*{font-family:Verdana,"DejaVu Sans",sans-serif !important;letter-spacing:.02em}\n'
+def wide_fonts(pg):
+    def handle(r):
+        resp = r.fetch()
+        r.fulfill(response=resp, body=resp.text() + WIDE_FONT_CSS)
+    pg.route('**/styles.css*', handle)
 def shot(pg, name):
     if SHOTS: pg.screenshot(path=os.path.join(SHOTS, name))
 def norm(s): return ' '.join(s.split())
@@ -530,10 +538,11 @@ def keyboard(b, base, name, vw, vh):
     check(not errs, f'{name}: keyboard: no page errors or CSP violations {errs[:3]}')
     ctx.close()
 
-def lab(b, base, name, vw, vh):
+def lab(b, base, name, vw, vh, wide=False):
     errs.clear()
     ctx = b.new_context(viewport={'width': vw, 'height': vh})
     pg = ctx.new_page(); setup(pg)
+    if wide: wide_fonts(pg)
     pg.goto(base + '#/lab'); pg.wait_for_selector('#mock-lab .mk-lab')
     t = pg.locator('#mock-lab').inner_text()
     check(pg.locator('#mock-lab-h').inner_text().lower() == 'mock interviews', f'{name}: the Lab has a "Mock interviews" card')
@@ -558,7 +567,7 @@ def lab(b, base, name, vw, vh):
     check(pg.locator('.mk-cases li').count() == sum(len(s['cases']) for s in INDEX['checker']['sets']), f'{name}: the checker results case by case')
     check('%' not in t and 'reliab' not in t.lower() and 'accuracy' not in t.lower(), f'{name}: no reliability claim')
     pg.evaluate("() => { const v = document.querySelector('#view-lab'), s = document.getElementById('mock-lab'); v.scrollTop += s.getBoundingClientRect().top - v.getBoundingClientRect().top - 8; }"); pg.wait_for_timeout(200)
-    if vw == 1440: shot(pg, 'q-player2-lab.png')
+    if vw == 1440 and not wide: shot(pg, 'q-player2-lab.png')
     hero = default_take('hero')
     pg.locator(f'.mk-iv[data-slug="hero"] li[data-take="{hero["take"]}"] .mk-perma').click()
     pg.wait_for_selector('.mk .mk-play', timeout=6000)
@@ -570,22 +579,59 @@ def lab(b, base, name, vw, vh):
     skip_to_end(pg, f'.mk[data-slug="{ASK}"]')
     pg.locator('.mk-endcard .mk-how').last.click()
     pg.wait_for_function("() => document.activeElement?.id === 'mock-lab'", timeout=6000)
-    check(pg.evaluate("scrollY") == 0 and pg.evaluate("() => { const r = document.getElementById('mock-lab').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }"),
-          f'{name}: "How this works" goes to the Lab card, in view, without scrolling the window')
+    where = pg.evaluate("() => ({ scrollY, top: Math.round(document.getElementById('mock-lab').getBoundingClientRect().top), vh: innerHeight, view: document.querySelector('#view-lab').scrollTop })")
+    check(where['scrollY'] == 0 and 0 <= where['top'] < where['vh'] / 2, f'{name}: "How this works" goes to the Lab card, in view, without scrolling the window ({where})')
     check(not errs, f'{name}: lab: no page errors or CSP violations {errs[:3]}')
     ctx.close()
 
+def wide_font(b, base, name, vw, vh):
+    """CI's Linux runner renders wider fonts: with a wider font stack the sticky row still fits one line inside the screen,
+    every control a 44 px target, "✋ Your turn" keeps its name, and nothing runs past the edge."""
+    errs.clear()
+    mobile = vw < 900
+    ctx = b.new_context(viewport={'width': vw, 'height': vh}, **({'device_scale_factor': 2, 'is_mobile': True, 'has_touch': True} if mobile else {}))
+    pg = ctx.new_page(); setup(pg); wide_fonts(pg)
+    pg.goto(base + f'#/mock/{ASK}'); pg.wait_for_selector('.mk .mk-play')
+    check('Verdana' in pg.evaluate("getComputedStyle(document.querySelector('.mk-bar')).fontFamily"), f'{name}: the wider font stack applies')
+    BAR = """() => { const b = document.querySelector('.mk-bar'), vw = document.documentElement.clientWidth, r = b.getBoundingClientRect();
+      const parts = [...b.children].filter(c => c.getClientRects().length).map(c => c.getBoundingClientRect());
+      return { over: b.scrollWidth - b.clientWidth, h: Math.round(r.height), tight: b.classList.contains('is-tight'),
+               inside: r.left >= -0.5 && r.right <= vw + 0.5 && parts.every(p => p.left >= r.left - 0.5 && p.right <= r.right + 0.5) }; }"""
+    def fits(when):
+        r = pg.evaluate(BAR)
+        check(r['over'] <= 0 and r['inside'] and r['h'] <= 48.5, f'{name}: {when}: the sticky row fits one line inside the screen ({r})')
+        t = pg.evaluate(TARGETS)
+        check(all(w >= 44 and h >= 44 for _, w, h in t), f'{name}: {when}: every control is still a 44 px target ({t})')
+        bar = pg.locator('.mk-bar')
+        names = [bar.get_by_role('button', name='✋ Your turn', exact=True).count(), bar.get_by_role('button', name='Mock interview', exact=True).count()]
+        check(names == [1, 1], f'{name}: {when}: "✋ Your turn" and "Mock interview" keep their names ({names})')
+    fits('paused at the start')
+    pg.locator('.mk-play').click(); pg.wait_for_selector('.mk-a .mk-foot', timeout=10000)
+    fits('playing')
+    skip_to_end(pg)
+    fits('at the end card')
+    o = pg.evaluate(OVERFLOW)
+    check(not o['wide'] and not o['bad'] and o['bar'] <= 0, f'{name}: nothing runs past the screen edge ({o})')
+    check(not errs, f'{name}: wide font: no page errors or CSP violations {errs[:3]}')
+    ctx.close()
+
 srv, base = serve() if not os.environ.get('BASE') else (None, os.environ['BASE'])
+ONLY = os.environ.get('MOCK_ONLY')   # run only the passes whose name contains this (e.g. "wide font"), for quick local checks
+def run(fn, name, *a, **kw):
+    if not ONLY or ONLY in name: fn(b, base, name, *a, **kw)
 with sync_playwright() as p:
     b = p.chromium.launch()
     for name, vw, vh in [('1440', 1440, 900), ('390', 390, 844), ('360', 360, 740)]:
-        main_pass(b, base, name, vw, vh)
-    permalinks(b, base, '1440 permalinks', 1440, 900)
-    fixture(b, base, '1440 fixture', 1440, 900)
-    fixture(b, base, '390 fixture', 390, 844)
-    reduced(b, base, '390 reduced', 390, 844)
-    keyboard(b, base, '1440 keyboard', 1440, 900)
-    lab(b, base, '1440 lab', 1440, 900)
+        run(main_pass, name, vw, vh)
+    run(permalinks, '1440 permalinks', 1440, 900)
+    run(fixture, '1440 fixture', 1440, 900)
+    run(fixture, '390 fixture', 390, 844)
+    run(reduced, '390 reduced', 390, 844)
+    run(keyboard, '1440 keyboard', 1440, 900)
+    run(lab, '1440 lab', 1440, 900)
+    for name, vw, vh in [('1440 wide font', 1440, 900), ('390 wide font', 390, 844), ('360 wide font', 360, 740), ('320 wide font', 320, 640)]:
+        run(wide_font, name, vw, vh)
+    run(lab, '1440 lab wide font', 1440, 900, wide=True)
     b.close()
 if srv: srv.shutdown()
 print(f'{len(failures)} failed' if failures else 'all passed')
