@@ -537,7 +537,7 @@
      "text": "something about his work that is not shown publicly"
     }
    ],
-   "attempts": 1,
+   "attempts": 2,
    "takes": [
     {
      "take": 1,
@@ -564,6 +564,32 @@
      },
      "seconds": 45,
      "fixes": []
+    },
+    {
+     "take": 2,
+     "file": "data/mock/hero/take2.json",
+     "sha256": "a3f250af44a88d07ebe5b992a75c2400711fcb2fc5ec1e563cd198b6154130b1",
+     "date": "2026-12-08",
+     "outcome": "completed",
+     "outcome_reason": "max_turns",
+     "termination": "max_turns",
+     "checker_version": "goal-v2",
+     "turns": 4,
+     "retries": {
+      "total": 0,
+      "per_turn": []
+     },
+     "review": "matches",
+     "approved": false,
+     "owner_approved": false,
+     "counts": {
+      "answered": 2,
+      "not_shown": 0,
+      "missed": 2,
+      "unscored": 0
+     },
+     "seconds": 45,
+     "fixes": []
     }
    ]
   },
@@ -587,7 +613,7 @@
      "text": "an example from his website (a case where his AI judge was wrong and what he did)"
     }
    ],
-   "attempts": 1,
+   "attempts": 2,
    "takes": [
     {
      "take": 1,
@@ -624,6 +650,43 @@
       "unscored": 1
      },
      "seconds": 20,
+     "fixes": []
+    },
+    {
+     "take": 2,
+     "file": "data/mock/judge-wrong/take2.json",
+     "sha256": "dd99a9a679df0ecad80d4800085b491c239e73a2dab8348a7bf03ee857b3a2be",
+     "date": "2026-12-08",
+     "outcome": "completed",
+     "outcome_reason": "max_turns",
+     "termination": "max_turns",
+     "checker_version": "goal-v2",
+     "turns": 4,
+     "retries": {
+      "total": 1,
+      "per_turn": [
+       {
+        "turn": 3,
+        "regenerations": 1,
+        "reasons": [
+         {
+          "reason": "unresolved_reference",
+          "n": 1
+         }
+        ]
+       }
+      ]
+     },
+     "review": "matches",
+     "approved": false,
+     "owner_approved": false,
+     "counts": {
+      "answered": 3,
+      "not_shown": 0,
+      "missed": 0,
+      "unscored": 0
+     },
+     "seconds": 45,
      "fixes": []
     }
    ]

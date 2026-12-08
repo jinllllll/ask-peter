@@ -1,7 +1,7 @@
 {
  "_help": "Cumulative model spend of the mock-interview build (PR Q): every recorder and checker-test call, and each eval rerun the build needs (tools/mock_ledger.mjs), is reserved here before it is made and settled after, and nothing starts past the $3.5 ceiling. A call that never returned stays charged at its reservation.",
  "ceiling_usd": 3.5,
- "total_usd": 2.217428,
+ "total_usd": 2.251444,
  "calls": [
   {
    "id": "c1",
@@ -870,6 +870,215 @@
    "ref": "run_fit_evals: concept cap",
    "reserved_usd": 0.2,
    "cost_usd": 0.1411,
+   "status": "settled"
+  },
+  {
+   "id": "c80",
+   "at": "2026-12-08T00:56:43.047Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.000869,
+   "cost_usd": 0.000333,
+   "status": "settled"
+  },
+  {
+   "id": "c81",
+   "at": "2026-12-08T00:56:49.560Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.004011,
+   "status": "settled"
+  },
+  {
+   "id": "c82",
+   "at": "2026-12-08T00:57:04.327Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.001033,
+   "cost_usd": 0.00041,
+   "status": "settled"
+  },
+  {
+   "id": "c83",
+   "at": "2026-12-08T00:57:07.207Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.00334,
+   "status": "settled"
+  },
+  {
+   "id": "c84",
+   "at": "2026-12-08T00:57:20.467Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.001205,
+   "cost_usd": 0.000484,
+   "status": "settled"
+  },
+  {
+   "id": "c85",
+   "at": "2026-12-08T00:57:23.171Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.003702,
+   "status": "settled"
+  },
+  {
+   "id": "c86",
+   "at": "2026-12-08T00:57:37.504Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.001348,
+   "cost_usd": 0.000531,
+   "status": "settled"
+  },
+  {
+   "id": "c87",
+   "at": "2026-12-08T00:57:40.245Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.003012,
+   "status": "settled"
+  },
+  {
+   "id": "c88",
+   "at": "2026-12-08T00:57:48.954Z",
+   "tool": "record_mock",
+   "kind": "checker",
+   "model": "gpt-5-mini",
+   "ref": "hero-take2-20261208T005642Z",
+   "reserved_usd": 0.008868,
+   "cost_usd": 0.001354,
+   "status": "settled"
+  },
+  {
+   "id": "c89",
+   "at": "2026-12-08T00:58:05.561Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.000859,
+   "cost_usd": 0.000319,
+   "status": "settled"
+  },
+  {
+   "id": "c90",
+   "at": "2026-12-08T00:58:11.596Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.003132,
+   "status": "settled"
+  },
+  {
+   "id": "c91",
+   "at": "2026-12-08T00:58:25.377Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.000981,
+   "cost_usd": 0.000374,
+   "status": "settled"
+  },
+  {
+   "id": "c92",
+   "at": "2026-12-08T00:58:28.145Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.003717,
+   "status": "settled"
+  },
+  {
+   "id": "c93",
+   "at": "2026-12-08T00:58:43.198Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.001133,
+   "cost_usd": 0.000445,
+   "status": "settled"
+  },
+  {
+   "id": "c94",
+   "at": "2026-12-08T00:58:44.738Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.001154,
+   "cost_usd": 0.000455,
+   "status": "settled"
+  },
+  {
+   "id": "c95",
+   "at": "2026-12-08T00:58:47.591Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.003856,
+   "status": "settled"
+  },
+  {
+   "id": "c96",
+   "at": "2026-12-08T00:59:03.744Z",
+   "tool": "record_mock",
+   "kind": "interviewer",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.001317,
+   "cost_usd": 0.000497,
+   "status": "settled"
+  },
+  {
+   "id": "c97",
+   "at": "2026-12-08T00:59:07.166Z",
+   "tool": "record_mock",
+   "kind": "agent",
+   "model": "gpt-4.1-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.035,
+   "cost_usd": 0.002646,
+   "status": "settled"
+  },
+  {
+   "id": "c98",
+   "at": "2026-12-08T00:59:15.080Z",
+   "tool": "record_mock",
+   "kind": "checker",
+   "model": "gpt-5-mini",
+   "ref": "judge-wrong-take2-20261208T005805Z",
+   "reserved_usd": 0.008857,
+   "cost_usd": 0.001398,
    "status": "settled"
   }
  ]

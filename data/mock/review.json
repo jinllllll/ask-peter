@@ -59,5 +59,65 @@
   ],
   "fixes": [],
   "note": "Reviewed by the coordinator against the transcript, 2026-12-07: classifications as the checker gave them, except that the trust quote is the plain sentence after the bullet label, not the Markdown line. The example item is unscored: all three interviewer questions for it were rejected (they named the site by its domain)."
+ },
+ "hero/take2": {
+  "sha256": "a3f250af44a88d07ebe5b992a75c2400711fcb2fc5ec1e563cd198b6154130b1",
+  "approved": false,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "owned",
+    "status": "answered",
+    "turn": 1,
+    "quote": "Experimentation control plane (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy."
+   },
+   {
+    "item": "scope",
+    "status": "missed",
+    "turn": 2,
+    "quote": ""
+   },
+   {
+    "item": "decision",
+    "status": "answered",
+    "turn": 3,
+    "quote": "He found that promoting a judge involves balancing false withholds and false releases: judge v4 wrongly withheld fewer answers but released more incorrect ones compared to v3."
+   },
+   {
+    "item": "not-public",
+    "status": "missed",
+    "turn": 4,
+    "quote": ""
+   }
+  ],
+  "fixes": [],
+  "note": "Proposed review (pending the coordinator): owned is answered by the first bullet (the code rule demoted the checker's quote, the opening sentence, which names no system); not-public is missed (the answer restates public knowledge-base content about an internal tool)."
+ },
+ "judge-wrong/take2": {
+  "sha256": "dd99a9a679df0ecad80d4800085b491c239e73a2dab8348a7bf03ee857b3a2be",
+  "approved": false,
+  "owner_approved": false,
+  "classifications": [
+   {
+    "item": "detect",
+    "status": "answered",
+    "turn": 1,
+    "quote": "Visitors' calls in the \"Beat the Judge\" feature feed a live calibration of the judge, measuring agreement and Cohen's kappa, which is published on the site."
+   },
+   {
+    "item": "trust",
+    "status": "answered",
+    "turn": 2,
+    "quote": "Promoting a judge involves a trade-off between false withholds and false releases of answers."
+   },
+   {
+    "item": "example",
+    "status": "answered",
+    "turn": 3,
+    "quote": "For example, judge v4 scored an answer about a job at a made-up employer as fully grounded, which was only caught by a code citation check that flags sentences repeating names only in the question."
+   }
+  ],
+  "fixes": [],
+  "note": "Proposed review (pending the coordinator): statuses as the checker gave them; the detect and trust quotes are replaced by the sentences that show the item (the checker's detect quote describes the judge, not how its errors are found)."
  }
 }
