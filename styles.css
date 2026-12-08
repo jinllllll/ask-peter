@@ -291,12 +291,11 @@ button, input { font: inherit; color: inherit; }
 .how-note { font-size: 12.5px; color: var(--muted); margin: 0; }
 .how-pick { font-size: 13.5px; }
 
-/* ---------- proof strip (js/resume.js renderProofStrip): four numbers from data/resume.json, above the fold ---------- */
+/* ---------- outcome lines (js/resume.js renderProofStrip): four lines from data/resume.json, above the fold ---------- */
 .pstrip .pstrip-h { margin: 0 0 10px; font: 600 12px var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pstrip-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pstrip-items li { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line); }
-.pstrip-big { font: 600 22px/1.15 var(--display); letter-spacing: -.01em; color: var(--text); overflow-wrap: anywhere; }
-.pstrip-label { font-size: 13px; line-height: 1.3; color: var(--text-2); }
+.pstrip-line { font: 600 15px/1.3 var(--display); letter-spacing: -.005em; color: var(--text); text-wrap: balance; }
 .pstrip-who { margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--muted); }
 .pstrip-list .skel { min-height: 138px; }
 .pstrip .pstrip-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
@@ -309,14 +308,11 @@ button, input { font: inherit; color: inherit; }
   .how .pstrip { display: none; }
   .pstrip-m { display: block; margin-bottom: 12px; padding: 12px 14px 14px; }
   .pstrip .pstrip-role { font-size: 13px; }
-  .pstrip-items { gap: 8px 12px; }
-  .pstrip-items li { padding: 0; gap: 0; border: 0; background: none; border-radius: 0; }
-  .pstrip-big { font-size: 17px; }
-  .pstrip-label { font-size: 12px; }
+  /* Phones: the lines stack in one column, each with Peter's part on its own line under it. */
+  .pstrip-items { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .pstrip-items li { padding: 0; gap: 1px; border: 0; background: none; border-radius: 0; line-height: 1.28; }
+  .pstrip-line { font-size: 14px; text-wrap: pretty; }
   .pstrip-who { margin-top: 0; font-size: 11.5px; }
-  /* Phones: Peter's part on one line; the header's role line above already says it's AI evaluation. */
-  .pstrip-area { display: none; }
-  .pstrip-part { white-space: nowrap; }
   .pstrip-list .skel { min-height: 84px; }
   .pstrip .pstrip-foot { margin-top: 12px; }
 }

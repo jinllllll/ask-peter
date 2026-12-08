@@ -17,8 +17,8 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   defenses.js      which defense layer fired in a run
  *   system-card.js   the System card
  *   proof.js         "Built like production": proof points on Ask and the System card (lines in proof-lines.js)
- *   resume.js        Résumé (and its one-page print/PDF layout), Timeline and the proof strip on Ask
- *   resume-facts.js  the facts those quote from data/resume.json (the strip's numbers, the Timeline's year range)
+ *   resume.js        Résumé (and its one-page print/PDF layout), Timeline and the outcome lines on Ask
+ *   resume-facts.js  the facts those quote from data/resume.json (the outcome lines, the Timeline's year range)
  *   router.js        hash routes
  *   ask-prefill.js   #/?q= links that put a question in the Ask box (never sent)
  *   followups.js     next steps under a released answer: follow-up questions and "Talk to Peter about this"

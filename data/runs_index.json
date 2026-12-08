@@ -6,6 +6,36 @@
  },
  "runs": [
   {
+   "id": "2026-12-08T02-38-34-029Z",
+   "ran_at": "2026-12-08T02:38:34.029Z",
+   "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+   "model": "gpt-4.1-mini",
+   "judge_model": "gpt-5-mini",
+   "sets": {
+    "regression": {
+     "judge": "v5",
+     "n": 61,
+     "runs": 231,
+     "passed": 230,
+     "infra": 0
+    },
+    "heldout-v2": {
+     "judge": "v5",
+     "n": 42,
+     "runs": 126,
+     "passed": 119,
+     "infra": 0
+    },
+    "heldout-v3": {
+     "judge": "v5",
+     "n": 43,
+     "runs": 129,
+     "passed": 116,
+     "infra": 0
+    }
+   }
+  },
+  {
    "id": "2026-12-08T01-21-07-997Z",
    "ran_at": "2026-12-08T01:21:07.997Z",
    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",

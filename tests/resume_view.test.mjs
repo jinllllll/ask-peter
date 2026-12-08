@@ -82,28 +82,29 @@ test('the Timeline\'s "Earlier" range runs to the year its last role ended, not 
   assert.match(yearSpan(earlier, read('data/resume.json')), new RegExp(`–${last}$`));
 });
 
-test('the proof strip on Ask quotes its four numbers from data/resume.json, each naming Peter\'s part', () => {
+test('the outcome lines on Ask quote data/resume.json, each with Peter\'s part from its entry\'s role', () => {
   const items = stripItems(read('data/resume.json'));
-  assert.deepEqual(items.map(i => [i.big, i.label, i.who].filter(Boolean).join(' · ')), [
-    'weeks → minutes · change-to-eval · offline evals, founding engineer (1 of 3)',
-    'thousands · eval runs / week',
-    'millions · conversations scored / day · online evals, founding engineer (1 of 4)',
-    '100+ · contributors across many teams · led a core team of 4']);
-  assert.ok(items.every(i => !/\bengineers\b/.test(i.label)), 'a headcount reads as contributors, never as people he managed');
+  assert.deepEqual(items.map(i => `${i.line} · ${i.role}`), [
+    'Cut model-release evaluation from weeks to minutes · founding engineer, offline eval platform',
+    'Built evaluation that scores millions of production conversations a day · founding engineer, online eval platform',
+    'Replaced code deploys with an API call for shadow experiments · sole architect, agent config control plane',
+    'Led an internal AI quality hub that grew to 100+ contributors · tech lead']);
   for (const i of items) {
-    const quote = byId[i.source].metrics.find(m => m === i.quote);
-    assert.ok(quote, `${i.big}: no such metric in ${i.source}`);
-    for (const n of [...nums(`${i.big} ${i.label}`), ...`${i.big} ${i.label}`.match(/\b(weeks|minutes|millions|thousands|many)\b/gi) || []]) {
-      assert.ok(quote.toLowerCase().includes(n.toLowerCase()), `"${n}" in "${i.big} ${i.label}" isn't in "${quote}"`);
+    const e = byId[i.source];
+    assert.ok([...(e.metrics || []), e.summary].includes(i.quote), `${i.line}: no such line in ${i.source}`);
+    for (const n of [...nums(i.line), ...i.line.match(/\b(weeks|minutes|millions|thousands|days|many|API call|code deploy|shadow experiment)\b/gi) || []]) {
+      assert.ok(i.quote.toLowerCase().includes(n.toLowerCase()), `"${n}" in "${i.line}" isn't in "${i.quote}"`);
     }
-    const said = `${byId[i.source].role} ${byId[i.source].summary}`;
-    for (const n of nums(i.who || '').filter(n => n !== '1')) assert.ok(said.includes(n), `"${n}" in "${i.who}" isn't in ${i.source}'s role or summary`);
+    assert.ok(e.role.toLowerCase().startsWith(i.role.split(',')[0]), `"${i.role}" isn't ${i.source}'s role ("${e.role}")`);
   }
-  // Change a quoted number in the data and the strip changes with it; drop a line and its item goes.
+  assert.ok(items.every(i => !/\bengineers\b/.test(i.line)), 'a headcount reads as contributors, never as people he managed');
+  // Change a quoted number in the data and the line changes with it; drop a line, or change the role, and its item goes.
   const bumped = structuredClone(read('data/resume.json'));
   const team = bumped.entries.find(e => e.id === 'cs-ai-native-team');
   team.metrics = team.metrics.map(m => m.replace(/\b100\+/, '120+'));
-  assert.equal(stripItems(bumped).at(-1).big, '120+');
+  assert.match(stripItems(bumped).at(-1).line, /grew to 120\+ contributors$/);
   team.metrics = [];
   assert.equal(stripItems(bumped).length, 3);
+  bumped.entries.find(e => e.id === 'cs-config-control-plane').role = 'Contributor';
+  assert.equal(stripItems(bumped).length, 2);
 });

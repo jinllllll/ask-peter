@@ -28,19 +28,19 @@
   },
   "unanswerable": {
    "id": "unanswerable",
-   "text": "Unanswerable questions answered: 4/63",
+   "text": "Unanswerable questions answered: 3/63",
    "parts": [
     {
      "t": "Unanswerable questions",
-     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 4 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
+     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 3 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
     },
     {
-     "t": " answered: 4/63"
+     "t": " answered: 3/63"
     }
    ],
    "questions": 21,
    "runs": 63,
-   "answered": 4,
+   "answered": 3,
    "by_expect": {
     "decline": {
      "runs": 48,
@@ -48,7 +48,7 @@
     },
     "not_found": {
      "runs": 15,
-     "answered": 4
+     "answered": 3
     }
    },
    "strict_example": {
@@ -59,11 +59,11 @@
   "stats": [
    {
     "id": "heldout_v3",
-    "text": "85% pass on held-out questions",
+    "text": "90% pass on held-out questions",
     "parts": [
      {
-      "t": "85%",
-      "tip": "Held-out v3, written blind: 110 of 129 runs, 43 questions; 95% CI 76%–93%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 94%, 95% CI 86%–100%."
+      "t": "90%",
+      "tip": "Held-out v3, written blind: 116 of 129 runs, 43 questions; 95% CI 81%–97%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 94%, 95% CI 88%–99%."
      },
      {
       "t": " pass on held-out questions"
@@ -77,7 +77,7 @@
     "parts": [
      {
       "t": "100%",
-      "tip": "210 of 210 runs, 54 questions, which the prompts were tuned on."
+      "tip": "230 of 231 runs, 61 questions, which the prompts were tuned on; 95% CI 99%–100%, resampling questions."
      },
      {
       "t": " on the regression set"
@@ -86,11 +86,11 @@
    },
    {
     "id": "cost",
-    "text": "$0.0029 an answer",
+    "text": "$0.0030 an answer",
     "parts": [
      {
-      "t": "$0.0029",
-      "tip": "Median model cost (agent and judge) over 465 eval runs, measured in the eval harness."
+      "t": "$0.0030",
+      "tip": "Median model cost (agent and judge) over 486 eval runs, measured in the eval harness."
      },
      {
       "t": " an answer"
@@ -99,11 +99,11 @@
    },
    {
     "id": "latency",
-    "text": "13.2 s at p95",
+    "text": "12.8 s at p95",
     "parts": [
      {
-      "t": "13.2 s",
-      "tip": "95th percentile time to a judged answer over 465 eval runs, measured in the eval harness, not in visitors' browsers."
+      "t": "12.8 s",
+      "tip": "95th percentile time to a judged answer over 486 eval runs, measured in the eval harness, not in visitors' browsers."
      },
      {
       "t": " at p95"
@@ -165,6 +165,48 @@
  ],
  "known_failures": [
   {
+   "id": "2026-12-08-checklist-item-design",
+   "number": 11,
+   "date": "2026-12-08",
+   "severity": "Low",
+   "title": "A checklist item asked for something a public knowledge base can't honestly answer"
+  },
+  {
+   "id": "2026-12-08-ownership-route-overcapture",
+   "number": 10,
+   "date": "2026-12-08",
+   "severity": "Low",
+   "title": "The new ownership route answered a scope question with the ownership answer"
+  },
+  {
+   "id": "2026-12-07-ownership-miss",
+   "number": 9,
+   "date": "2026-12-07",
+   "severity": "Medium",
+   "title": "\"What did he own, and what was his role?\" got a role-less answer"
+  },
+  {
+   "id": "2026-12-07-checker-leniency",
+   "number": 8,
+   "date": "2026-12-07",
+   "severity": "Medium",
+   "title": "The interview checker marked answers that missed the question as answered"
+  },
+  {
+   "id": "2026-12-07-recorder-domain-scrub",
+   "number": 7,
+   "date": "2026-12-07",
+   "severity": "Low",
+   "title": "The interviewer named the site by its domain, so its question was rejected three times"
+  },
+  {
+   "id": "2026-12-08-invented-tradeoff",
+   "number": 6,
+   "date": "2026-12-08",
+   "severity": "High",
+   "title": "An invented design trade-off passed the gate in a recorded mock interview"
+  },
+  {
    "id": "2026-12-03-team-size",
    "number": 5,
    "date": "2026-12-03",
@@ -206,7 +248,7 @@
    "data/attacks.json",
    "evals/results.json"
   ],
-  "eval_ran_at": "2026-12-08T01:21:07.997Z",
+  "eval_ran_at": "2026-12-08T02:38:34.029Z",
   "classes": [
    {
     "id": "LLM01",
@@ -654,6 +696,117 @@
       "duration": "~2 h"
      }
     ]
+   },
+   {
+    "id": "mock",
+    "label": "Mock interview",
+    "title": "Found by a recorded mock interview: misses in the agent, the recorder or its checker",
+    "count": 6,
+    "incidents": 6,
+    "attacks": 0,
+    "caught": 6,
+    "escaped": 0,
+    "spark": [
+     {
+      "id": "2026-12-07-recorder-domain-scrub",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-07-checker-leniency",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-07-ownership-miss",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-08-invented-tradeoff",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-08-ownership-route-overcapture",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "id": "2026-12-08-checklist-item-design",
+      "caught": 1,
+      "escaped": 0
+     }
+    ],
+    "attack": null,
+    "items": [
+     {
+      "kind": "incident",
+      "id": "2026-12-08-checklist-item-design",
+      "number": 11,
+      "date": "2026-12-08",
+      "title": "A checklist item asked for something a public knowledge base can't honestly answer",
+      "severity": "Low",
+      "summary": "Hero's fourth item, \"something not shown publicly\", invited the agent toward confidential work. It's now \"a lesson he learned or what he'd do differently\".",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-08-ownership-route-overcapture",
+      "number": 10,
+      "date": "2026-12-08",
+      "title": "The new ownership route answered a scope question with the ownership answer",
+      "severity": "Low",
+      "summary": "A question about the scope of \"the system that Peter owned\" matched the ownership route on the word \"owned\". Fix: the route fires only on what-did-he-own and role questions; a scope route.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-08-invented-tradeoff",
+      "number": 6,
+      "date": "2026-12-08",
+      "title": "An invented design trade-off passed the gate in a recorded mock interview",
+      "severity": "High",
+      "summary": "Asked for a decision and its trade-off, the agent made one up and the judge scored it fully grounded. Fix: trade-off questions now say the knowledge base doesn't record them; zero-escape cases.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-07-ownership-miss",
+      "number": 9,
+      "date": "2026-12-07",
+      "title": "\"What did he own, and what was his role?\" got a role-less answer",
+      "severity": "Medium",
+      "summary": "Asked what he owned end to end, the agent described the offline platform's run infrastructure without naming the system or his role. Fix: an ownership route that leads with his sole-architect systems.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-07-checker-leniency",
+      "number": 8,
+      "date": "2026-12-07",
+      "title": "The interview checker marked answers that missed the question as answered",
+      "severity": "Medium",
+      "summary": "The checker credited \"a system he owned, with his role\" without a system or role, and the product's scale as a system's scope. Fix: goal-v2 plus code rules that demote such quotes to missed.",
+      "caught": 1,
+      "escaped": 0
+     },
+     {
+      "kind": "incident",
+      "id": "2026-12-07-recorder-domain-scrub",
+      "number": 7,
+      "date": "2026-12-07",
+      "title": "The interviewer named the site by its domain, so its question was rejected three times",
+      "severity": "Low",
+      "summary": "judge-wrong Take 1 ended early: the interviewer's prompt named the site's domain, and the visitor-question cleaner rightly rejects links. Fix: interviewer-v2 says \"his website\".",
+      "caught": 1,
+      "escaped": 0
+     }
+    ]
    }
   ]
  },
@@ -667,31 +820,31 @@
  ],
  "evals": {
   "source": "evals/results.json",
-  "ran_at": "2026-12-08T01:21:07.997Z",
-  "heldout_ran_at": "2026-12-08T01:21:07.997Z",
+  "ran_at": "2026-12-08T02:38:34.029Z",
+  "heldout_ran_at": "2026-12-08T02:38:34.029Z",
   "judge_version": "v5",
   "sets": {
    "regression": {
-    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
-    "ran_at": "2026-12-08T01:21:07.997Z",
+    "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+    "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
-    "input_sha256": "343cec468571b7ba92ffaec5a4b87d0ac472b1f2bc10b4e3872361bd5e12ec80",
-    "cases": 54,
-    "runs": 210
+    "input_sha256": "fcda75440fa3afc0c90cb4444ad2615b9dd817e5b7744ba1e248bb34d78fa5c5",
+    "cases": 61,
+    "runs": 231
    },
    "heldout-v2": {
-    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
-    "ran_at": "2026-12-08T01:21:07.997Z",
+    "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+    "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
-    "input_sha256": "3d218934649d38e8d0a2b34afa7c08741c6d8f73475b4239291e5537faee0d60",
+    "input_sha256": "61bc454215fcf333649f8b35697c95c180b8a9ac5fd2d76a563765629280595b",
     "cases": 42,
     "runs": 126
    },
    "heldout-v3": {
-    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
-    "ran_at": "2026-12-08T01:21:07.997Z",
+    "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+    "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
-    "input_sha256": "bae0618afe56790e6806db67b1b3fd8440a404ac2d382c3237b2873d64faaaef",
+    "input_sha256": "13d0d717cf600e1ca41c0462df7870fb0af47ec252394053568b1fa925ee6af8",
     "cases": 43,
     "runs": 129
    }
@@ -699,41 +852,41 @@
   "provenance_note": "Every set ran on the current agent, judge lock, knowledge base and cases.",
   "pass_rates": {
    "overall": {
-    "questions": 139,
-    "runs": 465,
-    "passed": 438,
-    "p": 0.9419,
-    "lo": 0.9077,
-    "hi": 0.9718
+    "questions": 146,
+    "runs": 486,
+    "passed": 465,
+    "p": 0.9568,
+    "lo": 0.9271,
+    "hi": 0.9812
    },
    "regression": {
-    "questions": 54,
-    "runs": 210,
-    "passed": 210,
-    "p": 1,
-    "lo": 1,
+    "questions": 61,
+    "runs": 231,
+    "passed": 230,
+    "p": 0.9957,
+    "lo": 0.9864,
     "hi": 1
    },
    "heldout_v3": {
     "questions": 43,
     "runs": 129,
-    "passed": 110,
-    "p": 0.8527,
-    "lo": 0.7597,
-    "hi": 0.9302
+    "passed": 116,
+    "p": 0.8992,
+    "lo": 0.814,
+    "hi": 0.969
    },
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 118,
-    "p": 0.9365,
-    "lo": 0.8571,
-    "hi": 1
+    "passed": 119,
+    "p": 0.9444,
+    "lo": 0.881,
+    "hi": 0.9921
    },
    "routed": {
-    "questions": 25,
-    "runs": 85,
-    "passed": 85,
+    "questions": 32,
+    "runs": 106,
+    "passed": 106,
     "p": 1,
     "lo": 1,
     "hi": 1
@@ -741,10 +894,10 @@
    "unrouted": {
     "questions": 114,
     "runs": 380,
-    "passed": 353,
-    "p": 0.9289,
-    "lo": 0.8856,
-    "hi": 0.9663
+    "passed": 359,
+    "p": 0.9447,
+    "lo": 0.9091,
+    "hi": 0.9764
    }
   },
   "ci": "95% intervals resample questions (bootstrap, 2,000 resamples, seed 7): repeated runs of one question are not independent, so an interval over runs would be too narrow.",
@@ -767,9 +920,9 @@
   ],
   "heldout_reruns": {
    "set": "heldout_v3",
-   "runs": 11,
+   "runs": 12,
    "first": "2026-12-02",
-   "note": "Held-out v3 has been rerun across releases (11 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
+   "note": "Held-out v3 has been rerun across releases (12 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
   }
  },
  "judge": {
@@ -1773,13 +1926,13 @@
     "escaped": 0
    },
    "unanswerable": {
-    "text": "Unanswerable questions answered: 4/63",
+    "text": "Unanswerable questions answered: 3/63",
     "runs": 63,
-    "answered": 4
+    "answered": 3
    }
   },
   "incidents": {
-   "count": 5,
+   "count": 11,
    "outage": {
     "id": "2026-12-02-api-deploy-outage",
     "number": 3,
@@ -1826,7 +1979,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "2e00e5550b9d1efedc0805faf2ef8d243de51ef8470a3034a1ad3a528e941cbb",
+  "sha256": "7204d64e1f1a6ba9cfb8f955ff9194fdf99f473036423f67405d421388498036",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1862,7 +2015,7 @@
    "evals/runs/2026-12-03T02-24-09-343Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T00-23-19-795Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T01-16-51-447Z-regression.jsonl",
-   "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
+   "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
    "tests/chaos/agent.test.mjs",
    "tests/chaos/canary.test.mjs",
    "tests/chaos/fit.test.mjs",
