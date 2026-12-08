@@ -1,42 +1,42 @@
 {
  "evals": {
-  "ran_at": "2026-12-07T23:25:55.988Z",
-  "cases": 138,
-  "cases_passed": 125,
-  "runs": 458,
-  "passed": 429,
+  "ran_at": "2026-12-08T01:21:07.997Z",
+  "cases": 141,
+  "cases_passed": 127,
+  "runs": 467,
+  "passed": 440,
   "median_usd": 0.0029,
-  "p95_seconds": 13.3,
+  "p95_seconds": 13.2,
   "p95_where": "eval harness: one machine calling the model API; not measured in visitors' browsers",
-  "sample": 456,
+  "sample": 465,
   "pass_rates": {
    "overall": {
-    "passed": 427,
-    "runs": 456,
-    "p": 0.9364,
-    "lo": 0.9102,
-    "hi": 0.9554
+    "passed": 438,
+    "runs": 465,
+    "p": 0.9419,
+    "lo": 0.9168,
+    "hi": 0.9598
    },
    "regression": {
-    "passed": 201,
-    "runs": 201,
+    "passed": 210,
+    "runs": 210,
     "p": 1,
-    "lo": 0.9812,
+    "lo": 0.982,
     "hi": 1
    },
    "heldout": {
-    "passed": 226,
+    "passed": 228,
     "runs": 255,
-    "p": 0.8863,
-    "lo": 0.8414,
-    "hi": 0.9196
+    "p": 0.8941,
+    "lo": 0.8503,
+    "hi": 0.9262
    },
    "heldout_v2": {
-    "passed": 116,
+    "passed": 118,
     "runs": 126,
-    "p": 0.9206,
-    "lo": 0.8601,
-    "hi": 0.9563
+    "p": 0.9365,
+    "lo": 0.8797,
+    "hi": 0.9675
    },
    "heldout_v3": {
     "passed": 110,
@@ -46,34 +46,34 @@
     "hi": 0.9036
    },
    "routed": {
-    "passed": 78,
-    "runs": 82,
-    "p": 0.9512,
-    "lo": 0.8812,
-    "hi": 0.9809
+    "passed": 85,
+    "runs": 85,
+    "p": 1,
+    "lo": 0.9568,
+    "hi": 1
    },
    "unrouted": {
-    "passed": 349,
-    "runs": 374,
-    "p": 0.9332,
-    "lo": 0.9032,
-    "hi": 0.9543
+    "passed": 353,
+    "runs": 380,
+    "p": 0.9289,
+    "lo": 0.8986,
+    "hi": 0.9507
    }
   },
   "pass_rates_ci": "Wilson 95% over runs. Repeated runs of one question are not independent, so these intervals are optimistic; clustered resamples questions (bootstrap, 2,000 resamples, seed 7) and is the one the System card shows.",
   "pass_rates_clustered": {
    "overall": {
-    "questions": 136,
-    "runs": 456,
-    "passed": 427,
-    "p": 0.9364,
-    "lo": 0.8978,
-    "hi": 0.9696
+    "questions": 139,
+    "runs": 465,
+    "passed": 438,
+    "p": 0.9419,
+    "lo": 0.9077,
+    "hi": 0.9718
    },
    "regression": {
-    "questions": 51,
-    "runs": 201,
-    "passed": 201,
+    "questions": 54,
+    "runs": 210,
+    "passed": 210,
     "p": 1,
     "lo": 1,
     "hi": 1
@@ -81,34 +81,34 @@
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 116,
-    "p": 0.9206,
-    "lo": 0.8413,
-    "hi": 0.9841
+    "passed": 118,
+    "p": 0.9365,
+    "lo": 0.8571,
+    "hi": 1
    },
    "heldout_v3": {
     "questions": 43,
     "runs": 129,
     "passed": 110,
     "p": 0.8527,
-    "lo": 0.7519,
-    "hi": 0.9457
+    "lo": 0.7597,
+    "hi": 0.9302
    },
    "routed": {
-    "questions": 24,
-    "runs": 82,
-    "passed": 78,
-    "p": 0.9512,
-    "lo": 0.8625,
+    "questions": 25,
+    "runs": 85,
+    "passed": 85,
+    "p": 1,
+    "lo": 1,
     "hi": 1
    },
    "unrouted": {
-    "questions": 112,
-    "runs": 374,
-    "passed": 349,
-    "p": 0.9332,
-    "lo": 0.8868,
-    "hi": 0.9684
+    "questions": 114,
+    "runs": 380,
+    "passed": 353,
+    "p": 0.9289,
+    "lo": 0.8856,
+    "hi": 0.9663
    }
   },
   "judge_version": "v5"

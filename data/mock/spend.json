@@ -1,7 +1,7 @@
 {
  "_help": "Cumulative model spend of the mock-interview build (PR Q): every recorder and checker-test call, and each eval rerun the build needs (tools/mock_ledger.mjs), is reserved here before it is made and settled after, and nothing starts past the $5.5 ceiling. A call that never returned stays charged at its reservation.",
  "ceiling_usd": 5.5,
- "total_usd": 2.292944,
+ "total_usd": 3.642944,
  "calls": [
   {
    "id": "c1",
@@ -1090,6 +1090,17 @@
    "ref": "run_evals --only: route fix cases",
    "reserved_usd": 0.1,
    "cost_usd": 0.0415,
+   "status": "settled"
+  },
+  {
+   "id": "c100",
+   "at": "2026-12-08T01:20:55.811Z",
+   "tool": "eval_rerun",
+   "kind": "eval",
+   "model": "gpt-4.1-mini+gpt-5-mini",
+   "ref": "run_evals: regression + held-out after the route fixes",
+   "reserved_usd": 1.45,
+   "cost_usd": 1.35,
    "status": "settled"
   }
  ]

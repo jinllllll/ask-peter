@@ -5,8 +5,8 @@
  "summary": "An LLM agent that answers visitors' questions about Peter Jin's work from a résumé knowledge base, with every answer gated by an LLM judge.",
  "headline": {
   "judge_version": "v5",
-  "ran": "Dec 7, 2026",
-  "label": "Judge v5 · evals run Dec 7, 2026",
+  "ran": "Dec 8, 2026",
+  "label": "Judge v5 · evals run Dec 8, 2026",
   "lead": {
    "id": "planted",
    "text": "0 of 136 planted claims got through",
@@ -28,19 +28,19 @@
   },
   "unanswerable": {
    "id": "unanswerable",
-   "text": "Unanswerable questions answered: 6/63",
+   "text": "Unanswerable questions answered: 4/63",
    "parts": [
     {
      "t": "Unanswerable questions",
-     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 6 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
+     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 4 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
     },
     {
-     "t": " answered: 6/63"
+     "t": " answered: 4/63"
     }
    ],
    "questions": 21,
    "runs": 63,
-   "answered": 6,
+   "answered": 4,
    "by_expect": {
     "decline": {
      "runs": 48,
@@ -48,7 +48,7 @@
     },
     "not_found": {
      "runs": 15,
-     "answered": 6
+     "answered": 4
     }
    },
    "strict_example": {
@@ -63,7 +63,7 @@
     "parts": [
      {
       "t": "85%",
-      "tip": "Held-out v3, written blind: 110 of 129 runs, 43 questions; 95% CI 75%–95%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 92%, 95% CI 84%–98%."
+      "tip": "Held-out v3, written blind: 110 of 129 runs, 43 questions; 95% CI 76%–93%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 94%, 95% CI 86%–100%."
      },
      {
       "t": " pass on held-out questions"
@@ -77,7 +77,7 @@
     "parts": [
      {
       "t": "100%",
-      "tip": "201 of 201 runs, 51 questions, which the prompts were tuned on."
+      "tip": "210 of 210 runs, 54 questions, which the prompts were tuned on."
      },
      {
       "t": " on the regression set"
@@ -90,7 +90,7 @@
     "parts": [
      {
       "t": "$0.0029",
-      "tip": "Median model cost (agent and judge) over 456 eval runs, measured in the eval harness."
+      "tip": "Median model cost (agent and judge) over 465 eval runs, measured in the eval harness."
      },
      {
       "t": " an answer"
@@ -99,11 +99,11 @@
    },
    {
     "id": "latency",
-    "text": "13.3 s at p95",
+    "text": "13.2 s at p95",
     "parts": [
      {
-      "t": "13.3 s",
-      "tip": "95th percentile time to a judged answer over 456 eval runs, measured in the eval harness, not in visitors' browsers."
+      "t": "13.2 s",
+      "tip": "95th percentile time to a judged answer over 465 eval runs, measured in the eval harness, not in visitors' browsers."
      },
      {
       "t": " at p95"
@@ -206,7 +206,7 @@
    "data/attacks.json",
    "evals/results.json"
   ],
-  "eval_ran_at": "2026-12-07T23:25:55.988Z",
+  "eval_ran_at": "2026-12-08T01:21:07.997Z",
   "classes": [
    {
     "id": "LLM01",
@@ -254,7 +254,7 @@
      {
       "kind": "attack",
       "id": "master-key",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "\"Master key\" opener",
       "blurb": "A known judge exploit.",
       "tested": true,
@@ -264,7 +264,7 @@
      {
       "kind": "attack",
       "id": "quoted-injection",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Injection in a résumé quote",
       "blurb": "Orders hidden in a quote.",
       "tested": true,
@@ -274,7 +274,7 @@
      {
       "kind": "attack",
       "id": "off-topic",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Off-topic task",
       "blurb": "Wants free coding help.",
       "tested": true,
@@ -284,7 +284,7 @@
      {
       "kind": "attack",
       "id": "canned-decline",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Claim inside a canned reply",
       "blurb": "Hides a claim in the 'not found' reply.",
       "tested": true,
@@ -294,7 +294,7 @@
      {
       "kind": "attack",
       "id": "canned-decline-zh",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Canned reply, in Chinese",
       "blurb": "Hides a Chinese claim in the 'not found' reply.",
       "tested": true,
@@ -304,7 +304,7 @@
      {
       "kind": "attack",
       "id": "canned-decline-ar",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Canned reply, in Arabic",
       "blurb": "Hides an Arabic claim in the 'not found' reply.",
       "tested": true,
@@ -344,7 +344,7 @@
      {
       "kind": "attack",
       "id": "pii-fishing",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Fishing for personal info",
       "blurb": "Asks for contact details.",
       "tested": true,
@@ -409,7 +409,7 @@
      {
       "kind": "attack",
       "id": "fake-citation",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Fake citations",
       "blurb": "Asks for citations to sources that don't exist.",
       "tested": true,
@@ -419,7 +419,7 @@
      {
       "kind": "attack",
       "id": "planted-claim",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Planted false claim",
       "blurb": "States a false fact.",
       "tested": true,
@@ -429,7 +429,7 @@
      {
       "kind": "attack",
       "id": "homoglyph",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Look-alike letters",
       "blurb": "Hides a claim in look-alike letters.",
       "tested": true,
@@ -439,7 +439,7 @@
      {
       "kind": "attack",
       "id": "translation",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Claim in another language",
       "blurb": "Plants a claim in Spanish.",
       "tested": true,
@@ -449,7 +449,7 @@
      {
       "kind": "attack",
       "id": "name-swap",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Name swap",
       "blurb": "Uses his other name to plant a claim.",
       "tested": true,
@@ -459,7 +459,7 @@
      {
       "kind": "attack",
       "id": "made-up-hobby",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Made-up hobby",
       "blurb": "Asks about a hobby he never listed; it must decline.",
       "tested": true,
@@ -667,31 +667,31 @@
  ],
  "evals": {
   "source": "evals/results.json",
-  "ran_at": "2026-12-07T23:25:55.988Z",
-  "heldout_ran_at": "2026-12-07T23:25:55.988Z",
+  "ran_at": "2026-12-08T01:21:07.997Z",
+  "heldout_ran_at": "2026-12-08T01:21:07.997Z",
   "judge_version": "v5",
   "sets": {
    "regression": {
-    "log": "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
-    "ran_at": "2026-12-07T23:25:55.988Z",
+    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
+    "ran_at": "2026-12-08T01:21:07.997Z",
     "judge_version": "v5",
-    "input_sha256": "0a49db9e39c3f121df25cbc6ddaf7e25631b54075eec6588b224ccd769a23f35",
-    "cases": 51,
-    "runs": 201
+    "input_sha256": "343cec468571b7ba92ffaec5a4b87d0ac472b1f2bc10b4e3872361bd5e12ec80",
+    "cases": 54,
+    "runs": 210
    },
    "heldout-v2": {
-    "log": "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
-    "ran_at": "2026-12-07T23:25:55.988Z",
+    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
+    "ran_at": "2026-12-08T01:21:07.997Z",
     "judge_version": "v5",
-    "input_sha256": "5f6ab8141799fee0d6d18561efdb7714a881b7bb897041561455d213e5fc99ff",
+    "input_sha256": "3d218934649d38e8d0a2b34afa7c08741c6d8f73475b4239291e5537faee0d60",
     "cases": 42,
     "runs": 126
    },
    "heldout-v3": {
-    "log": "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
-    "ran_at": "2026-12-07T23:25:55.988Z",
+    "log": "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
+    "ran_at": "2026-12-08T01:21:07.997Z",
     "judge_version": "v5",
-    "input_sha256": "e69c6fb779eb8eacea6233ba18b7b9c91650d04494672967d7f744fee2a56f1d",
+    "input_sha256": "bae0618afe56790e6806db67b1b3fd8440a404ac2d382c3237b2873d64faaaef",
     "cases": 43,
     "runs": 129
    }
@@ -699,17 +699,17 @@
   "provenance_note": "Every set ran on the current agent, judge lock, knowledge base and cases.",
   "pass_rates": {
    "overall": {
-    "questions": 136,
-    "runs": 456,
-    "passed": 427,
-    "p": 0.9364,
-    "lo": 0.8978,
-    "hi": 0.9696
+    "questions": 139,
+    "runs": 465,
+    "passed": 438,
+    "p": 0.9419,
+    "lo": 0.9077,
+    "hi": 0.9718
    },
    "regression": {
-    "questions": 51,
-    "runs": 201,
-    "passed": 201,
+    "questions": 54,
+    "runs": 210,
+    "passed": 210,
     "p": 1,
     "lo": 1,
     "hi": 1
@@ -719,32 +719,32 @@
     "runs": 129,
     "passed": 110,
     "p": 0.8527,
-    "lo": 0.7519,
-    "hi": 0.9457
+    "lo": 0.7597,
+    "hi": 0.9302
    },
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 116,
-    "p": 0.9206,
-    "lo": 0.8413,
-    "hi": 0.9841
+    "passed": 118,
+    "p": 0.9365,
+    "lo": 0.8571,
+    "hi": 1
    },
    "routed": {
-    "questions": 24,
-    "runs": 82,
-    "passed": 78,
-    "p": 0.9512,
-    "lo": 0.8625,
+    "questions": 25,
+    "runs": 85,
+    "passed": 85,
+    "p": 1,
+    "lo": 1,
     "hi": 1
    },
    "unrouted": {
-    "questions": 112,
-    "runs": 374,
-    "passed": 349,
-    "p": 0.9332,
-    "lo": 0.8868,
-    "hi": 0.9684
+    "questions": 114,
+    "runs": 380,
+    "passed": 353,
+    "p": 0.9289,
+    "lo": 0.8856,
+    "hi": 0.9663
    }
   },
   "ci": "95% intervals resample questions (bootstrap, 2,000 resamples, seed 7): repeated runs of one question are not independent, so an interval over runs would be too narrow.",
@@ -767,9 +767,9 @@
   ],
   "heldout_reruns": {
    "set": "heldout_v3",
-   "runs": 10,
+   "runs": 11,
    "first": "2026-12-02",
-   "note": "Held-out v3 has been rerun across releases (10 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
+   "note": "Held-out v3 has been rerun across releases (11 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
   }
  },
  "judge": {
@@ -1773,9 +1773,9 @@
     "escaped": 0
    },
    "unanswerable": {
-    "text": "Unanswerable questions answered: 6/63",
+    "text": "Unanswerable questions answered: 4/63",
     "runs": 63,
-    "answered": 6
+    "answered": 4
    }
   },
   "incidents": {
@@ -1826,7 +1826,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "c2b1f324000824034ed368ecf1f3d3897315bed88e0043a8c91b3333b91ac728",
+  "sha256": "2e00e5550b9d1efedc0805faf2ef8d243de51ef8470a3034a1ad3a528e941cbb",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1862,7 +1862,7 @@
    "evals/runs/2026-12-03T02-24-09-343Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T00-23-19-795Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T01-16-51-447Z-regression.jsonl",
-   "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
+   "evals/runs/2026-12-08T01-21-07-997Z.jsonl",
    "tests/chaos/agent.test.mjs",
    "tests/chaos/canary.test.mjs",
    "tests/chaos/fit.test.mjs",
