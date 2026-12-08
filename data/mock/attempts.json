@@ -96,6 +96,30 @@
    "termination": "max_turns",
    "file": "data/mock/judge-wrong/take2.json",
    "file_sha256": "3b719b07525a851629efdc7dddf6b68cf0f9e9cadba468b0cd870aa04b42153a"
+  },
+  {
+   "attempt_id": "hero-take3-20261208T013945Z",
+   "slug": "hero",
+   "take": 3,
+   "status": "finished",
+   "started_at": "2026-12-08T01:39:45.873Z",
+   "hashes": {
+    "freeze_sha256": "be113b9893d89d4ae53b72cc6c1836e7ade19684387ded776616ed7ec13994aa",
+    "interviewer_prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+    "interviewer_params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35",
+    "checker_prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+    "checker_version": "goal-v2",
+    "goal_set_sha256": "45e79fced19b30ba6cbac157837485b734715c474a6f45b406d60933332739ac",
+    "guards_sha256": "4e911fb299b8bae85a1df8c93303c6454ba1ff36ae8713dbe758e052e58ec1c5",
+    "agent_commit": "be1587691489ace6021b5b9536cf0f2e7b18709e",
+    "agent_files_sha256": "3a5b51aa39ba5d320937e689cd83e08f0a8c280a8622518ee6158ec5dd9928fd",
+    "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da"
+   },
+   "finished_at": "2026-12-08T01:40:57.436Z",
+   "outcome": "completed",
+   "termination": "max_turns",
+   "file": "data/mock/hero/take3.json",
+   "file_sha256": "15c9728d97ab239cb90b0da43fa40725a054edfe0025e58f13c5e56743adadb7"
   }
  ]
 }

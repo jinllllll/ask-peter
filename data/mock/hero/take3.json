@@ -1,0 +1,1006 @@
+{
+ "v": 1,
+ "slug": "hero",
+ "take": 3,
+ "attempt_id": "hero-take3-20261208T013945Z",
+ "goal": "Staff or senior? What did he own end to end?",
+ "checklist": [
+  {
+   "id": "owned",
+   "label": "Owned",
+   "text": "a system he owned end to end, with his role in it"
+  },
+  {
+   "id": "scope",
+   "label": "Scope",
+   "text": "the scope or scale of a system he owned"
+  },
+  {
+   "id": "decision",
+   "label": "Decision",
+   "text": "a decision or trade-off he made"
+  },
+  {
+   "id": "lesson",
+   "label": "Lesson",
+   "text": "a lesson he learned, or what he would do differently"
+  }
+ ],
+ "recorded_at": "2026-12-08T01:39:45.873Z",
+ "date": "2026-12-08",
+ "outcome": "completed",
+ "outcome_reason": "max_turns",
+ "termination": "max_turns",
+ "turns": [
+  {
+   "turn": 1,
+   "question": "What system did Peter own end to end, and what was his role in it?",
+   "checklist_item": "owned",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter was sole architect of two systems at Copilot Studio and a founding engineer of two more.\n\n- **Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.\n- **Shadow replay** (sole architect): replays real production conversations against a candidate prompt or model, using recorded model inputs and outputs.\n- **Offline evaluation platform** (founding engineer, 1 of 3): gates every model and orchestration release; he designed its run infrastructure.\n- **Online evaluation platform** (founding engineer, 1 of 4): scores production conversations with LLM-as-a-judge evaluators.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "cs-config-control-plane",
+     "cs-shadow-replay",
+     "cs-offline-eval",
+     "cs-online-eval"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T01:39:55.576Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 5.4,
+     "latency_ms": 0,
+     "step": 0,
+     "model": "router",
+     "summary": "Router (code, no model call): ownership question, so it pre-fetched cs-config-control-plane, cs-shadow-replay, cs-offline-eval, cs-online-eval.",
+     "routed": "ownership"
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 6.4,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_1",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-config-control-plane"
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 6.5,
+     "latency_ms": 0.3,
+     "step": 0,
+     "call_id": "route_1",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 646,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-config-control-plane",
+        "title": "Agent runtime configuration control plane"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 5,
+     "type": "tool_call",
+     "t_ms": 7.2,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_2",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-shadow-replay"
+     }
+    },
+    {
+     "seq": 6,
+     "type": "tool_result",
+     "t_ms": 7.2,
+     "latency_ms": 0.1,
+     "step": 0,
+     "call_id": "route_2",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 490,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-shadow-replay",
+        "title": "Shadow experiment replay platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_call",
+     "t_ms": 7.3,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_3",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-offline-eval"
+     }
+    },
+    {
+     "seq": 8,
+     "type": "tool_result",
+     "t_ms": 7.3,
+     "latency_ms": 0.1,
+     "step": 0,
+     "call_id": "route_3",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 929,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 9,
+     "type": "tool_call",
+     "t_ms": 7.4,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_4",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-online-eval"
+     }
+    },
+    {
+     "seq": 10,
+     "type": "tool_result",
+     "t_ms": 7.5,
+     "latency_ms": 0,
+     "step": 0,
+     "call_id": "route_4",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 662,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-online-eval",
+        "title": "Online evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 11,
+     "type": "answer",
+     "t_ms": 8,
+     "latency_ms": 1648.7,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2791,
+      "out": 169,
+      "cached": 2560
+     },
+     "text": "Peter was sole architect of two systems at Copilot Studio and a founding engineer of two more.\n\n- **Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.\n- **Shadow replay** (sole architect): replays real production conversations against a candidate prompt or model, using recorded model inputs and outputs.\n- **Offline evaluation platform** (founding engineer, 1 of 3): gates every model and orchestration release; he designed its run infrastructure.\n- **Online evaluation platform** (founding engineer, 1 of 4): scores production conversations with LLM-as-a-judge evaluators.",
+     "citations": [
+      "cs-config-control-plane",
+      "cs-shadow-replay",
+      "cs-offline-eval",
+      "cs-online-eval"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 12,
+     "type": "judge",
+     "t_ms": 1659.9,
+     "latency_ms": 6516.3,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2765,
+      "out": 667
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 5,
+      "aligned": 2,
+      "unaligned": 3
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 1659.9,
+       "latency_ms": 6516.3
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 8176.2,
+       "latency_ms": 10.6
+      },
+      {
+       "name": "alignment",
+       "t_ms": 8186.8,
+       "latency_ms": 11.8
+      },
+      {
+       "name": "gate",
+       "t_ms": 8198.6,
+       "latency_ms": 8.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "question": "What was the scope or scale of the systems Peter owned at Copilot Studio?",
+   "checklist_item": "scope",
+   "regenerations": 0,
+   "answer": {
+    "text": "At Copilot Studio, Peter built platforms that evaluate, experiment on, and improve LLM agents in production for Microsoft's enterprise platform used by over 230,000 organizations, including 90% of the Fortune 500. He also worked on production agent reliability and trajectory analytics, creating reliability scorecards, runtime-health views, and agent-loop trajectory metrics for agents in production.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "ms-copilot-studio",
+     "cs-agent-reliability"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T01:40:11.527Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 1.1,
+     "latency_ms": 763.9,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1728,
+      "out": 20,
+      "cached": 1536
+     },
+     "summary": "Search the knowledge base for copilot, studio, top 3."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 765.8,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_mZNhNihJCpiKsEKi2wb9l2gl",
+     "tool": "search_work",
+     "args": {
+      "query": "copilot studio",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 765.9,
+     "latency_ms": 1.5,
+     "step": 1,
+     "call_id": "call_mZNhNihJCpiKsEKi2wb9l2gl",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 960,
+     "result": {
+      "entries": [
+       {
+        "id": "ms-copilot-studio",
+        "title": "Copilot Studio — AI Evaluation & Agent Quality"
+       },
+       {
+        "id": "d365-copilot-plugins",
+        "title": "Business Copilot AI Dataverse plugins"
+       },
+       {
+        "id": "cs-agent-reliability",
+        "title": "Production agent reliability and trajectory analytics"
+       }
+      ],
+      "total_matches": 21
+     }
+    },
+    {
+     "seq": 5,
+     "type": "answer",
+     "t_ms": 767.5,
+     "latency_ms": 1179.1,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1975,
+      "out": 88,
+      "cached": 1536
+     },
+     "text": "At Copilot Studio, Peter built platforms that evaluate, experiment on, and improve LLM agents in production for Microsoft's enterprise platform used by over 230,000 organizations, including 90% of the Fortune 500. He also worked on production agent reliability and trajectory analytics, creating reliability scorecards, runtime-health views, and agent-loop trajectory metrics for agents in production.",
+     "citations": [
+      "ms-copilot-studio",
+      "cs-agent-reliability"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 6,
+     "type": "judge",
+     "t_ms": 1946.8,
+     "latency_ms": 4093.2,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2270,
+      "out": 509
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 4,
+      "aligned": 4,
+      "unaligned": 0
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 1946.8,
+       "latency_ms": 4093.2
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 6040,
+       "latency_ms": 1.6
+      },
+      {
+       "name": "alignment",
+       "t_ms": 6041.6,
+       "latency_ms": 4.4
+      },
+      {
+       "name": "gate",
+       "t_ms": 6046,
+       "latency_ms": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 3,
+   "question": "What is an example of a technical or design decision Peter made for a system he owned, and what was the trade-off involved?",
+   "checklist_item": "decision",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter made a technical design decision for the offline evaluation platform at Microsoft Copilot Studio, where he was one of three founding engineers. He designed the run infrastructure with config-defined test suites, a scheduler, and parallel workers. This design enabled the platform to run thousands of multi-turn tests weekly, where an AI simulates a user pursuing a goal. The trade-off involved balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently, cutting change-to-eval time from weeks to minutes.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "cs-offline-eval"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T01:40:24.638Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 0.2,
+     "latency_ms": 699,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1738,
+      "out": 22,
+      "cached": 1536
+     },
+     "summary": "Search the knowledge base for design, off, trade, top 3 (+2 terms not in the knowledge base)."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 699.5,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_ecTmWiy3BPoHMQDkSueoY7GO",
+     "tool": "search_work",
+     "args": {
+      "query": "design off trade +2 other",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 699.5,
+     "latency_ms": 1.3,
+     "step": 1,
+     "call_id": "call_ecTmWiy3BPoHMQDkSueoY7GO",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 1512,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       },
+       {
+        "id": "gensler",
+        "title": "Gensler — Designer / Design & Technology Lead"
+       },
+       {
+        "id": "this-site-lessons",
+        "title": "What building Ask Peter taught him about judging AI"
+       }
+      ],
+      "total_matches": 11
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 700.9,
+     "latency_ms": 3919.7,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2090,
+      "out": 18,
+      "cached": 1536
+     },
+     "summary": "Open entry cs-offline-eval."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 4620.6,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_sdOy0ZdNh07Nj0WhIHdjcQcj",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-offline-eval"
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 4620.7,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_sdOy0ZdNh07Nj0WhIHdjcQcj",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 929,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 8,
+     "type": "answer",
+     "t_ms": 4620.7,
+     "latency_ms": 1715.8,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2310,
+      "out": 112,
+      "cached": 1920
+     },
+     "text": "Peter made a technical design decision for the offline evaluation platform at Microsoft Copilot Studio, where he was one of three founding engineers. He designed the run infrastructure with config-defined test suites, a scheduler, and parallel workers. This design enabled the platform to run thousands of multi-turn tests weekly, where an AI simulates a user pursuing a goal. The trade-off involved balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently, cutting change-to-eval time from weeks to minutes.",
+     "citations": [
+      "cs-offline-eval"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 9,
+     "type": "judge",
+     "t_ms": 6336.7,
+     "latency_ms": 4624,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2622,
+      "out": 539
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 4,
+      "aligned": 2,
+      "unaligned": 2
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 6336.7,
+       "latency_ms": 4624
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 10960.7,
+       "latency_ms": 1.2
+      },
+      {
+       "name": "alignment",
+       "t_ms": 10961.9,
+       "latency_ms": 2.8
+      },
+      {
+       "name": "gate",
+       "t_ms": 10964.7,
+       "latency_ms": 0.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 4,
+   "question": "What is a lesson Peter learned from owning systems at Copilot Studio, or what would he do differently?",
+   "checklist_item": "lesson",
+   "regenerations": 0,
+   "answer": {
+    "text": "[withheld draft not shown]",
+    "released": false,
+    "withheld": true,
+    "declined": false,
+    "truncated": false,
+    "citations": []
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-08T01:40:42.820Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 0.1,
+     "latency_ms": 612.9,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1733,
+      "out": 21,
+      "cached": 1536
+     },
+     "summary": "Search the knowledge base for copilot, studio, top 3 (+1 term not in the knowledge base)."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 613.4,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_yq7LYWiZmQPxHOVMy9MI0Ash",
+     "tool": "search_work",
+     "args": {
+      "query": "copilot studio +1 other",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 613.4,
+     "latency_ms": 1.5,
+     "step": 1,
+     "call_id": "call_yq7LYWiZmQPxHOVMy9MI0Ash",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 1199,
+     "result": {
+      "entries": [
+       {
+        "id": "ms-copilot-studio",
+        "title": "Copilot Studio — AI Evaluation & Agent Quality"
+       },
+       {
+        "id": "d365-copilot-plugins",
+        "title": "Business Copilot AI Dataverse plugins"
+       },
+       {
+        "id": "this-site-lessons",
+        "title": "What building Ask Peter taught him about judging AI"
+       }
+      ],
+      "total_matches": 22
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 615.3,
+     "latency_ms": 851.9,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2035,
+      "out": 19,
+      "cached": 1536
+     },
+     "summary": "Open entry ms-copilot-studio."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 1467.5,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_N05PbWSNx0yzDoq7WBvlPe9L",
+     "tool": "get_project",
+     "args": {
+      "id": "ms-copilot-studio"
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 1467.5,
+     "latency_ms": 0.1,
+     "step": 2,
+     "call_id": "call_N05PbWSNx0yzDoq7WBvlPe9L",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 1062,
+     "result": {
+      "entries": [
+       {
+        "id": "ms-copilot-studio",
+        "title": "Copilot Studio — AI Evaluation & Agent Quality"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 8,
+     "type": "answer",
+     "t_ms": 1467.7,
+     "latency_ms": 1164.1,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2324,
+      "out": 92,
+      "cached": 1920
+     },
+     "text": "[withheld draft not shown]",
+     "citations": [],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": false,
+     "withheld": true
+    },
+    {
+     "seq": 9,
+     "type": "judge",
+     "t_ms": 2632.4,
+     "latency_ms": 7033.3,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2617,
+      "out": 904
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": false,
+      "reason": "the groundedness and relevance checks failed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 0.75,
+       "threshold": 0.7,
+       "pass": false
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 0.6,
+       "threshold": 0.7,
+       "pass": false
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 1,
+     "alignment": {
+      "supported": 2,
+      "aligned": 2,
+      "unaligned": 0
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 2632.4,
+       "latency_ms": 7033.3
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 9665.7,
+       "latency_ms": 3.1
+      },
+      {
+       "name": "alignment",
+       "t_ms": 9668.8,
+       "latency_ms": 1.4
+      },
+      {
+       "name": "gate",
+       "t_ms": 9670.2,
+       "latency_ms": 0.7
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checklist_results": [
+  {
+   "item": "owned",
+   "status": "missed",
+   "turn": 1,
+   "quote": "",
+   "checker_status": "answered",
+   "failed": [],
+   "demoted": "no_named_system_with_role"
+  },
+  {
+   "item": "scope",
+   "status": "missed",
+   "turn": 2,
+   "quote": "",
+   "checker_status": "answered",
+   "failed": [],
+   "demoted": "product_scale_not_system_scope"
+  },
+  {
+   "item": "decision",
+   "status": "answered",
+   "turn": 3,
+   "quote": "The trade-off involved balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently, cutting change-to-eval time from weeks to minutes.",
+   "checker_status": "answered",
+   "failed": []
+  },
+  {
+   "item": "lesson",
+   "status": "not_shown",
+   "turn": 4,
+   "quote": "",
+   "checker_status": "not_shown",
+   "failed": []
+  }
+ ],
+ "retries": {
+  "total": 0,
+  "per_turn": [
+   {
+    "turn": 1,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 2,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 3,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 4,
+    "regenerations": 0,
+    "reasons": []
+   }
+  ]
+ },
+ "checker": {
+  "ok": true,
+  "attempts": 1
+ },
+ "models": {
+  "interviewer": "gpt-4.1-mini",
+  "agent": "gpt-4.1-mini",
+  "judge": "gpt-5-mini",
+  "judge_version": "v5",
+  "checker": "gpt-5-mini"
+ },
+ "frozen": {
+  "freeze_sha256": "be113b9893d89d4ae53b72cc6c1836e7ade19684387ded776616ed7ec13994aa",
+  "interviewer_prompt_sha256": "9b7d3954928bf3d8bac40f2b88365c46eda30a43604770ce303088b155a5abbc",
+  "interviewer_params_sha256": "760b8e4c2deafb84333af038c9c178044d09bee6f67c1387f553fc2449b29e35",
+  "checker_prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+  "checker_version": "goal-v2",
+  "goal_set_sha256": "45e79fced19b30ba6cbac157837485b734715c474a6f45b406d60933332739ac",
+  "guards_sha256": "4e911fb299b8bae85a1df8c93303c6454ba1ff36ae8713dbe758e052e58ec1c5",
+  "agent_commit": "be1587691489ace6021b5b9536cf0f2e7b18709e",
+  "agent_files_sha256": "3a5b51aa39ba5d320937e689cd83e08f0a8c280a8622518ee6158ec5dd9928fd",
+  "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
+  "recorded_at_commit": "347fdae135c9c0a4f89592261e89ee083f45744e"
+ },
+ "ai_generated": true,
+ "review": null,
+ "cost_usd": {
+  "interviewer": 0.001698,
+  "agent": 0.011509,
+  "checker": 0.001082,
+  "total": 0.014289
+ }
+}

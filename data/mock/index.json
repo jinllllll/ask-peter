@@ -537,7 +537,7 @@
      "text": "a lesson he learned, or what he would do differently"
     }
    ],
-   "attempts": 2,
+   "attempts": 3,
    "takes": [
     {
      "take": 1,
@@ -589,6 +589,32 @@
       "unscored": 0
      },
      "seconds": 45,
+     "fixes": []
+    },
+    {
+     "take": 3,
+     "file": "data/mock/hero/take3.json",
+     "sha256": "85a72b2061eb4dc4e75d0c85d125ee3513b10634f5bee11a5afae6469ecd54ab",
+     "date": "2026-12-08",
+     "outcome": "completed",
+     "outcome_reason": "max_turns",
+     "termination": "max_turns",
+     "checker_version": "goal-v2",
+     "turns": 4,
+     "retries": {
+      "total": 0,
+      "per_turn": []
+     },
+     "review": "matches",
+     "approved": false,
+     "owner_approved": false,
+     "counts": {
+      "answered": 1,
+      "not_shown": 1,
+      "missed": 2,
+      "unscored": 0
+     },
+     "seconds": 50,
      "fixes": []
     }
    ]
