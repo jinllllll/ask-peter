@@ -1415,3 +1415,67 @@ table.exp small { color: var(--muted); }
 .mk-cases li { margin-bottom: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
 .mk-case-ic { display: inline-block; width: 1.2em; font-weight: 700; color: var(--green-ink); }
 @media (max-width: 899px) { .mk-cases > summary { min-height: 44px; display: flex; align-items: center; } .mk-perma { display: inline-block; padding: 12px 0; margin: -12px 0; } }
+
+/* ---------- live mock interview (js/mock-live.js): the run's card extras, the "Interviewer agent" panel, the eval ---------- */
+.mk-mode { margin: 0 2px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.mk-mode[data-mode="pending"] { display: none; }
+.mk-mode[data-mode="live"], .mk-agent-mode[data-mode="live"] { background: var(--green-bg); color: var(--green-ink); }
+.mk-mode[data-mode="recorded"], .mk-agent-mode[data-mode="recorded"] { background: var(--slate-bg); color: var(--slate-ink); }
+.mk-bar.is-tight .mk-mode { padding: 1px 5px; }
+.mk-target { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--blue-bg); color: var(--blue-ink); font-weight: 600; }
+.mk-turn.is-typing .mk-typed::after { content: "▍" / ""; margin-left: 1px; color: var(--muted); }
+.mk-agent {
+  flex: none; margin: 14px 16px 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--card-2);
+  font-size: 13px; color: var(--text-2); min-width: 0; overflow-wrap: anywhere;
+}
+.mk-agent p { margin: 0 0 6px; }
+.mk-agent-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font: 600 13.5px var(--font); color: var(--text); }
+.mk-agent-ic svg { width: 16px; height: 16px; display: block; }
+.mk-agent-mode { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.mk-agent-mode[data-mode="pending"] { display: none; }
+.mk-agent-k { display: inline-block; min-width: 2.6em; margin-right: 4px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.mk-agent-goal { color: var(--text); }
+.mk-check { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; padding: 0; }
+.mk-check li { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 10px 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); font-size: 12.5px; }
+.mk-ck-ic { display: inline-grid; place-items: center; width: 1.1em; font-weight: 700; }
+.mk-ck-l { font-weight: 600; color: var(--text); }
+.mk-ck-w { color: var(--muted); font-size: 11.5px; }
+.mk-check li[data-state="active"] { border-color: var(--blue); background: var(--blue-bg); }
+.mk-check li[data-state="active"] .mk-ck-ic { color: var(--blue-ink); animation: mk-spin 1.2s linear infinite; }
+.mk-check li[data-state="answered"] { border-color: color-mix(in srgb, var(--green) 40%, transparent); background: var(--green-bg); }
+.mk-check li[data-state="answered"] .mk-ck-ic { color: var(--green-ink); }
+.mk-check li[data-state="missed"] { border-color: color-mix(in srgb, var(--orange) 40%, transparent); background: var(--orange-bg); }
+.mk-check li[data-state="missed"] .mk-ck-ic { color: var(--orange-ink); }
+.mk-check li[data-state="not_shown"] .mk-ck-ic, .mk-check li[data-state="not_asked"] .mk-ck-ic, .mk-check li[data-state="unscored"] .mk-ck-ic { color: var(--muted); }
+@keyframes mk-spin { to { transform: rotate(360deg); } }
+.mk-agent-status { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--blue-ink); }
+.mk-agent-status[data-busy="true"]::before { content: "" / ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: mk-pulse 1s ease-in-out infinite alternate; }
+@keyframes mk-pulse { from { opacity: .25; } to { opacity: 1; } }
+.mk-agent-why { color: var(--text-2); }
+.mk-agent-note { font-style: italic; color: var(--muted); }
+.mk-agent-meta { margin: 0 !important; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Phones: inside the card, sticky under its row, so the agent stays in view while the turns scroll (compact). */
+@media (max-width: 899px) {
+  .mk > .mk-agent { position: sticky; top: var(--mk-sticky, 48px); z-index: 2; margin: 0; padding: 8px 10px; border-width: 0 0 1px; border-radius: 0; background: var(--card-2); }
+  .mk.is-collapsed > .mk-agent { display: none; }
+  .mk > .mk-agent p { margin-bottom: 4px; }
+  .mk > .mk-agent .mk-agent-goal, .mk > .mk-agent .mk-agent-why { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mk > .mk-agent .mk-agent-meta { display: none; }
+  .mk > .mk-agent .mk-check { margin: 2px 0 6px; gap: 4px; }
+  .mk > .mk-agent .mk-check li { min-height: 26px; padding: 1px 8px 1px 6px; font-size: 12px; }
+  .mk > .mk-agent .mk-ck-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .mk-live .mk-turn, .mk-live .mk-q, .mk-live .mk-a { scroll-margin-top: calc(var(--mk-sticky, 48px) + var(--mk-agent-h, 0px) + 8px); }
+}
+.mk-eval { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; padding: 0; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.mk-eval-k { margin-right: 4px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.mk-jt { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; margin-right: 2px; border-radius: 50%; font-size: 11px; font-weight: 700; cursor: help; }
+.mk-jt.is-pass { background: var(--green-bg); color: var(--green-ink); }
+.mk-jt.is-fail { background: var(--orange-bg); color: var(--orange-ink); }
+.mk-vs { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mk-vs h5 { margin: 0 0 4px; font: 600 13px var(--font); color: var(--text); }
+.mk-vs-list { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--text-2); }
+.mk-vs-list li { margin-bottom: 3px; }
+.mk-live-lab .mk-vs-list { margin-bottom: 8px; }
+.mk-runs { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mk-runs th, .mk-runs td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.mk-runs th { font-weight: 600; color: var(--text); }

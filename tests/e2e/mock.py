@@ -1,10 +1,11 @@
 """E2E: the recorded mock interview (js/mock.js), against the site served with the production CSP; /api is mocked, so
-no model call. Expectations come from the served data (data/mock/index.json, review.json and the takes), so they hold
+no model call. The chip itself now runs the interview live (js/mock-live.js, tested in tests/e2e/mock_live.py, with the
+recorded fallback); here it is checked as the entry point, and the recorded player is opened from its permalinks. Expectations come from the served data (data/mock/index.json, review.json and the takes), so they hold
 as takes are re-recorded and reviewed. One pass adds a review-redacted third judge-wrong take from
 tests/fixtures/mock/judge-wrong-take3.json by intercepting data/mock/index.json, review.json and take3.json.
 
 At 1440, 390 and 360 px:
-- the "▶ Mock interview · N s" chip is first in the chip row, outlined, with its aria-label, and plays the Ask interview
+- the "▶ Mock interview · live" chip is first in the chip row, outlined, with its aria-label, and is for the Ask interview
   (index.json "ask": judge-wrong), never hero; in the desktop one-row chips it stays pinned at the left (sticky, opaque;
   on phones it leads the row and scrolls with it) and the
   chosen chip scrolls to just after it
@@ -156,6 +157,11 @@ def setup(pg, clicks=None, asks=None, hold=None):
     pg.route('**/api/ask', ask)
 
 turns = lambda pg: pg.locator('.mk-turn').count()
+def play_permalink(pg, slug):
+    """Opens the interview's recorded player from its permalink (paused at the start) and presses Play."""
+    pg.evaluate(f"location.hash = '#/mock/{slug}'")
+    pg.wait_for_selector('.mk .mk-play', timeout=6000)
+    pg.locator('.mk-play').click()
 answers = lambda pg: pg.locator('.mk-a .mk-foot').count()
 playing = lambda pg: pg.locator('.mk.is-playing').count() == 1
 def skip_to_end(pg, card='.mk'):
@@ -183,9 +189,9 @@ def main_pass(b, base, name, vw, vh):
     setup(pg, clicks, asks, hold)
     pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
     chip = pg.locator('.mock-chip')
-    label = f'▶ Mock interview · {ASK_T["seconds"]} s'
+    label = '▶ Mock interview · live'
     first = pg.evaluate("() => { const c = document.querySelector('#chips').firstElementChild; return [c.className, c.innerText.replace(/\\s+/g, ' ').trim(), c.getAttribute('aria-label')]; }")
-    check(first == ['mock-chip', label, 'Recorded mock interview: an AI recruiter questions my AI'], f'{name}: the mock interview chip is first in the chip row with its label ({first})')
+    check(first == ['mock-chip', label, 'Mock interview, live: an AI recruiter questions my AI while you watch'], f'{name}: the mock interview chip is first in the chip row with its label ({first})')
     check(pg.locator('.mock-chip').count() == 1 and chip.get_attribute('data-slug') == ASK == 'judge-wrong', f'{name}: one mock chip, for the Ask interview ({ASK}); no hero chip')
     check(pg.evaluate("getComputedStyle(document.querySelector('.mock-chip')).borderTopWidth") != '0px', f'{name}: the chip is outlined')
 
@@ -223,8 +229,8 @@ def main_pass(b, base, name, vw, vh):
         check(abs(p2['left']) < 3 and p2['scroll'] > 0 and gap >= -1, f'{name}: scrolled, it stays at the left and the chosen chip lands after it (left {p2["left"]:.1f}, gap {gap:.1f})')
         pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
 
-    # Play: the Ask interview's default take in one card.
-    pg.locator('.next-mock').click()
+    # Play: the Ask interview's default take in one card, from its permalink (the chip runs it live: tests/e2e/mock_live.py).
+    play_permalink(pg, ASK)
     pg.wait_for_selector('.mk .mk-turn', timeout=5000)
     mk = pg.locator('.mk')
     check(mk.count() == 1 and mk.get_attribute('data-slug') == ASK and mk.get_attribute('data-take') == str(ASK_T['take']) and pg.locator('.mk-banner').count() == 0,
@@ -281,9 +287,6 @@ def main_pass(b, base, name, vw, vh):
           f'{name}: "✋ Your turn" pauses, focuses the Ask box and says "Paused. Your turn."')
     n = turns(pg); pg.wait_for_timeout(4000)
     check(turns(pg) == n, f'{name}: and nothing advances after it')
-    pg.locator('.mock-chip').click()
-    check(pg.locator('.mk').count() == 1 and playing(pg), f'{name}: clicking the chip again plays on in the same card, no second card')
-    pg.locator('.mk-pp').click()
 
     skip_to_end(pg)
     pg.wait_for_selector('.mk-endcard')
@@ -329,7 +332,7 @@ def main_pass(b, base, name, vw, vh):
         pg.wait_for_function(f"() => document.querySelector('.mk')?.dataset.take === '{other}' && document.querySelector('.mk .mk-turn')", timeout=6000)
         check(pg.locator('.mk').count() == 1 and playing(pg), f'{name}: "▶ Take {other}" plays that take in place of the card')
     else:
-        pg.locator('.mock-chip').click(); pg.wait_for_selector('.mk.is-playing')
+        pg.locator('.mk-pp').click(); pg.wait_for_selector('.mk.is-playing')
     n = turns(pg)
     pg.evaluate("location.hash = '#/lab'"); pg.wait_for_selector('#view-lab:not([hidden])')
     pg.wait_for_timeout(6000)
@@ -429,8 +432,8 @@ def fixture(b, base, name, vw, vh):
     idx, rv = data(entry)
     ctx, pg = page(idx, rv)
     pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click(); pg.wait_for_selector('.mk-turn')
-    check(pg.locator('.mk').get_attribute('data-take') == '3', f'{name}: the chip plays the latest approved take (fixture Take 3)')
+    play_permalink(pg, 'judge-wrong'); pg.wait_for_selector('.mk-turn')
+    check(pg.locator('.mk').get_attribute('data-take') == '3', f'{name}: the permalink plays the latest approved take (fixture Take 3)')
     check(norm(pg.locator('.mk-takes').inner_text()) == 'Take 3 of 3 · earlier attempts missed questions · ▶ Take 1 · ▶ Take 2', f'{name}: three takes: "Take 3 of 3 · earlier attempts missed questions · ▶ Take 1 · ▶ Take 2"')
     skip_to_end(pg)
     r = pg.evaluate(REDACTED, red)
@@ -458,7 +461,7 @@ def fixture(b, base, name, vw, vh):
     idx, rv = data({**entry, 'default': False})
     ctx, pg = page(idx, rv)
     pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click(); pg.wait_for_selector('.mk-turn')
+    play_permalink(pg, 'judge-wrong'); pg.wait_for_selector('.mk-turn')
     check(pg.locator('.mk').get_attribute('data-take') == '2' and norm(pg.locator('.mk-takes').inner_text()) == 'Take 2 of 3 · ▶ Take 1 · ▶ Take 3',
           f'{name}: "default": false keeps Take 3 from playing by default; Take 2 offers the others')
     pg.goto('about:blank'); pg.goto(base + '#/mock/judge-wrong?take=3'); pg.wait_for_selector('.mk .mk-play')
@@ -483,7 +486,7 @@ def reduced(b, base, name, vw, vh):
     ctx = b.new_context(viewport={'width': vw, 'height': vh}, reduced_motion='reduce')
     pg = ctx.new_page(); setup(pg)
     pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click()
+    play_permalink(pg, ASK)
     pg.wait_for_selector('.mk-a .mk-foot')
     check(turns(pg) == 1 and pg.locator('.mk-a .thinking').count() == 0 and pg.locator('.mk-step-b').is_visible() and pg.locator('.mk-step-b').inner_text() == 'Next turn',
           f'{name}: reduced motion shows turn 1 whole, no "checking…", and a "Next turn" button')
@@ -499,7 +502,7 @@ def reduced(b, base, name, vw, vh):
     ctx = b.new_context(viewport={'width': vw, 'height': vh})
     pg = ctx.new_page(); setup(pg)
     pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click(); pg.wait_for_selector('.mk-turn')
+    play_permalink(pg, ASK); pg.wait_for_selector('.mk-turn')
     pg.emulate_media(reduced_motion='reduce'); pg.wait_for_timeout(300)
     n = turns(pg)
     check(pg.locator('.mk-step-b').is_visible() and answers(pg) == n, f'{name}: turning reduced motion on mid-play shows the turn whole and "Next turn"')
@@ -520,9 +523,11 @@ def keyboard(b, base, name, vw, vh):
             if pg.evaluate(f"!!document.activeElement.closest('{sel}')"): return True
         return False
     check(tab_to('.mock-chip'), f'{name}: Tab reaches the mock interview chip')
+    pg.evaluate(f"location.hash = '#/mock/{ASK}'"); pg.wait_for_selector('.mk .mk-play')
+    pg.wait_for_function("() => document.activeElement?.classList.contains('mk-play')")
     pg.keyboard.press('Enter')
     pg.wait_for_selector('.mk-turn')
-    check(playing(pg), f'{name}: Enter plays it')
+    check(playing(pg), f'{name}: Enter on the permalink\'s Play plays it')
     check(tab_to('.mk-pp'), f'{name}: Tab reaches ⏸')
     pg.keyboard.press(' ')
     check(not playing(pg), f'{name}: Space pauses')

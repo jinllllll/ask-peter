@@ -1,5 +1,6 @@
 # Runs the label/counter retention purge daily even when nobody visits: SWA Free has no timer triggers, so the purge
-# piggybacks on API requests and this request is enough to start a pass. No secrets needed.
+# piggybacks on API requests and this request is enough to start a pass. No secrets needed. The same request sweeps
+# expired shared runs and the live mock interview's expired run rows and private transcripts (30 days).
 # A failed or missing purge status (X-Purge) fails the run and opens (or comments on) a "Retention purge failed" issue.
 name: retention-purge
 on:
@@ -40,7 +41,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Retention purge failed"
-          body="The scheduled retention purge failed: $RUN_URL. Label rows past the retention window may not be deleted until it succeeds."
+          body="The scheduled retention purge failed: $RUN_URL. Label rows, shared runs and live mock interview transcripts past their retention windows may not be deleted until it succeeds."
           n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"

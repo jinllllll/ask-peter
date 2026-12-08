@@ -5,9 +5,9 @@ import { withheldNotice } from './verdict.js';
 
 // Every visitor-facing string of the player, in one place (design §12.5).
 export const MOCK_COPY = {
-  chip: s => `▶ Mock interview · ${s} s`,
+  chip: '▶ Mock interview · live',
   play: s => `▶ Play · ${s} s`,
-  chipLabel: 'Recorded mock interview: an AI recruiter questions my AI',
+  chipLabel: 'Mock interview, live: an AI recruiter questions my AI while you watch',
   chipBusy: 'Ready after this answer.',
   title: 'Mock interview',
   recruiter: 'AI recruiter · mock',

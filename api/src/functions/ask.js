@@ -1,6 +1,7 @@
 import { app } from '@azure/functions';
-import { runAgent, spendFor } from '../agent.js';
-import { checkAndCount, addSpend, reserveSpend, secondsToUtcMidnight, LIMITS, checkAndCountCanary, reserveCanaryRun, settleCanaryRun } from '../ratelimit.js';
+import { runAgent, spendFor, MODEL } from '../agent.js';
+import { checkAndCount, addSpend, reserveSpend, secondsToUtcMidnight, LIMITS, checkAndCountCanary, reserveCanaryRun, settleCanaryRun,
+  checkAndCountMockQuestion, reserveMockCall, settleMockCall } from '../ratelimit.js';
 import { clientIp, normalizeIp, crossSiteBlocked, readBody, BodyTooLarge, cleanQuestion } from '../client.js';
 import { signLabelRef, countJudgedLive, verdictOf, purgeBriefly, recordAttack } from '../labels.js';
 import { ATTACKS, attackOutcome, shownText } from '../defenses.js';
@@ -10,6 +11,7 @@ import { runLogLine, runOutcome } from '../telemetry.js';
 import { shareOffer } from '../share.js';
 import { isCanary, CANARY_HEADERS } from '../canary.js';
 import { visitorFromRequest, cookieHeaders } from '../visitor_cookie.js';
+import { MOCK, mockEnabled, mockTurnRequest, devReserve } from '../mock/live.js';
 
 app.setup({ enableHttpStream: true });
 
@@ -61,9 +63,18 @@ app.http('ask', {
 
     let question = '';
     let attack = null;
+    // A live mock interview's turn (api/src/mock/live.js): a signed, single-use token for one run and turn. The question
+    // is the server's own stored one, never text from the request; it counts toward the site-wide daily caps and the
+    // mock budget, not the visitor's hourly allowance.
+    let mock = null;
     try {
       const body = JSON.parse(await readBody(req, MAX_BODY));
-      if (typeof body?.preset === 'string') {
+      if (body?.mock !== undefined && body?.preset === undefined) {
+        if (!mockEnabled()) return json(503, { error: 'disabled', message: 'Live mock interviews are switched off right now.' }, issued);
+        mock = mockTurnRequest(body.mock);
+        if (!mock) return json(403, { error: 'bad_token', message: 'This mock interview turn has expired.' }, issued);
+        question = '(mock turn)';
+      } else if (typeof body?.preset === 'string') {
         // Break the Gate: only the server's canned attack text runs, never free text sent with a preset.
         if (!Object.hasOwn(ATTACKS, body.preset)) return json(400, { error: 'bad_preset', message: 'Unknown attack preset.' }, issued);
         attack = ATTACKS[body.preset];
@@ -96,10 +107,25 @@ app.http('ask', {
       let rl;
       const client = clientIp(req);
       if (process.env.DEBUG_VISITOR_HEADERS === 'true') client.xffKinds += ` | expect:${debugExpect(req, client)}`;
+      if (mock) {
+        let claim;
+        try { claim = await MOCK.claimTurn(mock); } catch (e) {
+          ctx.error('mock run state unavailable', e);
+          logRun('error');
+          return json(503, { error: 'unavailable', message: 'The live agent is unavailable right now.' }, issued);
+        }
+        if (claim.error) {
+          logRun('limited');
+          return json(claim.status, { error: claim.error, message: 'This mock interview turn was already asked, or the run has ended.' }, issued);
+        }
+        question = claim.question;
+      }
+      // A mock turn refused by a cap ends its run there (its end card says why).
+      const stopMock = reason => (mock ? MOCK.finishRun(mock.runId, 'stopped', { stop_reason: reason }).catch(e => ctx.error('mock stop failed', e)) : null);
       const tRl = performance.now();
       try {
         // The canary has its own daily bucket instead of the per-visitor hourly one; the site-wide caps apply to both.
-        rl = canary ? await checkAndCountCanary() : await checkAndCount(client.ip, new Date(), { visitorId: visitor?.id });
+        rl = mock ? await checkAndCountMockQuestion() : canary ? await checkAndCountCanary() : await checkAndCount(client.ip, new Date(), { visitorId: visitor?.id });
       } catch (e) {
         ctx.error('rate limiter unavailable', e);
         logRun('error');
@@ -108,6 +134,7 @@ app.http('ask', {
       } finally { phases.rate_limit = performance.now() - tRl; }
       if (!rl.ok) {
         logRun('limited');
+        await stopMock('budget');
         // A cookie-less visitor refused on a shared address's allowance gets a cookie now and may retry once with it.
         const retry = visitor?.setCookie && rl.limit === 'visitor' ? { retry_with_cookie: true } : {};
         return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: LIMITS, ...retry },
@@ -120,15 +147,24 @@ app.http('ask', {
       const day = new Date();
       let reserved;
       const tSpend = performance.now();
-      try { reserved = canary ? await reserveCanaryRun(RESERVE_USD, day) : await reserveSpend(RESERVE_USD, day); } catch (e) {
+      try { reserved = mock ? await reserveMockCall(RESERVE_USD, day) : canary ? await reserveCanaryRun(RESERVE_USD, day) : await reserveSpend(RESERVE_USD, day); } catch (e) {
         ctx.error('spend reservation failed', e);
         phases.spend_reservation = performance.now() - tSpend;
         logRun('error');
         return json(503, { error: 'unavailable', message: 'The live agent is unavailable right now.' }, issued);
       }
       phases.spend_reservation = performance.now() - tSpend;
+      // Local development only: the build ledger (MOCK_DEV_LEDGER) reserves a mock turn's agent run too.
+      let devSettle = null;
+      if (reserved && mock) {
+        try { devSettle = await devReserve('agent', MODEL, RESERVE_USD); } catch {
+          await settleMockCall(0, RESERVE_USD, day).catch(() => {});
+          reserved = false;
+        }
+      }
       if (!reserved) {
         logRun('limited');
+        await stopMock('budget');
         return json(429, { error: 'rate_limited', limit: 'budget', retry_after_s: secondsToUtcMidnight(), limits: LIMITS },
           { 'Retry-After': String(secondsToUtcMidnight()), ...issued });
       }
@@ -154,15 +190,22 @@ app.http('ask', {
           let outcome = null;
           let failed = false;
           const meter = { started: 0, finished: 0 };
+          const tAgent = performance.now();
+          let busy = false;
           try {
             send(serverEvent());
             for await (const ev of runAgent(question, { mode: 'live', meter })) {
               events.push(ev);
-              if (ev.type === 'answer') { held = ev; continue; }
+              if (ev.type === 'answer') {
+                held = ev;
+                // A mock turn's panel says "Judge checking…" at the real moment: the draft is done, the judge starts.
+                if (mock) send({ type: 'mock_phase', phase: 'judge' });
+                continue;
+              }
               if (ev.type === 'judge') {
                 // Only now does anything of the answer leave the server, and only what the gate released.
                 const shown = visitorView(held, ev);
-                if (shown.judge.gate.passed && !attack && !canary) {
+                if (shown.judge.gate.passed && !attack && !canary && !mock) {
                   try { shown.judge.label_ref = signLabelRef({ judge: ev, question }); } catch (e) { ctx.error('label ref failed', e); }
                 }
                 if (held) send(shown.answer);
@@ -181,12 +224,13 @@ app.http('ask', {
               send({ seq: events[events.length - 1].seq + 1, type: 'attack', ...outcome });
             }
             // Opt-in sharing (off unless SHARE_ENABLED=true): a released live answer gets a signed, one-use reference.
-            if (!attack && !canary && open) {
+            if (!attack && !canary && !mock && open) {
               const offer = await shareOffer({ question, events: visible, ip: client.ip }).catch(e => { ctx.error('share offer failed', e); return null; });
               if (offer) send(offer);
             }
           } catch (e) {
             failed = true;
+            busy = e?.status === 429;
             ctx.error('agent run failed', e);
             // A draft may exist, but it was never judged: it is not sent.
             // 429 from the model = the deployment's tokens-per-minute ceiling, a deliberate global cap.
@@ -195,13 +239,20 @@ app.http('ask', {
               : { type: 'error', code: 'agent_error', message: 'The live agent hit an error.' });
           } finally {
             inFlight--;
-            try { controller.close(); } catch { /* already closed */ }
             // Every started model call is charged: measured cost, plus a worst case for calls whose usage never came back.
             const charge = spendFor(events, meter);
-            try { await (canary ? settleCanaryRun(charge, RESERVE_USD, day) : addSpend(charge - RESERVE_USD, day)); } catch (e) { ctx.error('spend counter update failed', e); }
+            // A mock turn's answer is recorded from this stream's own events before the stream closes, so the browser's
+            // next step (POST /api/mock/check) finds it.
+            if (mock) {
+              await MOCK.recordAnswer({ runId: mock.runId, turn: mock.turn, visible, error: failed ? (busy ? 'model_busy' : 'agent_error') : null, costUsd: charge, answerMs: performance.now() - tAgent })
+                .catch(e => ctx.error('mock answer record failed', e));
+            }
+            try { controller.close(); } catch { /* already closed */ }
+            try { await (mock ? settleMockCall(charge, RESERVE_USD, day) : canary ? settleCanaryRun(charge, RESERVE_USD, day) : addSpend(charge - RESERVE_USD, day)); } catch (e) { ctx.error('spend counter update failed', e); }
+            devSettle?.(charge);
             // The judge's verdict on every live run (counts only): the population the validation report corrects.
             const judged = events.find(e => e.type === 'judge');
-            if (judged && !attack && !canary) await countJudgedLive(verdictOf(judged)).catch(e => ctx.error('judged counter update failed', e));
+            if (judged && !attack && !canary && !mock) await countJudgedLive(verdictOf(judged)).catch(e => ctx.error('judged counter update failed', e));
             logRun(runOutcome(events, failed), events);
             await purgeBriefly(m => console.log(m));
           }
