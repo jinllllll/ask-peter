@@ -138,6 +138,10 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/mock.py
+      - name: Live mock interview (the chip's live run with the Interviewer agent panel, real steps, typing, auto-advance, pause, end card with this run's eval and every run's, the capped and switched-off recorded fallback, reduced motion, a mid-run failure and the Lab card at 1440 and 390 px; /api faked with recorded timings)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/mock_live.py
 
   semgrep:
     # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.

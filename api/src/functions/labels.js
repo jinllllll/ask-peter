@@ -3,6 +3,7 @@ import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from '../client.js
 import { countLabel, dayKey, visitorHash, LIMITS } from '../ratelimit.js';
 import { BTJ, putLabel, putFeedback, getCalibration, purgeBriefly, verifyLabelRef } from '../labels.js';
 import { purgeShares } from '../share.js';
+import { purgeMock } from '../mock/store.js';
 import { quarantineRequestError, stageCase, keepDays } from '../quarantine.js';
 
 const API_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
@@ -90,6 +91,9 @@ app.http('calibration', {
     // Expired shared links and unshared run rows (api/src/share.js) are swept here too, even with sharing off.
     const shares = await Promise.race([purgeShares(m => console.log(m)).catch(() => 'failed'), new Promise(r => setTimeout(() => r('running'), 1500))]);
     if (shares === 'failed') purge = 'failed';
+    // So are the live mock interview's expired run rows and its private transcripts past 30 days (api/src/mock/store.js).
+    const mock = await Promise.race([purgeMock(m => console.log(m)).catch(() => 'failed'), new Promise(r => setTimeout(() => r('running'), 1500))]);
+    if (mock === 'failed') purge = 'failed';
     if (disabled()) return json(503, { error: 'disabled' }, { 'X-Purge': purge });
     try {
       return json(200, await getCalibration(), { 'X-Purge': purge });

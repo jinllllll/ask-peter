@@ -139,6 +139,10 @@ function tokText(ev) {
 function resultSummary(ev) {
   const r = ev.result;
   if (r.error) return 'error: ' + r.error;
+  // A mock interview take's recorded events keep only the entries each tool returned (api/src/share.js shareSnapshot).
+  if (Array.isArray(r.entries) && !r.hits && !r.metrics && !r.timeline && !r.name) {
+    return `${r.entries.length} entr${r.entries.length === 1 ? 'y' : 'ies'}${r.total_matches ? ` of ${r.total_matches} hits` : ''} · ${r.entries.map(e => e.id).join(', ') || 'none'}`;
+  }
   if (ev.tool === 'search_work') return `${r.hits.length} of ${r.total_matches} hits · ${r.hits.map(h => h.id).join(', ') || (r.note ? 'no keywords to search' : 'none')}`;
   if (ev.tool === 'get_profile') return `${r.name} · ${r.current_roles?.length || 0} current role${r.current_roles?.length === 1 ? '' : 's'}`;
   if (ev.tool === 'get_project') return `${r.title}${r.metrics.length ? ` · ${r.metrics.length} metric${r.metrics.length > 1 ? 's' : ''}` : ''}`;
@@ -291,12 +295,13 @@ function addMessage(cls, run, markup) {
   return m;
 }
 
-function addRunCard(run) {
-  $('#empty')?.remove();
+function addRunCard(run, { mock = false } = {}) {
+  // A visitor's own run ends the mock interview's view of the Trace tab; a mock turn keeps the empty state underneath.
+  if (!mock) { $('#empty')?.remove(); runsEl.classList.remove('mock-view'); }
   RUNS.set(run.id, run);
   run.n = ++runCount;
   const card = document.createElement('article');
-  card.className = `run mode-${run.mode}`;
+  card.className = `run mode-${run.mode}${mock ? ' mock-turn' : ''}`;
   card.id = run.id;
   card.dataset.run = run.id;
   const when = run.recorded_at ? new Date(run.recorded_at).toISOString().slice(0, 10) : '';
@@ -997,6 +1002,66 @@ export async function playLive(question, opts = {}) {
   }
 }
 
+/* ---------------- the live mock interview's turns in the Trace tab (js/mock-live.js) ---------------- */
+
+// While a mock interview runs, the Trace tab shows its current turn only (#runs.mock-view): one run card per turn,
+// drawn by the same steps, waterfall and summary as an /api/ask run and fed the same stream events (or a recorded
+// take's, at its replay pace). The visitor's own runs and the empty state (the proof card) wait underneath and come
+// back when the run ends or the visitor takes their turn. Turn cards stay, hidden, so an answer's "details" can bring
+// its turn back.
+const MOCK_WAIT = { start: 'connecting to the live agent…', replay: 'replaying the recorded turn…', judge: 'the judge is checking the draft…' };
+export function mockTraceTurn({ question, mode = 'live', turn, show = true }) {
+  const run = { id: `mock_t${turn}_${String(++runSeq).padStart(2, '0')}`, question, mode, events: [], mock: true };
+  const card = addRunCard(run, { mock: true });
+  card.querySelector('.mode-note').textContent = mode === 'live'
+    ? `Mock interview, turn ${turn}: the AI recruiter's question, answered live by the real agent loop and judge.`
+    : `Mock interview, turn ${turn}: a recorded real run, replayed at its measured pace.`;
+  if (show) showMockTrace(run.id);
+  let waiting = addWaiting(card, mode === 'live' ? MOCK_WAIT.start : MOCK_WAIT.replay);
+  const wait = label => { waiting?.remove(); waiting = label ? addWaiting(card, label) : null; };
+  return {
+    id: run.id,
+    /** One stream event, rendered exactly as playLive renders it. */
+    event(ev) {
+      if (ev.type === 'server') { run.server = ev; return; }
+      if (ev.type === 'meta') { run.meta = ev; wait('waiting for the model…'); run.wf.update(wfEvents(run), { waiting: true }); return; }
+      if (ev.type === 'transcript') { run.transcript = ev; return; }
+      if (!KIND[ev.type]) return;
+      run.events.push(ev);
+      waiting?.remove();
+      completeStep(addStep(card, ev), ev, run.meta?.prices);
+      run.wf.update(wfEvents(run), { waiting: ev.type !== 'judge' });
+      waiting = ev.type === 'judge' || ev.type === 'answer' ? null : addWaiting(card);
+    },
+    judging() { wait(MOCK_WAIT.judge); },
+    /** The turn's summary once its judge ran; a turn cut short is marked stopped. */
+    finish() {
+      wait(null);
+      if (run.events.some(e => e.type === 'judge')) finishRun(card, run);
+      else stopRun(card, 'the run stopped');
+    },
+    remove() { card.remove(); RUNS.delete(run.id); },
+  };
+}
+/** Shows one mock turn in the Trace tab, alone (and selects it, so Transcript and the Judge report follow it too). */
+export function showMockTrace(id) {
+  const card = id && document.getElementById(id);
+  if (!card) return;
+  runsEl.classList.add('mock-view');
+  runsEl.querySelectorAll('.run.mock-turn').forEach(c => c.classList.toggle('mock-current', c === card));
+  select(id, false);
+  runsEl.scrollTop = 0;
+}
+/** Back to the Trace tab as it was: the visitor's own runs, or the empty state with the proof card. */
+export function endMockTrace() {
+  if (!runsEl.classList.contains('mock-view')) return;
+  runsEl.classList.remove('mock-view');
+  runsEl.querySelectorAll('.mock-current').forEach(c => c.classList.remove('mock-current'));
+  const own = [...runsEl.querySelectorAll('.run:not(.mock-turn)')].pop();
+  if (own) select(own.id, false);
+  else { selectedId = null; document.querySelectorAll('.is-selected').forEach(n => n.classList.remove('is-selected')); }
+}
+
 /* ---------------- tabs: Trace / Transcript / Judge report, all scoped to the selected run ---------------- */
 
 const txEl = $('#transcript');
@@ -1249,15 +1314,15 @@ function showFeedback(agentMsg, run) {
 
 // The run filter only earns its space once there are two runs to filter, and only on the Trace tab.
 function syncSeg() {
-  document.querySelector('.trace .seg').hidden = activeTab() !== 'trace' || runsEl.querySelectorAll('.run').length < 2;
+  document.querySelector('.trace .seg').hidden = activeTab() !== 'trace' || runsEl.querySelectorAll('.run:not(.mock-turn)').length < 2;
 }
 
 function updateCounts() {
   syncSeg();
-  const all = runsEl.querySelectorAll('.run');
+  const all = runsEl.querySelectorAll('.run:not(.mock-turn)');
   $('#n-all').textContent = all.length;
-  $('#n-live').textContent = runsEl.querySelectorAll('.run.mode-live').length;
-  $('#n-recorded').textContent = runsEl.querySelectorAll('.run.mode-recorded').length;
+  $('#n-live').textContent = runsEl.querySelectorAll('.run.mode-live:not(.mock-turn)').length;
+  $('#n-recorded').textContent = runsEl.querySelectorAll('.run.mode-recorded:not(.mock-turn)').length;
 }
 
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {

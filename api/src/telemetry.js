@@ -97,3 +97,24 @@ export function contactLinkLine(body, isTopic = () => false) {
     topic: typeof b.topic === 'string' && isTopic(b.topic) ? b.topic : null,
   });
 }
+
+export const MOCK_OPS = ['start', 'next', 'check', 'ask'];
+export const MOCK_OUTCOMES = ['ok', 'done', 'stopped', 'limited', 'disabled', 'pending', 'busy', 'not_found', 'bad_request', 'error'];
+/**
+ * One log line per live mock interview request (api/src/mock/live.js, and /api/ask's mock turns): the step, how it
+ * ended, the turn number, regenerations, the step's model cost and timings, and the stop reason (a fixed word). Never
+ * the run id, questions, answers, reasons, IPs or visitor hashes.
+ */
+export function mockLogLine({ op, outcome, turn = null, regenerations = null, costUsd = 0, phases = {}, stopReason = null }) {
+  return JSON.stringify({
+    evt: 'mock',
+    v: 1,
+    op: MOCK_OPS.includes(op) ? op : null,
+    outcome: MOCK_OUTCOMES.includes(outcome) ? outcome : 'error',
+    turn: Number.isInteger(turn) && turn >= 1 && turn <= 9 ? turn : null,
+    regenerations: Number.isInteger(regenerations) && regenerations >= 0 && regenerations <= 9 ? regenerations : null,
+    phases_ms: { model: ms(phases.model), total: ms(phases.total) },
+    cost_usd: Number.isFinite(costUsd) && costUsd >= 0 ? +costUsd.toFixed(6) : 0,
+    stop_reason: typeof stopReason === 'string' && /^[a-z_]{1,32}$/.test(stopReason) ? stopReason : null,
+  });
+}

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const SENTINEL = 'QUOKKA-SENTINEL-5D2E';
 
-/** Enough of TableClient for the counters: point reads, creates and ETag-checked merges (as in tests/canary.test.mjs). */
+/** Enough of TableClient for the counters and the live mock run store: point reads, creates, ETag-checked merges and replaces, upserts, deletes and partition listings (as in tests/canary.test.mjs). */
 export function memoryTable() {
   const rows = new Map();
   let etag = 0;
@@ -17,14 +17,24 @@ export function memoryTable() {
     rows,
     down: false,
     row: (pk, rk) => rows.get(`${pk}|${rk}`),
+    async createTable() {},
     async getEntity(pk, rk) { if (this.down) throw err(503); const r = rows.get(`${pk}|${rk}`); if (!r) throw err(404); return { ...r }; },
-    async createEntity(e) { if (this.down) throw err(503); const k = `${e.partitionKey}|${e.rowKey}`; if (rows.has(k)) throw err(409); rows.set(k, { ...e, etag: `e${++etag}` }); },
+    async createEntity(e) { if (this.down) throw err(503); const k = `${e.partitionKey}|${e.rowKey}`; if (rows.has(k)) throw err(409); rows.set(k, { ...e, etag: `e${++etag}` }); return { etag: `e${etag}` }; },
     async updateEntity(e, mode, o) {
       if (this.down) throw err(503);
       const k = `${e.partitionKey}|${e.rowKey}`, r = rows.get(k);
       if (!r) throw err(404);
       if (o?.etag && o.etag !== r.etag) throw err(412);
-      rows.set(k, { ...r, ...e, etag: `e${++etag}` });
+      rows.set(k, { ...(mode === 'Replace' ? {} : r), ...e, etag: `e${++etag}` });
+      return { etag: `e${etag}` };
+    },
+    async upsertEntity(e) { if (this.down) throw err(503); rows.set(`${e.partitionKey}|${e.rowKey}`, { ...e, etag: `e${++etag}` }); return { etag: `e${etag}` }; },
+    async deleteEntity(pk, rk) { if (this.down) throw err(503); if (!rows.delete(`${pk}|${rk}`)) throw err(404); },
+    // Only the partition of an OData filter is honored ("PartitionKey eq 'x'"); callers re-check the rest in code.
+    async *listEntities(o) {
+      if (this.down) throw err(503);
+      const pk = /PartitionKey eq '([^']*)'/.exec(o?.queryOptions?.filter || '')?.[1];
+      for (const r of [...rows.values()]) if (pk === undefined || r.partitionKey === pk) yield { ...r };
     },
   };
 }
