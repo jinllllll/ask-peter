@@ -9,7 +9,9 @@ const ROUTES = { '#/resume': 'resume', '#/timeline': 'timeline', '#/lab': 'lab',
 const failed = sel => () => { $(sel).innerHTML = html`<p>Couldn't load this page right now. Check your connection and reload.</p>`; };
 export function route(nav = false) {
   const h = location.hash;
-  const name = ROUTES[h] || 'ask';
+  // #/mock/<slug>[?take=N] opens a recorded mock interview in the Ask chat, paused (js/mock.js): the Ask page stays current.
+  const mock = h.startsWith('#/mock/');
+  const name = mock ? 'ask' : ROUTES[h] || 'ask';
   for (const v of Object.keys(VIEWS)) $(`#view-${v}`).hidden = v !== name;
   // The comparison opens from the System card, so the rail keeps the System card current; the fit check opens from Ask.
   const rail = name === 'compare' ? 'system-card' : name === 'fit' ? 'ask' : name;
@@ -25,6 +27,7 @@ export function route(nav = false) {
   if (name === 'compare') import('./compare.js').then(m => m.renderCompare(), failed('#ab'));
   if (name === 'fit') import('./fit.js').then(m => m.renderFit(), failed('#fit'));
   if (name === 'lab') import('./lab.js').then(m => m.renderLab(), failed('#btj'));
+  if (mock) import('./mock.js').then(m => m.openPermalink(h), () => {});
   const card = name === 'system-card' ? import('./system-card.js').then(m => m.renderSystemCard(), failed('#system-card')) : null;
   if (h === '#/judge') {
     card.then(() => {
@@ -36,7 +39,8 @@ export function route(nav = false) {
     });
     return;
   }
-  if (!nav) return;
+  // A mock interview permalink focuses its own Play button (js/mock.js).
+  if (!nav || mock) return;
   // On phones, focusing the input would pop the keyboard over the page, so focus the heading instead.
   const target = name !== 'ask' ? $(`#${name}-h`) : WIDE.matches ? $('#q') : $('#ask-h');
   target?.focus();

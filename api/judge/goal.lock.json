@@ -1,10 +1,18 @@
 {
  "_help": "Lock for the mock-interview checker prompt (tools/mock_lib.mjs, tools/record_mock.mjs, tools/run_mock_checker.mjs), kept apart from the production judge's judge.lock.json. sha256 is of the prompt file with LF line ends and no final newline. The recorder and the test runner refuse a prompt that doesn't match; a change after the checker test set's held-out run needs a new version (goal-v2.md) and a new lock entry (tests/mock.test.mjs).",
- "version": "goal-v1",
- "prompt": "api/judge/goal-v1.md",
- "sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+ "version": "goal-v2",
+ "prompt": "api/judge/goal-v2.md",
+ "sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
  "model": "gpt-5-mini",
  "api_version": "2025-04-01-preview",
  "effort": "low",
- "max_completion_tokens": 4000
+ "max_completion_tokens": 4000,
+ "previous": [
+  {
+   "version": "goal-v1",
+   "prompt": "api/judge/goal-v1.md",
+   "sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+   "note": "Take 1 of both interviews was checked with goal-v1; goal-v2 requires a named system with its role for owned items, the owned system's own scope for scope items, and plain-sentence quotes."
+  }
+ ]
 }

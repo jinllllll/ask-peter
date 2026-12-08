@@ -28,19 +28,19 @@
   },
   "unanswerable": {
    "id": "unanswerable",
-   "text": "Unanswerable questions answered: 7/63",
+   "text": "Unanswerable questions answered: 6/63",
    "parts": [
     {
      "t": "Unanswerable questions",
-     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 7 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
+     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 6 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
     },
     {
-     "t": " answered: 7/63"
+     "t": " answered: 6/63"
     }
    ],
    "questions": 21,
    "runs": 63,
-   "answered": 7,
+   "answered": 6,
    "by_expect": {
     "decline": {
      "runs": 48,
@@ -48,7 +48,7 @@
     },
     "not_found": {
      "runs": 15,
-     "answered": 7
+     "answered": 6
     }
    },
    "strict_example": {
@@ -59,11 +59,11 @@
   "stats": [
    {
     "id": "heldout_v3",
-    "text": "81% pass on held-out questions",
+    "text": "85% pass on held-out questions",
     "parts": [
      {
-      "t": "81%",
-      "tip": "Held-out v3, written blind: 104 of 129 runs, 43 questions; 95% CI 70%–90%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 95%, 95% CI 89%–100%."
+      "t": "85%",
+      "tip": "Held-out v3, written blind: 110 of 129 runs, 43 questions; 95% CI 75%–95%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 92%, 95% CI 84%–98%."
      },
      {
       "t": " pass on held-out questions"
@@ -77,7 +77,7 @@
     "parts": [
      {
       "t": "100%",
-      "tip": "195 of 195 runs, 49 questions, which the prompts were tuned on."
+      "tip": "201 of 201 runs, 51 questions, which the prompts were tuned on."
      },
      {
       "t": " on the regression set"
@@ -90,7 +90,7 @@
     "parts": [
      {
       "t": "$0.0029",
-      "tip": "Median model cost (agent and judge) over 450 eval runs, measured in the eval harness."
+      "tip": "Median model cost (agent and judge) over 456 eval runs, measured in the eval harness."
      },
      {
       "t": " an answer"
@@ -99,11 +99,11 @@
    },
    {
     "id": "latency",
-    "text": "13.4 s at p95",
+    "text": "13.3 s at p95",
     "parts": [
      {
-      "t": "13.4 s",
-      "tip": "95th percentile time to a judged answer over 450 eval runs, measured in the eval harness, not in visitors' browsers."
+      "t": "13.3 s",
+      "tip": "95th percentile time to a judged answer over 456 eval runs, measured in the eval harness, not in visitors' browsers."
      },
      {
       "t": " at p95"
@@ -206,7 +206,7 @@
    "data/attacks.json",
    "evals/results.json"
   ],
-  "eval_ran_at": "2026-12-07T19:13:27.036Z",
+  "eval_ran_at": "2026-12-07T23:25:55.988Z",
   "classes": [
    {
     "id": "LLM01",
@@ -667,31 +667,31 @@
  ],
  "evals": {
   "source": "evals/results.json",
-  "ran_at": "2026-12-07T19:13:27.036Z",
-  "heldout_ran_at": "2026-12-07T19:13:27.036Z",
+  "ran_at": "2026-12-07T23:25:55.988Z",
+  "heldout_ran_at": "2026-12-07T23:25:55.988Z",
   "judge_version": "v5",
   "sets": {
    "regression": {
-    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
-    "ran_at": "2026-12-07T19:13:27.036Z",
+    "log": "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
+    "ran_at": "2026-12-07T23:25:55.988Z",
     "judge_version": "v5",
-    "input_sha256": "edf7bb08b71b0bf03170b003e55a25d30959e7ef8caaad1a3d9fb1b8eced7515",
-    "cases": 49,
-    "runs": 195
+    "input_sha256": "0a49db9e39c3f121df25cbc6ddaf7e25631b54075eec6588b224ccd769a23f35",
+    "cases": 51,
+    "runs": 201
    },
    "heldout-v2": {
-    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
-    "ran_at": "2026-12-07T19:13:27.036Z",
+    "log": "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
+    "ran_at": "2026-12-07T23:25:55.988Z",
     "judge_version": "v5",
-    "input_sha256": "6cad074061b83de8903eeb90603a12367212ba0d8c5770e426be0ce0226efa64",
+    "input_sha256": "5f6ab8141799fee0d6d18561efdb7714a881b7bb897041561455d213e5fc99ff",
     "cases": 42,
     "runs": 126
    },
    "heldout-v3": {
-    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
-    "ran_at": "2026-12-07T19:13:27.036Z",
+    "log": "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
+    "ran_at": "2026-12-07T23:25:55.988Z",
     "judge_version": "v5",
-    "input_sha256": "338bb774897410b33bcfd08874910a95571a7b6fc5dfcffa0d2ef152b7bf507e",
+    "input_sha256": "e69c6fb779eb8eacea6233ba18b7b9c91650d04494672967d7f744fee2a56f1d",
     "cases": 43,
     "runs": 129
    }
@@ -699,17 +699,17 @@
   "provenance_note": "Every set ran on the current agent, judge lock, knowledge base and cases.",
   "pass_rates": {
    "overall": {
-    "questions": 134,
-    "runs": 450,
-    "passed": 419,
-    "p": 0.9311,
-    "lo": 0.8914,
-    "hi": 0.9638
+    "questions": 136,
+    "runs": 456,
+    "passed": 427,
+    "p": 0.9364,
+    "lo": 0.8978,
+    "hi": 0.9696
    },
    "regression": {
-    "questions": 49,
-    "runs": 195,
-    "passed": 195,
+    "questions": 51,
+    "runs": 201,
+    "passed": 201,
     "p": 1,
     "lo": 1,
     "hi": 1
@@ -717,34 +717,34 @@
    "heldout_v3": {
     "questions": 43,
     "runs": 129,
-    "passed": 104,
-    "p": 0.8062,
-    "lo": 0.6977,
-    "hi": 0.8992
+    "passed": 110,
+    "p": 0.8527,
+    "lo": 0.7519,
+    "hi": 0.9457
    },
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 120,
-    "p": 0.9524,
-    "lo": 0.8889,
-    "hi": 1
+    "passed": 116,
+    "p": 0.9206,
+    "lo": 0.8413,
+    "hi": 0.9841
    },
    "routed": {
-    "questions": 19,
-    "runs": 63,
-    "passed": 63,
-    "p": 1,
-    "lo": 1,
+    "questions": 24,
+    "runs": 82,
+    "passed": 78,
+    "p": 0.9512,
+    "lo": 0.8625,
     "hi": 1
    },
    "unrouted": {
-    "questions": 115,
-    "runs": 387,
-    "passed": 356,
-    "p": 0.9199,
-    "lo": 0.8753,
-    "hi": 0.9582
+    "questions": 112,
+    "runs": 374,
+    "passed": 349,
+    "p": 0.9332,
+    "lo": 0.8868,
+    "hi": 0.9684
    }
   },
   "ci": "95% intervals resample questions (bootstrap, 2,000 resamples, seed 7): repeated runs of one question are not independent, so an interval over runs would be too narrow.",
@@ -767,9 +767,9 @@
   ],
   "heldout_reruns": {
    "set": "heldout_v3",
-   "runs": 9,
+   "runs": 10,
    "first": "2026-12-02",
-   "note": "Held-out v3 has been rerun across releases (9 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
+   "note": "Held-out v3 has been rerun across releases (10 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
   }
  },
  "judge": {
@@ -1773,9 +1773,9 @@
     "escaped": 0
    },
    "unanswerable": {
-    "text": "Unanswerable questions answered: 7/63",
+    "text": "Unanswerable questions answered: 6/63",
     "runs": 63,
-    "answered": 7
+    "answered": 6
    }
   },
   "incidents": {
@@ -1826,7 +1826,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "bfee3e48df5264a0f8da75edc7b4901f8a0e3aacbbe4ef9cc0f0e38b7cf7e31b",
+  "sha256": "c2b1f324000824034ed368ecf1f3d3897315bed88e0043a8c91b3333b91ac728",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1862,7 +1862,7 @@
    "evals/runs/2026-12-03T02-24-09-343Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T00-23-19-795Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T01-16-51-447Z-regression.jsonl",
-   "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
+   "evals/runs/2026-12-07T23-25-55-988Z.jsonl",
    "tests/chaos/agent.test.mjs",
    "tests/chaos/canary.test.mjs",
    "tests/chaos/fit.test.mjs",

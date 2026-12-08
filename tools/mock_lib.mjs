@@ -20,13 +20,15 @@ export const QUESTION_MAX = 200;
 export const STATUSES = ['answered', 'missed', 'not_shown', 'unscored'];
 export const OUTCOMES = ['completed', 'incomplete', 'unscored'];
 export const INTERVIEWER = Object.freeze({
-  prompt: 'api/mock/interviewer-v1.md', model: 'gpt-4.1-mini', temperature: 0.7, max_tokens: 150,
+  prompt: 'api/mock/interviewer-v2.md', model: 'gpt-4.1-mini', temperature: 0.7, max_tokens: 150,
   response_format: 'json_object', max_turns: MAX_TURNS, max_regenerations: MAX_REGENERATIONS, max_input_chars: 12000,
 });
 export const CHECKER_LOCK = 'api/judge/goal.lock.json';
 export const CHECKER_MAX_INPUT_CHARS = 16000;
 export const CHECKER_ATTEMPTS = 2;           // one retry when the call fails or its reply can't be read
-export const BUILD_CEILING_USD = 2;
+// $2 for PR Q, plus $1.50 approved for the honest rerun after the agent's role/ownership fix (the eval runs reserve
+// here too: tools/mock_ledger.mjs).
+export const BUILD_CEILING_USD = 3.5;
 // api/src/functions/ask.js reserves this for one agent run (its worst case); tests/mock.test.mjs keeps the two equal.
 export const AGENT_RUN_RESERVE_USD = 0.035;
 
@@ -49,7 +51,7 @@ export const INTERVIEWS = [
     checklist: [
       { id: 'detect', label: 'Detection', design: 'how errors are detected', text: "how his AI judge's errors are detected" },
       { id: 'trust', label: 'Promotion', design: 'how a judge is trusted or promoted', text: 'how a judge is trusted or promoted' },
-      { id: 'example', label: 'Example', design: 'an example from this site', text: 'an example from this site' },
+      { id: 'example', label: 'Example', design: 'an example from this site', text: 'an example from his website (a case where his AI judge was wrong and what he did)' },
     ],
   },
 ];
@@ -201,6 +203,8 @@ export function checkerInput({ goal, checklist, turns }) {
 
 const SENT_BREAK = /(?<!\b(?:e\.g|i\.e|etc|vs)\.)(?<=[.!?])\s+/gi;   // the agent's own sentence split (api/src/agent.js)
 const BULLET = /^\s*(?:[-*•]|\d+\.)\s+/;
+// A list item's bold label ("- **Label**: Sentence."): the sentence after it is the quotable unit, never the label.
+const BOLD_LABEL = /^\*\*[^*\n]{1,60}\*\*\s*[:–—-]\s*/;
 /** Markdown bold and runs of whitespace don't count when a quote is compared with an answer. */
 export const plain = t => String(t ?? '').replace(/\*\*/g, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();
 
@@ -209,7 +213,7 @@ export function sentenceUnits(text) {
   const units = [];
   for (const line of String(text ?? '').split('\n')) {
     const bullet = BULLET.test(line);
-    const parts = line.replace(BULLET, '').split(SENT_BREAK).map(s => s.trim()).filter(Boolean);
+    const parts = line.replace(BULLET, '').replace(BOLD_LABEL, '').split(SENT_BREAK).map(s => s.trim()).filter(Boolean);
     parts.forEach(p => units.push({ text: p, bullet, wholeLine: parts.length === 1 }));
   }
   if (units.length) units[units.length - 1].last = true;
@@ -228,6 +232,7 @@ export const negationGuard = (quote, claim) => (hasNegation(quote) && !hasNegati
  * Returns the failed code or null.
  */
 export function quoteCheck(quote, answer) {
+  if (/\*\*/.test(String(quote ?? ''))) return 'quote_markup';
   const q = plain(String(quote ?? '').replace(BULLET, ''));
   if (!q) return 'quote_empty';
   if (!answer?.released || answer.withheld) return 'quote_not_released';
@@ -274,6 +279,20 @@ export function parseCheckerReply(content) {
  * checker_status, failed }. Any failed check makes the item unscored. `items` null (an unreadable or missing
  * reply) leaves every item unscored with `checker_unavailable`.
  */
+/**
+ * (d) Items whose wording asks for something a quote must show, checked in code (goal-v2 rules 5 and 6):
+ * - "with his role": the sentence names a system (not "this platform" or "it") and Peter's role in it.
+ * - "scope or scale": the sentence gives the system's own reach, not the product's or company's (organizations,
+ *   the Fortune 500, customers or tenants are Copilot Studio's published scale, never a system he owned).
+ */
+const ROLE_WORDS = /\b(?:sole architect|founding engineer|tech lead|architect|founder|co-?founder|owner)\b/i;
+const SYSTEM_NOUN = /\b(?:platform|plane|replay|hub|system|service|pipeline|server|tool|framework)\b/i;
+const PRODUCT_SCALE = /\b(?:organi[sz]ations|fortune 500|customers|tenants)\b/i;
+export const ITEM_RULES = [
+  { when: /\bwith his role\b/i, code: 'no_named_system_with_role', ok: q => ROLE_WORDS.test(q) && SYSTEM_NOUN.test(q) && !/^(?:this|it|that)\b/i.test(q) },
+  { when: /\bscope or scale\b/i, code: 'product_scale_not_system_scope', ok: q => !PRODUCT_SCALE.test(q) },
+];
+
 export function scoreChecker(items, { checklist, turns }) {
   const targets = turnTargets(turns);
   return checklist.map(c => {
@@ -298,6 +317,9 @@ export function scoreChecker(items, { checklist, turns }) {
       const ng = negationGuard(r.quote, c.text);                      // (c)
       if (ng) failed.push(ng);
       if (!qc) quote = sentenceUnits(turn.answer.text).find(u => plain(u.text) === plain(String(r.quote).replace(BULLET, ''))).text;
+      // (d) What the item asks for, checked in code: a quote that doesn't give it makes the item missed, not answered.
+      const rule = !failed.length && ITEM_RULES.find(x => x.when.test(c.text) && !x.ok(quote));
+      if (rule) return { ...out, status: 'missed', turn: n, quote: '', failed: [], demoted: rule.code };
     } else if (status === 'not_shown') {
       if (!showsAbsence(turn.answer)) failed.push('answer_shows_something');
     } else if (status === 'missed') {
@@ -398,7 +420,7 @@ export function visitorEvents(events) {
 const pickAnswer = a => ({ text: String(a.text ?? ''), released: a.released === true, withheld: a.withheld === true, declined: a.declined === true,
   truncated: a.truncated === true, citations: Array.isArray(a.citations) ? a.citations.filter(id => KB_IDS.has(id)) : [],
   ...(a.error ? { error: String(a.error).slice(0, 40) } : {}) });
-const pickResult = r => ({ item: r.item, status: r.status, turn: r.turn, quote: r.status === 'answered' ? r.quote : '', checker_status: r.checker_status, failed: [...r.failed] });
+const pickResult = r => ({ item: r.item, status: r.status, turn: r.turn, quote: r.status === 'answered' ? r.quote : '', checker_status: r.checker_status, failed: [...r.failed], ...(r.demoted ? { demoted: r.demoted } : {}) });
 
 /**
  * The published take, built field by field from explicit allowlists: per turn the cleaned question, its target, its
@@ -556,7 +578,7 @@ export const openAttempt = (dataDir, slug) => readJson(attemptsFile(dataDir), { 
 
 /* ---------------- spend: the build ceiling and production accounting ---------------- */
 
-export const LEDGER_HELP = `Cumulative model spend of the mock-interview build (PR Q): every recorder and checker-test call is reserved here before it is made and settled after, and nothing starts past the $${BUILD_CEILING_USD} ceiling. A call that never returned stays charged at its reservation.`;
+export const LEDGER_HELP = `Cumulative model spend of the mock-interview build (PR Q): every recorder and checker-test call, and each eval rerun the build needs (tools/mock_ledger.mjs), is reserved here before it is made and settled after, and nothing starts past the $${BUILD_CEILING_USD} ceiling. A call that never returned stays charged at its reservation.`;
 export class BudgetError extends Error { constructor(code, message) { super(message); this.code = code; } }
 export class AccountingError extends Error { constructor(message, cause) { super(message); this.cause = cause; } }
 const usd6 = v => Math.round(v * 1e6) / 1e6;

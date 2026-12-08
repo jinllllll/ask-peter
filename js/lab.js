@@ -211,6 +211,7 @@ export async function renderLab() {
   renderBtj();
   renderIncidents();
   renderChallenge();
+  import('./mock.js').then(m => m.renderMockLab($('#mock-lab-body')), () => { $('#mock-lab-body').innerHTML = html`<p>Couldn't load the mock interviews right now.</p>`; });
   const list = $('#attacks');
   if (!list.dataset.done) {
     try { ATTACKS ??= (await getJson('data/attacks.json')).attacks; } catch { list.innerHTML = html`<li>Couldn't load the attacks right now.</li>`; return; }

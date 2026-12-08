@@ -28,7 +28,8 @@ test('the checker prompt matches its lock, kept apart from the production judge'
   const lock = JSON.parse(read('api/judge/goal.lock.json'));
   assert.equal(M.textHash(read(lock.prompt)), lock.sha256, `${lock.prompt} changed after it was locked: add a new version and lock it instead`);
   assert.equal(lock.model, 'gpt-5-mini');
-  assert.equal(M.checkerPrompt(ROOT).lock.version, 'goal-v1');
+  assert.equal(M.checkerPrompt(ROOT).lock.version, 'goal-v2');
+  for (const p of lock.previous || []) assert.equal(M.textHash(read(p.prompt)), p.sha256, `an earlier checker version (${p.version}) stays as it was locked`);
   assert.ok(!JSON.parse(read('api/judge/judge.lock.json')).candidates[lock.version], 'the checker is never a judge candidate');
 });
 
@@ -135,7 +136,10 @@ const ANSWER = { released: true, text: 'Peter is tech lead of the platform at Co
 test('(a) a quote is one complete sentence of that turn\'s released answer', () => {
   assert.equal(M.quoteCheck('Peter is tech lead of the platform at Copilot Studio.', ANSWER), null);
   assert.equal(M.quoteCheck('Control plane (sole architect): moved prompts into versioned config.', ANSWER), null, 'Markdown bold aside');
-  assert.equal(M.quoteCheck('- **Control plane** (sole architect): moved prompts into versioned config.', ANSWER), null);
+  assert.equal(M.quoteCheck('- **Control plane** (sole architect): moved prompts into versioned config.', ANSWER), 'quote_markup', 'quotes are plain text');
+  const LABELED = { released: true, text: 'Lessons:\n- **Promotion trade-offs**: Promoting a judge balances false withholds and false releases.' };
+  assert.equal(M.quoteCheck('Promoting a judge balances false withholds and false releases.', LABELED), null, 'the sentence after a list label');
+  assert.equal(M.quoteCheck('Promotion trade-offs: Promoting a judge balances false withholds and false releases.', LABELED), 'quote_not_one_sentence', 'never the label');
   assert.equal(M.quoteCheck('tech lead of the platform', ANSWER), 'quote_not_one_sentence');
   assert.equal(M.quoteCheck('Peter is tech lead of the platform at Copilot Studio', ANSWER), 'quote_not_one_sentence');
   assert.equal(M.quoteCheck('Peter is the CTO of Copilot Studio.', ANSWER), 'quote_not_in_answer');
@@ -213,10 +217,10 @@ test('outcome classes', () => {
 
 /* ---------------- the checker test set ---------------- */
 
-test('checker test set: 20 cases, 12 tuning and 8 held out (frozen by hash), every category covered, expectations reachable', () => {
+test('checker test set: 23 cases, 15 tuning and 8 held out (frozen by hash), every category covered, expectations reachable', () => {
   const doc = JSON.parse(read(C.CASES));
-  assert.equal(doc.cases.length, 20);
-  assert.equal(doc.cases.filter(c => c.split === 'tuning').length, 12);
+  assert.equal(doc.cases.length, 23);
+  assert.equal(doc.cases.filter(c => c.split === 'tuning').length, 15);
   assert.equal(doc.cases.filter(c => c.split === 'heldout').length, 8);
   assert.equal(C.heldoutHash(ROOT), read(C.HELDOUT_HASH).trim(), 'held-out checker cases changed after they were frozen');
   const covers = new Set(doc.cases.flatMap(c => c.covers));
@@ -455,7 +459,9 @@ test('recorder: a full hero take, stateless agent, real gate, checked and publis
     const take = JSON.parse(readFileSync(r.file, 'utf8'));
     assert.equal(take.take, 1);
     assert.equal(take.turns.length, 4);
-    assert.deepEqual(take.checklist_results.map(x => [x.item, x.status]), [['owned', 'answered'], ['scope', 'answered'], ['decision', 'missed'], ['not-public', 'not_shown']]);
+    // The scripted turn-1 answer names no system and no role, so code demotes the checker's "answered" to missed (d).
+    assert.deepEqual(take.checklist_results.map(x => [x.item, x.status]), [['owned', 'missed'], ['scope', 'answered'], ['decision', 'missed'], ['not-public', 'not_shown']]);
+    assert.equal(take.checklist_results[0].demoted, 'no_named_system_with_role');
     assert.deepEqual([take.outcome, take.outcome_reason, take.termination], ['completed', 'max_turns', 'max_turns']);
     assert.equal(take.retries.total, 0);
     assert.deepEqual(take.models, { interviewer: 'gpt-4.1-mini', agent: MODEL, judge: JUDGE_MODEL, judge_version: JUDGE_VERSION, checker: 'gpt-5-mini' });
@@ -533,7 +539,7 @@ test('recorder: refuses before any model call or attempt when the freeze, accoun
   try {
     const model = scriptedModel({ interviewer: heroInterviewer() });
     const expectNothing = () => { assert.equal(model.calls.length, 0); assert.ok(!existsSync(join(e.dataDir, 'attempts.json'))); };
-    await assert.rejects(e.run(model, { git: gitStub({ dirty: () => ['api/mock/interviewer-v1.md'] }) }), R.FreezeError); expectNothing();
+    await assert.rejects(e.run(model, { git: gitStub({ dirty: () => ['api/mock/interviewer-v2.md'] }) }), R.FreezeError); expectNothing();
     await assert.rejects(e.run(model, { models: { ...MODELS, judgeModel: 'gpt-4.1-mini' } }), R.FreezeError); expectNothing();
     const down = memoryTable(); down.down = true;
     await assert.rejects(e.run(model, { acct: M.tableAccounting({ table: down }) }), M.AccountingError); expectNothing();
@@ -618,4 +624,18 @@ test('copy summary: whole sentences only, a long one is dropped rather than cut'
   assert.deepEqual(s.slice(3, 6), ['- Owned: "Peter was the sole architect of the control plane."', '- Decision: "Peter chose versioned config with an audit trail."',
     '- Not shown by the agent: something about his work that is not shown publicly. Ask Peter.']);
   assert.ok(!s.join('\n').includes('powers'), 'a quote over 140 characters is omitted, never truncated');
+});
+
+test('(d) an owned item needs a named system with his role; a scope item needs the system\'s own scale, not the product\'s', () => {
+  const checklist = [{ id: 'owned', text: 'a system he owned end to end, with his role in it' }, { id: 'scope', text: 'the scope or scale of a system he owned' }];
+  const turns = [
+    { question: 'What system did Peter own end to end, and what was his role in it?', checklist_item: 'owned', answer: { released: true, text: 'He designed the run infrastructure including config-defined test suites, a scheduler, and parallel workers. Peter was sole architect of the experimentation control plane.' } },
+    { question: 'What was the scope of a system Peter owned?', checklist_item: 'scope', answer: { released: true, text: 'Peter is tech lead of the AI quality platform at Copilot Studio, which is used by over 230,000 organizations. The offline evaluation platform runs thousands of evaluation runs a week.' } },
+  ];
+  const run = (owned, scope) => M.scoreChecker([{ item: 'owned', status: 'answered', turn: 1, quote: owned }, { item: 'scope', status: 'answered', turn: 2, quote: scope }], { checklist, turns });
+  const [o1, s1] = run('He designed the run infrastructure including config-defined test suites, a scheduler, and parallel workers.', 'Peter is tech lead of the AI quality platform at Copilot Studio, which is used by over 230,000 organizations.');
+  assert.deepEqual([o1.status, o1.demoted, o1.quote], ['missed', 'no_named_system_with_role', '']);
+  assert.deepEqual([s1.status, s1.demoted], ['missed', 'product_scale_not_system_scope']);
+  const [o2, s2] = run('Peter was sole architect of the experimentation control plane.', 'The offline evaluation platform runs thousands of evaluation runs a week.');
+  assert.deepEqual([o2.status, s2.status], ['answered', 'answered']);
 });

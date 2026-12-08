@@ -76,3 +76,8 @@ export const getJson = url => fetch(ASSET_V && url.startsWith('data/') ? `${url}
   if (!r.ok) throw Object.assign(new Error(`${url}: HTTP ${r.status}`), { status: r.status });
   return r.json();
 });
+/** Like getJson, as text (the mock interview player hashes a take's exact bytes). */
+export const getText = url => fetch(ASSET_V && url.startsWith('data/') ? `${url}?v=${ASSET_V}` : url).then(r => {
+  if (!r.ok) throw Object.assign(new Error(`${url}: HTTP ${r.status}`), { status: r.status });
+  return r.text();
+});

@@ -35,6 +35,15 @@ export function gateVerdict(judge) {
 export const offTarget = judge => gateVerdict(judge) === 'withheld'
   && (judge?.scores || []).some(s => s?.metric === 'relevance' && typeof s.score === 'number' && s.pass !== true);
 
+/** What a withheld answer says instead: { lead (shown bold), rest }. The Ask page and the mock interview player show it. */
+export function withheldNotice(judge) {
+  if (offTarget(judge)) {
+    const rel = judge.scores.find(s => s.metric === 'relevance');
+    return { lead: "Answer withheld: it didn't answer the question.", rest: `The judge scored the draft's relevance ${rel.score.toFixed(2)}, below the ${(rel.threshold ?? 0.7).toFixed(2)} it needs, so it isn't shown. Try asking it another way, or ask about his roles, projects or side projects.` };
+  }
+  return { lead: 'Answer withheld.', rest: `The judge stopped the agent's draft (${judge?.gate?.reason ?? 'not judged'}), so it isn't shown. The trace shows which checks failed.` };
+}
+
 // The Transcript tab's label for the agent's final message. When a canned decline replaced the draft, a live run's
 // final message already holds the fixed reply (api/src/gate_view.js), so it's labeled as the shown answer; a recorded
 // run keeps the exact draft, labeled as not shown, with the fixed reply after it.

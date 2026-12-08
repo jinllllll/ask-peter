@@ -22,6 +22,8 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   router.js        hash routes
  *   ask-prefill.js   #/?q= links that put a question in the Ask box (never sent)
  *   followups.js     next steps under a released answer: follow-up questions and "Talk to Peter about this"
+ *   mock.js          the recorded mock interview: its chip, player card, end card, #/mock/ permalinks and Lab card
+ *                    (its pure parts: mock-model.js)
  *   intent.js        the intent chips and starter templates in Email Peter (contact.js)
  *   case-studies.js  the Selected work cards on the Résumé page
  * This file only wires the page up. Only what every page needs is imported up front, so the Résumé and Timeline
@@ -59,7 +61,7 @@ async function init() {
   applyPrefill();
   renderProofStrip();
   // The question box works straight away; nothing below blocks it.
-  if (WIDE.matches && document.body.dataset.route === 'ask' && location.hash !== '#/judge' && document.activeElement === document.body) $('#q').focus({ preventScroll: true });
+  if (WIDE.matches && document.body.dataset.route === 'ask' && location.hash !== '#/judge' && !location.hash.startsWith('#/mock/') && document.activeElement === document.body) $('#q').focus({ preventScroll: true });
   Promise.all([getJson('data/stats.json'), judgeP]).then(([v, m]) => { S.stats = v; m.renderBotStats(); }).catch(() => {});
   getJson('data/energy_model.json').then(v => { S.energy ??= v; }).catch(() => {});
   judgeP.then(m => m.loadCalibration(false)).catch(() => {});

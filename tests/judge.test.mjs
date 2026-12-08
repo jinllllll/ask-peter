@@ -26,7 +26,8 @@ test('every locked judge prompt matches its hash: a prompt change needs a new ve
   // checker's (goal-v<N>.md) in goal.lock.json (tests/mock.test.mjs checks its hash).
   const files = readdirSync(DIR).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort();
   assert.deepEqual(files.filter(f => !f.startsWith('goal-')), judgeVersions().sort());
-  assert.deepEqual(files.filter(f => f.startsWith('goal-')), [JSON.parse(readFileSync(new URL('goal.lock.json', DIR), 'utf8')).version]);
+  const goal = JSON.parse(readFileSync(new URL('goal.lock.json', DIR), 'utf8'));
+  assert.deepEqual(files.filter(f => f.startsWith('goal-')), [goal.version, ...(goal.previous || []).map(p => p.version)].sort());
   assert.match(judgePrompt('v99').error, /not locked/);
 });
 

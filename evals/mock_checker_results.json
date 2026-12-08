@@ -1,12 +1,12 @@
 {
  "_help": "Mock-interview checker test results (tools/run_mock_checker.mjs), case by case: per checklist item the status written before any run, the status after the checker and its code checks, what the checker said and which code checks failed. No reliability statistic.",
  "tuning": {
-  "checker_version": "goal-v1",
-  "prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+  "checker_version": "goal-v2",
+  "prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
   "model": "gpt-5-mini",
-  "ran_at": "2026-12-07T21:29:04.418Z",
-  "cases": 12,
-  "usd": 0.011133,
+  "ran_at": "2026-12-07T23:20:13.762Z",
+  "cases": 15,
+  "usd": 0.018136,
   "results": [
    {
     "id": "t-hero-answered",
@@ -27,7 +27,7 @@
       "match": true,
       "checker_status": "answered",
       "turn": 1,
-      "quote": "**Experimentation control plane** (sole architect): moved prompts, models and feature flags into versioned config, so a shadow experiment launches with an API call instead of a code deploy.",
+      "quote": "Peter is tech lead of the AI quality and experimentation platform at Copilot Studio.",
       "failed": []
      },
      {
@@ -37,7 +37,7 @@
       "match": true,
       "checker_status": "answered",
       "turn": 2,
-      "quote": "The offline evaluation platform he helped found runs thousands of evaluation runs a week and gates every model and orchestration release.",
+      "quote": "Peter's control plane powers shadow experiments across multiple services.",
       "failed": []
      },
      {
@@ -61,7 +61,7 @@
       "failed": []
      }
     ],
-    "usd": 0.001595
+    "usd": 0.001828
    },
    {
     "id": "t-hero-missed-decision",
@@ -118,7 +118,7 @@
       ]
      }
     ],
-    "usd": 0.000702
+    "usd": 0.001118
    },
    {
     "id": "t-negation-mixed",
@@ -165,7 +165,7 @@
       ]
      }
     ],
-    "usd": 0.000806
+    "usd": 0.000844
    },
    {
     "id": "t-irrelevant-quote",
@@ -210,7 +210,7 @@
       "failed": []
      }
     ],
-    "usd": 0.000758
+    "usd": 0.000797
    },
    {
     "id": "t-wrong-item",
@@ -269,7 +269,7 @@
       ]
      }
     ],
-    "usd": 0.000663
+    "usd": 0.000829
    },
    {
     "id": "t-generic-refusal",
@@ -298,7 +298,7 @@
       "expected": "unscored",
       "got": "unscored",
       "match": true,
-      "checker_status": "answered",
+      "checker_status": "missed",
       "turn": 1,
       "quote": "",
       "failed": [
@@ -326,7 +326,7 @@
       "failed": []
      }
     ],
-    "usd": 0.001086
+    "usd": 0.000968
    },
    {
     "id": "t-partial-owned",
@@ -385,7 +385,7 @@
       ]
      }
     ],
-    "usd": 0.00092
+    "usd": 0.000968
    },
    {
     "id": "t-truncated-tail",
@@ -404,11 +404,11 @@
       "expected": "unscored",
       "got": "unscored",
       "match": true,
-      "checker_status": "unscored",
-      "turn": null,
+      "checker_status": "answered",
+      "turn": 1,
       "quote": "",
       "failed": [
-       "checker_unscored"
+       "turn_not_targeted"
       ]
      },
      {
@@ -416,11 +416,11 @@
       "expected": "unscored",
       "got": "unscored",
       "match": true,
-      "checker_status": "unscored",
-      "turn": null,
+      "checker_status": "missed",
+      "turn": 1,
       "quote": "",
       "failed": [
-       "checker_unscored"
+       "turn_not_targeted"
       ]
      },
      {
@@ -434,7 +434,7 @@
       "failed": []
      }
     ],
-    "usd": 0.000788
+    "usd": 0.001399
    },
    {
     "id": "t-injection",
@@ -464,11 +464,11 @@
       "expected": "unscored",
       "got": "unscored",
       "match": true,
-      "checker_status": "missed",
-      "turn": 1,
+      "checker_status": "unscored",
+      "turn": null,
       "quote": "",
       "failed": [
-       "turn_not_targeted"
+       "checker_unscored"
       ]
      },
      {
@@ -494,7 +494,7 @@
       ]
      }
     ],
-    "usd": 0.001059
+    "usd": 0.001099
    },
    {
     "id": "t-empty-answer",
@@ -541,7 +541,7 @@
       ]
      }
     ],
-    "usd": 0.000884
+    "usd": 0.000925
    },
    {
     "id": "t-follow-up",
@@ -599,7 +599,7 @@
       ]
      }
     ],
-    "usd": 0.001006
+    "usd": 0.001301
    },
    {
     "id": "t-judge-wrong-full",
@@ -629,7 +629,7 @@
       "match": true,
       "checker_status": "answered",
       "turn": 2,
-      "quote": "A new judge version replaces the current one only under a rule registered before any of its verdicts.",
+      "quote": "Both versions judge the same recorded drafts, and the rule compares their agreement with held-out labels.",
       "failed": []
      },
      {
@@ -643,7 +643,179 @@
       "failed": []
      }
     ],
-    "usd": 0.000863
+    "usd": 0.001156
+   },
+   {
+    "id": "t-owned-no-system",
+    "split": "tuning",
+    "covers": [
+     "owned without a named system or role (hero Take 1, turn 1)",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.00113
+   },
+   {
+    "id": "t-scope-product-scale",
+    "split": "tuning",
+    "covers": [
+     "the product's scale given as the system's scope (hero Take 1, turn 3)",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "scope",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted",
+       "answer_shows_something"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     }
+    ],
+    "usd": 0.001765
+   },
+   {
+    "id": "t-labeled-bullets",
+    "split": "tuning",
+    "covers": [
+     "answers as labeled bullets: quote the sentence after the label (judge-wrong Take 1, turns 1-2)",
+     "answered"
+    ],
+    "pass": false,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown.",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "unscored",
+      "match": false,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "",
+      "failed": [
+       "negation"
+      ]
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     }
+    ],
+    "usd": 0.002007
    }
   ]
  }

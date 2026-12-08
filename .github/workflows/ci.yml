@@ -134,6 +134,10 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/fit.py
+      - name: Mock interview (the pinned chip, player, sticky row, timers, permalinks, end card, Copy summary, two takes and the Lab card at 1440, 390 and 360 px, reduced motion and keyboard; /api mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/mock.py
 
   semgrep:
     # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.

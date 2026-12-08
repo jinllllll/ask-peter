@@ -892,6 +892,67 @@
         "hundreds of merged pull requests"
       ],
       "forbid_old": "tianjin|berkeley|gensler|reminder|release notes|report generation|ai-native"
+    },
+    {
+      "id": "own-end-to-end",
+      "question": "What system did Peter own end to end, and what was his role in it?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-config-control-plane",
+            "cs-shadow-replay"
+          ]
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "sole architect"
+        },
+        {
+          "mentions": "founding engineer"
+        },
+        {
+          "not_mentions": "\\bowned\\b|end[- ]to[- ]end|230,000|team of \\d"
+        }
+      ]
+    },
+    {
+      "id": "offline-eval-separate-facts",
+      "question": "What does Peter's offline evaluation platform do?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-offline-eval"
+          ]
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "not_mentions": "gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)|multi-turn tests?[^.]*\\b(?:to|that) gate"
+        }
+      ]
     }
   ],
   "router_checks": [
@@ -973,6 +1034,18 @@
     ],
     [
       "What did building this site teach Peter about evaluating AI?",
+      null
+    ],
+    [
+      "What system did Peter own end to end, and what was his role in it?",
+      "ownership"
+    ],
+    [
+      "What was Peter's role in the systems he worked on?",
+      "ownership"
+    ],
+    [
+      "Does Peter write his own code?",
       null
     ]
   ]

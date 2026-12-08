@@ -1,0 +1,573 @@
+{
+ "_help": "Test fixture (tests/mock_player.test.mjs, tests/e2e/mock.py): a made-up Take 2 for the two-take case, built from Take 1's own turns 1 and 3 (renumbered), with turn 2 classified missed. Never published.",
+ "v": 1,
+ "slug": "hero",
+ "take": 2,
+ "attempt_id": "hero-take2-fixture",
+ "goal": "Staff or senior? What did he own end to end?",
+ "checklist": [
+  {
+   "id": "owned",
+   "label": "Owned",
+   "text": "a system he owned end to end, with his role in it"
+  },
+  {
+   "id": "scope",
+   "label": "Scope",
+   "text": "the scope or scale of a system he owned"
+  },
+  {
+   "id": "decision",
+   "label": "Decision",
+   "text": "a decision or trade-off he made"
+  },
+  {
+   "id": "not-public",
+   "label": "Not public",
+   "text": "something about his work that is not shown publicly"
+  }
+ ],
+ "recorded_at": "2026-12-07T21:58:16.934Z",
+ "date": "2026-12-07",
+ "outcome": "incomplete",
+ "outcome_reason": "max_turns",
+ "termination": "max_turns",
+ "turns": [
+  {
+   "turn": 1,
+   "question": "What system did Peter own end to end, and what was his role in it?",
+   "checklist_item": "owned",
+   "regenerations": 0,
+   "answer": {
+    "text": "He designed the run infrastructure including config-defined test suites, a scheduler, and parallel workers. This platform gates every model and orchestration release by running multi-turn tests where an AI simulates the user pursuing a goal. It runs thousands of evaluation runs weekly and cut change-to-eval time from weeks to minutes.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "cs-offline-eval"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-07T21:58:26.693Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 5,
+     "latency_ms": 617.1,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1629,
+      "out": 18,
+      "cached": 1408
+     },
+     "summary": "Open entry cs-offline-eval."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 623.4,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_5YEhxFrDuT5Rt9DEWMZ7opfa",
+     "tool": "get_project",
+     "args": {
+      "id": "cs-offline-eval"
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 623.5,
+     "latency_ms": 0.3,
+     "step": 1,
+     "call_id": "call_5YEhxFrDuT5Rt9DEWMZ7opfa",
+     "tool": "get_project",
+     "ok": true,
+     "bytes": 929,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-offline-eval",
+        "title": "Offline evaluation platform"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 5,
+     "type": "answer",
+     "t_ms": 624,
+     "latency_ms": 1529,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1849,
+      "out": 91,
+      "cached": 1408
+     },
+     "text": "He designed the run infrastructure including config-defined test suites, a scheduler, and parallel workers. This platform gates every model and orchestration release by running multi-turn tests where an AI simulates the user pursuing a goal. It runs thousands of evaluation runs weekly and cut change-to-eval time from weeks to minutes.",
+     "citations": [
+      "cs-offline-eval"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 6,
+     "type": "judge",
+     "t_ms": 2156.4,
+     "latency_ms": 5395,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2248,
+      "out": 678
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "released after removing 1 unsupported sentence",
+      "redacted": true,
+      "removed_count": 1,
+      "judge_removed": 1
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true,
+       "draft_score": 0.8
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 0.95,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 1,
+     "alignment": {
+      "supported": 4,
+      "aligned": 4,
+      "unaligned": 0
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 2156.4,
+       "latency_ms": 5395
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 7551.4,
+       "latency_ms": 13.9
+      },
+      {
+       "name": "alignment",
+       "t_ms": 7565.3,
+       "latency_ms": 12.9
+      },
+      {
+       "name": "gate",
+       "t_ms": 7578.2,
+       "latency_ms": 9.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "question": "What was the scope or scale of the run infrastructure system Peter owned, such as its usage or impact?",
+   "checklist_item": "scope",
+   "regenerations": 0,
+   "answer": {
+    "text": "Peter is currently the tech lead of the AI quality and experimentation platform at Microsoft Copilot Studio, which is used by over 230,000 organizations including 90% of the Fortune 500. He builds platforms that evaluate, experiment on, and improve LLM agents in production. The specific scale or usage details of the run infrastructure system he owned are not explicitly stated in the knowledge base.",
+    "released": true,
+    "withheld": false,
+    "declined": false,
+    "truncated": false,
+    "citations": [
+     "profile"
+    ]
+   },
+   "events": [
+    {
+     "seq": 1,
+     "type": "meta",
+     "t_ms": 0,
+     "latency_ms": 0,
+     "mode": "live",
+     "model": "gpt-4.1-mini",
+     "judge_model": "gpt-5-mini",
+     "judge_version": "v5",
+     "max_steps": 5,
+     "started_at": "2026-12-07T21:58:57.394Z"
+    },
+    {
+     "seq": 2,
+     "type": "plan",
+     "t_ms": 0.2,
+     "latency_ms": 1888.6,
+     "step": 1,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1633,
+      "out": 16,
+      "cached": 1408
+     },
+     "summary": "Open an entry (not a known id)."
+    },
+    {
+     "seq": 3,
+     "type": "tool_call",
+     "t_ms": 1889,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_cOOUbYFeDyUA3vwVC1uDDeGz",
+     "tool": "get_project",
+     "args": {
+      "id": "(not a known id)"
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool_result",
+     "t_ms": 1889,
+     "latency_ms": 0,
+     "step": 1,
+     "call_id": "call_cOOUbYFeDyUA3vwVC1uDDeGz",
+     "tool": "get_project",
+     "ok": false,
+     "bytes": 33,
+     "result": {
+      "error": "no entry with that id"
+     }
+    },
+    {
+     "seq": 5,
+     "type": "plan",
+     "t_ms": 1889.1,
+     "latency_ms": 2208.6,
+     "step": 2,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1666,
+      "out": 19,
+      "cached": 1408
+     },
+     "summary": "Search the knowledge base for infrastructure, run, top 3."
+    },
+    {
+     "seq": 6,
+     "type": "tool_call",
+     "t_ms": 4098,
+     "latency_ms": 0,
+     "step": 2,
+     "call_id": "call_vsJLl88Nf3gyAyQrrO43vwlt",
+     "tool": "search_work",
+     "args": {
+      "query": "infrastructure run",
+      "limit": 3
+     }
+    },
+    {
+     "seq": 7,
+     "type": "tool_result",
+     "t_ms": 4098.1,
+     "latency_ms": 2.3,
+     "step": 2,
+     "call_id": "call_vsJLl88Nf3gyAyQrrO43vwlt",
+     "tool": "search_work",
+     "ok": true,
+     "bytes": 919,
+     "result": {
+      "entries": [
+       {
+        "id": "cs-runtime-rearchitecture",
+        "title": "Agent runtime upgrade: evaluation"
+       },
+       {
+        "id": "runningpal",
+        "title": "runningPal"
+       },
+       {
+        "id": "cs-agent-reliability",
+        "title": "Production agent reliability and trajectory analytics"
+       }
+      ],
+      "total_matches": 14
+     }
+    },
+    {
+     "seq": 8,
+     "type": "plan",
+     "t_ms": 4100.7,
+     "latency_ms": 694.8,
+     "step": 3,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1895,
+      "out": 20,
+      "cached": 1536
+     },
+     "summary": "Draft discarded by the grounding guard: it said \"not in the knowledge base\" without checking the profile. Asked the model to call get_profile.",
+     "discarded": true
+    },
+    {
+     "seq": 9,
+     "type": "plan",
+     "t_ms": 4795.7,
+     "latency_ms": 897,
+     "step": 4,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 1941,
+      "out": 10,
+      "cached": 1792
+     },
+     "summary": "Read Peter's profile."
+    },
+    {
+     "seq": 10,
+     "type": "tool_call",
+     "t_ms": 5692.8,
+     "latency_ms": 0,
+     "step": 4,
+     "call_id": "call_oyH4lJ96LAFdiEDFQ42o7Moy",
+     "tool": "get_profile",
+     "args": {}
+    },
+    {
+     "seq": 11,
+     "type": "tool_result",
+     "t_ms": 5692.8,
+     "latency_ms": 0.1,
+     "step": 4,
+     "call_id": "call_oyH4lJ96LAFdiEDFQ42o7Moy",
+     "tool": "get_profile",
+     "ok": true,
+     "bytes": 1818,
+     "result": {
+      "entries": [
+       {
+        "id": "profile",
+        "title": "Profile"
+       },
+       {
+        "id": "microsoft",
+        "title": "Microsoft"
+       },
+       {
+        "id": "ms-copilot-studio",
+        "title": "Copilot Studio — AI Evaluation & Agent Quality"
+       }
+      ]
+     }
+    },
+    {
+     "seq": 12,
+     "type": "answer",
+     "t_ms": 5693.1,
+     "latency_ms": 1357,
+     "step": 5,
+     "model": "gpt-4.1-mini",
+     "tokens": {
+      "in": 2327,
+      "out": 80,
+      "cached": 1536
+     },
+     "text": "Peter is currently the tech lead of the AI quality and experimentation platform at Microsoft Copilot Studio, which is used by over 230,000 organizations including 90% of the Fortune 500. He builds platforms that evaluate, experiment on, and improve LLM agents in production. The specific scale or usage details of the run infrastructure system he owned are not explicitly stated in the knowledge base.",
+     "citations": [
+      "profile"
+     ],
+     "finish_reason": "stop",
+     "ai_generated": true,
+     "generator": "gpt-4.1-mini",
+     "released": true,
+     "withheld": false
+    },
+    {
+     "seq": 13,
+     "type": "judge",
+     "t_ms": 7050.4,
+     "latency_ms": 6107.3,
+     "evaluator": "llm-judge (gpt-5-mini) + citation check",
+     "model": "gpt-5-mini",
+     "tokens": {
+      "in": 2657,
+      "out": 758
+     },
+     "judge_version": "v5",
+     "gate": {
+      "passed": true,
+      "reason": "all checks passed",
+      "removed_count": 0
+     },
+     "scores": [
+      {
+       "metric": "groundedness",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "relevance",
+       "kind": "llm",
+       "score": 1,
+       "threshold": 0.7,
+       "pass": true
+      },
+      {
+       "metric": "citations",
+       "kind": "code",
+       "score": 1,
+       "threshold": 1,
+       "pass": true
+      }
+     ],
+     "unsupported_count": 0,
+     "alignment": {
+      "supported": 3,
+      "aligned": 2,
+      "unaligned": 1
+     },
+     "phases": [
+      {
+       "name": "chat",
+       "t_ms": 7050.4,
+       "latency_ms": 6107.3
+      },
+      {
+       "name": "claim_check",
+       "t_ms": 13157.8,
+       "latency_ms": 1.6
+      },
+      {
+       "name": "alignment",
+       "t_ms": 13159.4,
+       "latency_ms": 2.3
+      },
+      {
+       "name": "gate",
+       "t_ms": 13161.7,
+       "latency_ms": 0.9
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checklist_results": [
+  {
+   "item": "owned",
+   "status": "answered",
+   "turn": 1,
+   "quote": "He designed the run infrastructure including config-defined test suites, a scheduler, and parallel workers.",
+   "checker_status": "answered",
+   "failed": []
+  },
+  {
+   "item": "scope",
+   "status": "missed",
+   "turn": 2,
+   "quote": "",
+   "checker_status": "missed",
+   "failed": []
+  },
+  {
+   "item": "decision",
+   "status": "unscored",
+   "turn": null,
+   "quote": "",
+   "checker_status": "unscored",
+   "failed": [
+    "checker_unscored"
+   ]
+  },
+  {
+   "item": "not-public",
+   "status": "unscored",
+   "turn": null,
+   "quote": "",
+   "checker_status": "unscored",
+   "failed": [
+    "checker_unscored"
+   ]
+  }
+ ],
+ "retries": {
+  "total": 0,
+  "per_turn": [
+   {
+    "turn": 1,
+    "regenerations": 0,
+    "reasons": []
+   },
+   {
+    "turn": 2,
+    "regenerations": 0,
+    "reasons": []
+   }
+  ]
+ },
+ "checker": {
+  "ok": true,
+  "attempts": 1
+ },
+ "models": {
+  "interviewer": "gpt-4.1-mini",
+  "agent": "gpt-4.1-mini",
+  "judge": "gpt-5-mini",
+  "judge_version": "v5",
+  "checker": "gpt-5-mini"
+ },
+ "frozen": {
+  "freeze_sha256": "b51dfb611afa9bf7433c6eea93a1b657d4e90e95665ee32e5b999e35c3362ff6",
+  "interviewer_prompt_sha256": "630a8f9046eb9f2079a6419ae1ce02d4888715d44b12267a6af4ff60e13986e8",
+  "interviewer_params_sha256": "775ee1b6f41e7a789bab5dcb47a539b442d33a3d15b568c1b85139234a72f3e7",
+  "checker_prompt_sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
+  "checker_version": "goal-v1",
+  "goal_set_sha256": "44a3a7cc214c8060d741fc504a0627670ef5da85fa204a167bb8cf189ac60607",
+  "guards_sha256": "60bb1b61dadf55982f6c0835e06a65aff63c3e99a50f234d5c97cc752efae36b",
+  "agent_commit": "84628de149a54b550fbf0c45aa39093d0a2d9bf5",
+  "agent_files_sha256": "e5130234a8b3dbf972ded7086c3472ed027557cef099b445ff868c5d9205add4",
+  "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
+  "recorded_at_commit": "617ea5f778ef2f80361e91b0f08720e17a1651ab"
+ },
+ "ai_generated": true,
+ "review": null,
+ "cost_usd": {
+  "interviewer": 0.001402,
+  "agent": 0.013336,
+  "checker": 0.001303,
+  "total": 0.016041
+ }
+}

@@ -1279,3 +1279,121 @@ table.exp small { color: var(--muted); }
   body[data-route="fit"] .main-col { margin: 0 !important; }
   body[data-route="fit"] .fp { display: block; }
 }
+
+/* ---------- mock interview (js/mock.js): the pinned chip, the player card, its end card and the Lab card ---------- */
+.mock-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 14px 4px 5px; border-radius: 999px; cursor: pointer;
+  background: var(--card); border: 1.5px solid var(--text); font: 600 13px var(--font); color: var(--text); text-align: left; white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.mock-chip-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--primary); color: var(--primary-text); font-size: 10px; }
+.mock-chip:hover { box-shadow: var(--shadow); }
+/* aria-disabled while the visitor's own answer streams: still focusable, still opaque (it's pinned over other chips) */
+.mock-chip[aria-disabled="true"], .next-mock[aria-disabled="true"] { border-color: var(--line-2); color: var(--muted); cursor: default; box-shadow: none; }
+.mock-chip[aria-disabled="true"] .mock-chip-ic { background: var(--grey-bg); color: var(--muted); }
+/* In the one-row chips it stays pinned at the left, opaque, with a fade on its right edge; the row's scroll padding
+   (--pin-w, set by js/ask.js) keeps the other chips from snapping under it. */
+.chips-compact .chips { scroll-padding-left: calc(var(--pin-w, 0px) + 2px); }
+.chips-compact .mock-chip { position: sticky; left: 0; z-index: 2; flex: none; min-height: 32px; scroll-snap-align: none; }
+.chips-compact .mock-chip::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 100%; width: 18px; background: linear-gradient(to right, var(--card), transparent); pointer-events: none; }
+.next-mock {
+  max-width: 100%; min-height: 28px; padding: 3px 11px; border-radius: 14px; border: 1.5px solid var(--text); background: var(--card);
+  font: 600 12.5px/1.35 var(--font); color: var(--text); cursor: pointer;
+}
+
+/* The card: no overflow clipping anywhere up its tree, or the sticky row stops sticking. */
+.mk { position: relative; margin: 4px 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--card-2); scroll-margin-top: 12px; }
+.mk-bar {
+  position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 2px; min-height: 44px; max-height: 48px; padding: 2px 6px;
+  background: var(--card); border-bottom: 1px solid var(--line); border-radius: var(--r-md) var(--r-md) 0 0; white-space: nowrap; font-size: 13px;
+}
+.mk.is-collapsed .mk-bar { border-bottom: 0; border-radius: var(--r-md); }
+.mk-title { min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font: 600 13.5px var(--font); color: var(--text); cursor: pointer; }
+.mk-title::after { content: "▾"; margin-left: 5px; font-size: 10px; color: var(--muted); }
+.mk-title[aria-expanded="false"]::after { content: "▸"; }
+.mk-prog { font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 600; padding: 0 2px; }
+.mk-dot { color: var(--muted); padding: 0 2px; }
+.mk-btn { min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: none; font: 500 15px var(--font); color: var(--text); cursor: pointer; }
+.mk-btn:hover, .mk-title:hover { background: var(--card-2); }
+.mk-btn[aria-disabled="true"] { color: var(--muted); cursor: default; background: none; }
+.mk-you { padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--blue-ink); }
+/* Desktop: the chat scrolls inside .messages, whose top padding (14px) the sticky offset would otherwise leave open. */
+@media (min-width: 900px) { .mk-bar { top: -14px; } }
+.mk-body { padding: 10px 14px 14px; }
+.mk-banner { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 999px; background: var(--orange-bg); color: var(--orange-ink); font-size: 12px; font-weight: 600; }
+.mk-goal { margin: 0 0 2px; font: 500 16px var(--display); color: var(--text); }
+.mk-sub, .mk-takes { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.mk-takes .linkish { color: var(--blue-ink); }
+.mk-start { margin: 10px 0 2px; }
+.mk-turns { list-style: none; margin: 10px 0 0; padding: 0; }
+.mk-turn { scroll-margin-top: calc(var(--mk-sticky, 48px) + 8px); margin-bottom: 4px; }
+.mk-turn:focus { outline: none; }
+.mk-turn:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 3px; border-radius: var(--r-md); }
+.mk-q, .mk-a { max-width: 38rem; margin: 0 0 8px; padding: 10px 12px; border-radius: var(--r-md); overflow-wrap: anywhere; scroll-margin-top: calc(var(--mk-sticky, 48px) + 8px); }
+.mk-q { border: 1.5px dashed var(--slate); background: transparent; }
+.mk-q p { margin: 0; }
+.mk-a { border: 1px solid var(--line); background: var(--card); }
+.mk-a.withheld { background: var(--orange-bg); border-color: color-mix(in srgb, var(--orange) 30%, transparent); }
+.mk-who { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .01em; }
+.mk-who svg { width: 15px; height: 15px; }
+.mk-text p { margin: 0 0 8px; }
+.mk-text ul { margin: 0 0 8px; padding-left: 18px; }
+.mk-text li { margin-bottom: 4px; }
+.mk-text > :last-child { margin-bottom: 0; }
+.mk-missed { padding: 1px 8px; border-radius: 999px; background: var(--orange-bg); color: var(--orange-ink); border: 1px solid color-mix(in srgb, var(--orange) 40%, transparent); font-size: 11px; font-weight: 700; cursor: help; }
+.mk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; }
+.mk-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--green-bg); color: var(--green-ink); font-weight: 600; font-size: 11.5px; }
+.mk-det { flex-basis: 100%; }
+.mk-det > summary { display: inline-flex; align-items: center; min-height: 32px; list-style: none; cursor: pointer; color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; }
+.mk-det > summary::-webkit-details-marker { display: none; }
+.mk-dl { margin: 4px 0 0; font-size: 12px; color: var(--text-2); }
+.mk-dl dt { font-weight: 600; color: var(--text); margin-top: 6px; }
+.mk-dl dd { margin: 0; }
+.mk-steps { margin: 2px 0 4px; padding-left: 18px; }
+.mk-steps code { font: 11.5px var(--mono); overflow-wrap: anywhere; }
+.mk-step { margin: 4px 0 0; }
+.mk-status { margin: 8px 0 0; font-weight: 600; color: var(--blue-ink); }
+.mk-endcard { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line); }
+.mk-endcard h4 { margin: 0; font: 500 18px var(--display); color: var(--text); }
+.mk-endcard h4:focus { outline: none; }
+.mk-trust { margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+.mk-bullets { margin: 0 0 8px; padding-left: 18px; }
+.mk-bullets li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.mk-miss { margin: 0 0 8px; font-size: 13px; color: var(--orange-ink); }
+.mk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.mk-endfoot { margin: 0; font-size: 12.5px; color: var(--muted); }
+.mk-endfoot a, .mk-endfoot .linkish, .mk-miss a { color: var(--blue-ink); }
+@media (max-width: 899px) {
+  .mk { margin-inline: -14px; }
+  .mk-bar { gap: 0; padding: 2px 2px; }
+  .mk-title { padding: 0 5px; font-size: 13px; }
+  .mk-title::after { margin-left: 3px; }
+  .mk-dot { padding: 0 1px; }
+  .mk-you { padding: 0 4px; font-size: 12.5px; }
+  .mk-body { padding: 10px 10px 12px; }
+  .mk-det > summary, .next-mock { min-height: 44px; }
+  /* short inline links in running text: a 44 px target without taller lines */
+  .mk .linkish, .mk-endfoot a, .mk-miss a { display: inline-block; min-height: 0; padding: 12px 0; margin: -12px 0; }
+  .mk-endfoot { line-height: 2.2; }
+}
+/* Judge Lab: "Mock interviews" */
+.mock-lab { margin-top: 30px; }
+.mock-lab:focus { outline: none; }
+.mock-lab .lab-h3 { margin-top: 0; }
+.mk-lab { font-size: 13.5px; color: var(--text-2); }
+.mk-method { margin: 0 0 12px; padding-left: 18px; }
+.mk-method li { margin-bottom: 4px; }
+.mk-lab-h { margin: 12px 0 4px; font-weight: 600; color: var(--text); }
+.mk-rule { margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--line); background: var(--card-2); border-radius: var(--r-sm); }
+.mk-iv { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); }
+.mk-iv h4 { margin: 0 0 2px; font: 500 15px var(--display); color: var(--text); }
+.mk-iv p { margin: 0 0 4px; }
+.mk-takelist { list-style: none; margin: 6px 0 0; padding: 0; }
+.mk-takelist > li { padding-top: 6px; border-top: 1px solid var(--line); }
+.mk-takelist a { color: var(--blue-ink); }
+.mk-cases { margin: 6px 0; }
+.mk-cases > summary { cursor: pointer; min-height: 32px; font-weight: 500; color: var(--text); }
+.mk-cases ul { margin: 6px 0 0; padding-left: 0; list-style: none; }
+.mk-cases li { margin-bottom: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
+.mk-case-ic { display: inline-block; width: 1.2em; font-weight: 700; color: var(--green-ink); }
+@media (max-width: 899px) { .mk-cases > summary { min-height: 44px; display: flex; align-items: center; } }

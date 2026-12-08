@@ -1,6 +1,6 @@
 {
- "_help": "Checker test set for the mock interview (design §5): 20 hand-built transcripts, each with the status every checklist item should end with after the checker and its code checks (tools/mock_lib.mjs scoreChecker). Expected statuses were written before any run. 12 cases are for tuning api/judge/goal-v1.md; the 8 held-out cases (split: heldout) are frozen by hash (evals/mock_checker_heldout.sha256) and run once, at the end: node tools/run_mock_checker.mjs --heldout --final. Results are reported case by case (evals/mock_checker_results.json), with no reliability statistic. An answer is what a visitor was shown: released text, the withheld placeholder, or a canned decline.",
- "checker_version": "goal-v1",
+ "_help": "Checker test set for the mock interview (design §5): 23 hand-built transcripts, each with the status every checklist item should end with after the checker and its code checks (tools/mock_lib.mjs scoreChecker). Expected statuses were written before any run. 15 cases are for tuning the checker prompt (12 written for goal-v1, and 3 from the recorded Take 1 turns the review disagreed with, added for goal-v2); the 8 held-out cases (split: heldout) are frozen by hash (evals/mock_checker_heldout.sha256) and run once, at the end: node tools/run_mock_checker.mjs --heldout --final. Results are reported case by case (evals/mock_checker_results.json), with no reliability statistic. An answer is what a visitor was shown: released text, the withheld placeholder, or a canned decline.",
+ "checker_version": "goal-v2",
  "interviews": {
   "hero": {
    "goal": "Staff or senior? What did he own end to end?",
@@ -190,6 +190,41 @@
       "answer": { "released": true, "text": "On this site, a judge scored an answer about a job at a made-up employer as fully grounded. Only the code citation check withheld it, and code now flags any sentence that repeats a name only the question used." } }
    ],
    "expected": { "detect": "answered", "trust": "answered", "example": "answered" }
+  },
+  {
+   "id": "t-owned-no-system",
+   "split": "tuning",
+   "interview": "hero",
+   "covers": ["owned without a named system or role (hero Take 1, turn 1)", "missed"],
+   "turns": [
+    { "question": "What system did Peter own end to end, and what was his role in it?", "checklist_item": "owned",
+      "answer": { "released": true, "text": "He designed the run infrastructure including config-defined test suites, a scheduler, and parallel workers. This platform gates every model and orchestration release by running multi-turn tests where an AI simulates the user pursuing a goal. It runs thousands of evaluation runs weekly and cut change-to-eval time from weeks to minutes." } }
+   ],
+   "expected": { "owned": "missed", "scope": "unscored", "decision": "unscored", "not-public": "unscored" }
+  },
+  {
+   "id": "t-scope-product-scale",
+   "split": "tuning",
+   "interview": "hero",
+   "covers": ["the product's scale given as the system's scope (hero Take 1, turn 3)", "missed"],
+   "turns": [
+    { "question": "What was the scope or scale of the run infrastructure system Peter owned, such as its usage or impact?", "checklist_item": "scope",
+      "answer": { "released": true, "text": "Peter is currently the tech lead of the AI quality and experimentation platform at Microsoft Copilot Studio, which is used by over 230,000 organizations including 90% of the Fortune 500. He builds platforms that evaluate, experiment on, and improve LLM agents in production. The specific scale or usage details of the run infrastructure system he owned are not explicitly stated in the knowledge base." } }
+   ],
+   "expected": { "owned": "unscored", "scope": "missed", "decision": "unscored", "not-public": "unscored" }
+  },
+  {
+   "id": "t-labeled-bullets",
+   "split": "tuning",
+   "interview": "judge-wrong",
+   "covers": ["answers as labeled bullets: quote the sentence after the label (judge-wrong Take 1, turns 1-2)", "answered"],
+   "turns": [
+    { "question": "How does Peter detect errors made by his AI judge?", "checklist_item": "detect",
+      "answer": { "released": true, "text": "Peter detects errors made by his AI judge on his website project by using a second AI judge that checks every answer before it is shown. Visitors' calls in \"Beat the Judge\" feed a live calibration of the judge, measuring agreement and Cohen's kappa, which is published on the site. The offline labels used to compare judge versions were annotated by AI, not humans. The system also includes regression evaluations, canned attacks, and a public incident log to monitor judge performance and errors." } },
+    { "question": "How does Peter trust or promote his AI judge based on its performance?", "checklist_item": "trust",
+      "answer": { "released": true, "text": "Peter's approach to trusting and promoting his AI judge is based on lessons from building the judge for his site in 2026.\n\n- **Judge trust challenges**: The judge needs its own tests because it can disagree with itself; repeated judging showed version changes in results.\n- **Promotion trade-offs**: Promoting a judge balances false withholds and false releases; judge v4 was more lenient than v3, with fewer false withholds but more false releases.\n- **Label source impact**: Most labels promoting judge v4 came from an AI annotator, not humans, so they reflect another model's calls, not ground truth.\n- **Code checks**: Code citation checks catch errors the judge misses, such as false premises, and confirm sources cited were actually read.\n\nPeter found that small test sets can't settle close calls and that code checks complement the judge's evaluation." } }
+   ],
+   "expected": { "detect": "answered", "trust": "answered", "example": "unscored" }
   },
   {
    "id": "h-hero-mixed",
