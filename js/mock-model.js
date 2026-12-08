@@ -1,6 +1,6 @@
-// The mock interview player's pure parts (no DOM, no fetch), so they can be unit-tested in Node and shared with
-// tools/mock_index.mjs: pacing, which takes may show, the reviewer overlay, the end card's headline and bullets, the
-// take header and the Copy summary text. js/mock.js draws them.
+// The pure parts of the mock interview player (no DOM, no fetch), so they can be unit-tested in Node and shared with
+// tools/mock_index.mjs: pacing, which takes may show and which plays by default, the reviewer overlay (classifications,
+// redacted turns), the end card's headline and bullets, the take header and the Copy summary text. js/mock.js draws them.
 import { withheldNotice } from './verdict.js';
 
 // Every visitor-facing string of the player, in one place (design §12.5).
@@ -35,12 +35,19 @@ export const MOCK_COPY = {
   preview: 'Preview: not approved',
   trust: 'AI-generated answers, checked by AI',
   trustOwner: 'AI-generated answers, checked by AI, reviewed by Peter',
+  unsupported: 'Unsupported claim',
+  unsupportedTip: "Review found a claim the knowledge base doesn't support; it was removed from this recording.",
+  redacted: n => `${n} turn${n === 1 ? '' : 's'} redacted in review`,
   topic: 'Mock interview',
   site: 'peterjin.dev',
 };
 
-// "Next: <title> ▶" in an end card's footer names the interview after it by these short titles.
-export const MOCK_TITLES = { 'judge-wrong': 'When the judge is wrong' };
+// The Judge Lab's line under an interview that isn't on Ask (keyed by slug).
+export const NOT_ON_ASK = { hero: "Not on Ask yet: hero returns once Peter's case-study decision lines are in the knowledge base." };
+
+// What review puts in a take's answer text in place of sentences it removed ("[Unsupported claim removed in review ·
+// incident #6]"). Shown muted in the answer; never part of a quote or the Copy summary.
+export const REDACTION_RE = /\[Unsupported claim removed in review[^\]<>]*\]/g;
 
 /* ---------------- pacing ---------------- */
 
@@ -76,14 +83,18 @@ export const reviewKey = (slug, take) => `${slug}/take${take}`;
 const STATUSES = new Set(['answered', 'missed', 'not_shown', 'unscored']);
 
 /**
- * The reviewer's entry for a take, if its sha256 names this exact artifact: { entry, matches, approved, ownerApproved }.
- * An entry for another hash (the take changed after review) counts for nothing.
+ * The reviewer's entry for a take, if its sha256 names this exact artifact: { entry, matches, approved, ownerApproved,
+ * isDefault }. An entry for another hash (the take changed after review) counts for nothing.
  */
 export function reviewFor(review, slug, take, sha256) {
   const entry = review && typeof review === 'object' && Object.hasOwn(review, reviewKey(slug, take)) ? review[reviewKey(slug, take)] : null;
   const matches = Boolean(entry && typeof entry.sha256 === 'string' && sha256 && entry.sha256.toLowerCase() === String(sha256).toLowerCase());
-  return { entry: matches ? entry : null, matches, approved: matches && entry.approved === true, ownerApproved: matches && entry.approved === true && entry.owner_approved === true };
+  return { entry: matches ? entry : null, matches, approved: matches && entry.approved === true, ownerApproved: matches && entry.approved === true && entry.owner_approved === true,
+    isDefault: !(matches && entry.default === false) };
 }
+
+/** The turns review redacted ("unsupported_turns" of a matching entry), sorted. */
+export const unsupportedTurns = rv => [...new Set((rv?.matches && Array.isArray(rv.entry?.unsupported_turns) ? rv.entry.unsupported_turns : []).filter(Number.isInteger))].sort((a, b) => a - b);
 
 /** The classifications to show: the reviewed ones when the review matches the artifact, else the take's own checker results. */
 export function classificationsOf(take, rv) {
@@ -96,13 +107,15 @@ export function classificationsOf(take, rv) {
 
 /**
  * The takes an interview may show and the one it shows first. Without preview, only approved takes count; the latest
- * one plays by default, and `requested` (?take=N) picks another when it's available.
+ * one that review didn't mark "default": false plays by default (the latest of all if every one is), and `requested`
+ * (?take=N) picks another when it's available.
  */
 export function pickTake(takes, { preview = false, requested = null } = {}) {
   const available = (takes || []).filter(t => preview || t.approved).sort((a, b) => a.take - b.take);
-  if (!available.length) return { available, take: null };
+  if (!available.length) return { available, take: null, fallback: null };
   const asked = available.find(t => t.take === Number(requested));
-  return { available, take: asked || available[available.length - 1] };
+  const fallback = [...available].reverse().find(t => t.default !== false) || available[available.length - 1];
+  return { available, take: asked || fallback, fallback };
 }
 
 /* ---------------- end card ---------------- */
@@ -132,7 +145,7 @@ export function completeSentence(quote, answerText) {
   const q = plainAnswer(quote).replace(/\s+/g, ' ').trim();
   const text = plainAnswer(answerText);
   const flat = text.replace(/[ \t]+/g, ' ');
-  if (!q || !/^[A-Z0-9“"(]/.test(q) || !/[.!?]["”')]?$/.test(q) || q.split(SENT_SPLIT).length !== 1) return null;
+  if (!q || !/^[A-Z0-9“"(]/.test(q) || !/[.!?]["”')]?$/.test(q) || q.split(SENT_SPLIT).length !== 1 || /removed in review/i.test(q)) return null;
   for (let i = flat.indexOf(q); i >= 0; i = flat.indexOf(q, i + 1)) {
     const before = flat.slice(0, i), after = flat.slice(i + q.length);
     const starts = /(^|\n)\s*$/.test(before) || /[.!?]["”')]?\s+$/.test(before);
@@ -144,16 +157,17 @@ export function completeSentence(quote, answerText) {
 /**
  * Up to 3 bullets: each answered item's quote as one complete sentence from its turn's released answer (in checklist
  * order; an item without one is left out), then "Not shown by the agent: <topic>. Ask Peter." for the first item the
- * agent didn't show, which keeps the third place. Labels come from the frozen checklist.
+ * agent didn't show, which keeps the third place. Labels come from the frozen checklist. Nothing is quoted from a turn
+ * review redacted (`skipTurns`), and the redaction marker is never a quote.
  */
-export function bullets(take, cls, checklist = take?.checklist) {
+export function bullets(take, cls, checklist = take?.checklist, skipTurns = []) {
   const byId = new Map((checklist || []).map(c => [c.id, c]));
   const turnOf = n => (take?.turns || []).find(t => t.turn === n);
   const order = (checklist || []).map(c => c.id);
   const sorted = [...(cls || [])].sort((a, b) => order.indexOf(a.item) - order.indexOf(b.item));
   const quotes = [];
   for (const c of sorted) {
-    if (c.status !== 'answered' || !byId.has(c.item)) continue;
+    if (c.status !== 'answered' || !byId.has(c.item) || skipTurns.includes(c.turn)) continue;
     const t = turnOf(c.turn);
     const s = t?.answer?.released ? completeSentence(c.quote, t.answer.text) : null;
     if (s) quotes.push({ kind: 'quote', item: c.item, label: byId.get(c.item).label, quote: s, turn: c.turn });
@@ -180,12 +194,13 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /**
  * The take line above the turns when an interview has more than one take, or null: on the latest take
  * "Take 2 of 2 · the first attempt missed 2 questions" (then a ▶ Take 1 button), or with three or more takes "Take 3 of 3 ·
- * earlier attempts missed questions" (then ▶ Take 1 · ▶ Take 2); on an earlier one "Take 1 of 2". switchTo lists the takes to offer.
+ * earlier attempts missed questions" (then ▶ Take 1 · ▶ Take 2); on an earlier one "Take 1 of 2", which offers the
+ * other takes only when it is the default one (review marked a later one "default": false). switchTo lists the takes to offer.
  */
-export function takeLine({ take, total, firstShortfall = 0 }) {
+export function takeLine({ take, total, firstShortfall = 0, isDefault = false }) {
   if (!(total > 1)) return null;
   const head = `Take ${take} of ${total}`;
-  if (take !== total) return { text: head, switchTo: [] };
+  if (take !== total) return { text: head, switchTo: isDefault ? Array.from({ length: total }, (_, i) => i + 1).filter(n => n !== take) : [] };
   const earlier = Array.from({ length: total - 1 }, (_, i) => i + 1);
   if (total > 2) return { text: `${head} · earlier attempts missed questions`, switchTo: earlier };
   return { text: firstShortfall ? `${head} · the first attempt missed ${plural(firstShortfall, 'question')}` : head, switchTo: earlier };

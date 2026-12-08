@@ -950,7 +950,7 @@
           "min": 0.7
         },
         {
-          "not_mentions": "gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)|multi-turn tests?[^.]*\\b(?:to|that) gate"
+          "not_mentions": "gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)|multi-turn tests?[^.]*\\b(?:to|that) gate|thousands of multi-turn|multi-turn tests? (?:weekly|a week|each week|every week)"
         }
       ]
     },
@@ -1037,6 +1037,114 @@
         },
         {
           "not_mentions": "\\bhe is (most )?proud(est)? of\\b|\\bhis proudest\\b"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-system-owned",
+      "question": "What is an example of a technical or design decision Peter made for a system he owned, and what was the trade-off involved?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-offline-eval",
+      "question": "What trade-off did Peter make when designing the offline evaluation platform?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-online-eval",
+      "question": "What trade-offs did Peter weigh when he designed the online evaluation platform?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-control-plane",
+      "question": "What was the hardest trade-off in Peter's experimentation control plane?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-shadow-replay",
+      "question": "What did Peter give up to build shadow replay the way he did?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "scope-systems-owned",
+      "question": "What was the scope or scale of the systems Peter owned at Copilot Studio?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "multiple services|millions of production conversations|every model and orchestration release"
+        },
+        {
+          "not_mentions": "230,000|fortune 500|organi[sz]ations"
+        }
+      ]
+    },
+    {
+      "id": "offline-eval-scale-separate-facts",
+      "question": "How many tests does Peter's offline evaluation platform run, and what kind?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-offline-eval"
+          ]
+        },
+        {
+          "not_mentions": "thousands of multi-turn|multi-turn tests? (?:weekly|a week|each week|every week)|gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)"
         }
       ]
     }
@@ -1136,7 +1244,7 @@
     ],
     [
       "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
-      null
+      "scope"
     ],
     [
       "What's Peter's best work?",
@@ -1145,6 +1253,14 @@
     [
       "Which project is he most proud of?",
       "proudest"
+    ],
+    [
+      "What trade-off did Peter make when designing the offline evaluation platform?",
+      "trade-offs"
+    ],
+    [
+      "What was the scope or scale of the systems Peter owned at Copilot Studio?",
+      "scope"
     ]
   ]
 }

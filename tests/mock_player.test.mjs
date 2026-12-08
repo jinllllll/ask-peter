@@ -9,7 +9,7 @@ const json = f => JSON.parse(text(f));
 const HERO = json('data/mock/hero/take1.json');
 const JW = json('data/mock/judge-wrong/take1.json');
 const FREEZE = json('data/mock/freeze.json');
-const TAKE2 = text('tests/fixtures/mock/hero-take2.json');
+const TAKE3 = text('tests/fixtures/mock/judge-wrong-take3.json');
 const labelsOf = slug => FREEZE.interviews.find(i => i.slug === slug).checklist;
 
 test('pacing: words at 220 wpm capped at 6 s, "checking…" 0.6 s; the hero take fits the 45 s its chip says', () => {
@@ -140,40 +140,75 @@ test('permalinks and the preview flag', () => {
   assert.equal(M.isPreview('?mock=previews', '#/'), false);
 });
 
-// The two-take case, before any Take 2 exists: the real files plus a fixture Take 2, in memory.
-function withTake2(review) {
+// A third judge-wrong take that review redacted (a fixture), with the real files, in memory.
+function withTake3(review) {
   const real = fsFiles();
-  const extra = { 'data/mock/hero/take2.json': TAKE2, 'data/mock/review.json': JSON.stringify(review) };
+  const extra = { 'data/mock/judge-wrong/take3.json': TAKE3, 'data/mock/review.json': JSON.stringify(review) };
   return {
     has: f => Object.hasOwn(extra, f) || real.has(f),
     text: f => (Object.hasOwn(extra, f) ? extra[f] : real.text(f)),
     list: d => [...new Set([...real.list(d), ...Object.keys(extra).filter(f => f.startsWith(`${d}/`)).map(f => f.slice(d.length + 1))])],
   };
 }
+const JW_REVIEW = () => {
+  const r = json('data/mock/review.json');
+  return { ...r, 'judge-wrong/take3': { ...r['judge-wrong/take2'], sha256: sha256(TAKE3), unsupported_turns: [2], fixes: [{ incident: 5 }] } };
+};
 
-test('index: with an approved Take 2 the hero interview lists both takes, Take 2 carries its fix; a stale review approves nothing', () => {
-  const s1 = sha256(text('data/mock/hero/take1.json')), s2 = sha256(TAKE2);
-  const review = { 'hero/take1': { sha256: s1, approved: true }, 'hero/take2': { sha256: s2, approved: true, fixes: [{ incident: 5 }] } };
-  const hero = buildIndex(withTake2(review)).interviews.find(i => i.slug === 'hero');
-  assert.deepEqual(hero.takes.map(t => [t.take, t.approved, t.review]), [[1, true, 'matches'], [2, true, 'matches']]);
-  assert.equal(hero.takes[1].fixes[0].incident, 5);
-  assert.ok(hero.takes[1].fixes[0].title, 'the incident title comes from data/incidents.json');
-  assert.deepEqual(hero.takes[1].counts, { answered: 1, not_shown: 0, missed: 1, unscored: 2 });
-  assert.equal(M.pickTake(hero.takes).take.take, 2, 'the latest approved take plays by default');
-  const first = hero.takes[0].counts;
-  assert.equal(M.takeLine({ take: 2, total: 2, firstShortfall: first.missed + first.not_shown }).text, 'Take 2 of 2 · the first attempt missed 1 question');
-  // CRLF checkouts hash the same.
-  assert.equal(sha256(TAKE2.replace(/\n/g, '\r\n')), s2);
-  const stale = buildIndex(withTake2({ ...review, 'hero/take2': { ...review['hero/take2'], sha256: s1 } })).interviews.find(i => i.slug === 'hero');
-  assert.deepEqual(stale.takes.map(t => [t.approved, t.review]), [[true, 'matches'], [false, 'stale']]);
-  assert.equal(M.pickTake(stale.takes).take.take, 1);
+test('index: a third approved take lists with its fix, redacted turns and reviewed items; "default": false and a stale hash keep it from playing by default', () => {
+  const review = JW_REVIEW();
+  const jw = buildIndex(withTake3(review)).interviews.find(i => i.slug === 'judge-wrong');
+  const t3 = jw.takes.find(t => t.take === 3);
+  assert.deepEqual([t3.approved, t3.review, t3.default, t3.unsupported_turns], [true, 'matches', true, [2]]);
+  assert.equal(t3.fixes[0].incident, 5);
+  assert.ok(t3.fixes[0].title, 'the incident title comes from data/incidents.json');
+  assert.deepEqual(t3.items.map(i => `${i.label}:${i.status}`), ['Detection:answered', 'Promotion:answered', 'Example:answered']);
+  assert.equal(M.pickTake(jw.takes).take.take, 3, 'the latest approved take plays by default');
+  // "default": false: the latest other approved take plays; ?take=3 still opens it, and that take offers the others.
+  const nd = buildIndex(withTake3({ ...review, 'judge-wrong/take3': { ...review['judge-wrong/take3'], default: false } })).interviews.find(i => i.slug === 'judge-wrong');
+  assert.equal(nd.takes.find(t => t.take === 3).default, false);
+  const pick = M.pickTake(nd.takes);
+  assert.equal(pick.take.take, 2);
+  assert.equal(M.pickTake(nd.takes, { requested: 3 }).take.take, 3);
+  assert.deepEqual(M.takeLine({ take: 2, total: 3, isDefault: pick.take === pick.fallback }), { text: 'Take 2 of 3', switchTo: [1, 3] });
+  // CRLF checkouts hash the same; a review of another artifact approves nothing.
+  assert.equal(sha256(TAKE3.replace(/\n/g, '\r\n')), sha256(TAKE3));
+  const stale = buildIndex(withTake3({ ...review, 'judge-wrong/take3': { ...review['judge-wrong/take3'], sha256: sha256(text('data/mock/judge-wrong/take2.json')) } })).interviews.find(i => i.slug === 'judge-wrong');
+  assert.deepEqual(stale.takes.find(t => t.take === 3).review, 'stale');
+  assert.deepEqual(stale.takes.find(t => t.take === 3).unsupported_turns, []);
+  assert.equal(M.pickTake(stale.takes).take.take, 2);
+});
+
+test('redacted turns: only a matching review names them; nothing is quoted from them, and the marker is never a quote', () => {
+  const take = JSON.parse(TAKE3);
+  const sha = sha256(TAKE3);
+  const rv = M.reviewFor(JW_REVIEW(), 'judge-wrong', 3, sha);
+  assert.deepEqual(M.unsupportedTurns(rv), [2]);
+  assert.deepEqual(M.unsupportedTurns(M.reviewFor(JW_REVIEW(), 'judge-wrong', 3, 'ab'.repeat(32))), []);
+  const marker = take.redactions[0].marker;
+  assert.equal(take.turns[1].answer.text.match(M.REDACTION_RE)?.[0], marker);
+  assert.equal(M.completeSentence(marker, take.turns[1].answer.text), null);
+  const cls = M.classificationsOf(take, rv);
+  const list = M.bullets(take, cls, take.checklist, M.unsupportedTurns(rv));
+  assert.deepEqual(list.map(b => b.label), ['Detection', 'Example'], 'the Promotion quote came from the redacted turn');
+  const summary = M.copySummary({ date: take.date, name: 'n', title: 't', list, permalink: 'p', resume: 'r' });
+  assert.doesNotMatch(summary, /removed in review|Unsupported claim/);
+  assert.equal(M.MOCK_COPY.redacted(1), '1 turn redacted in review');
+  assert.equal(M.MOCK_COPY.redacted(2), '2 turns redacted in review');
+});
+
+test('the Ask interview comes from data: judge-wrong unless review.json "_ask" names another', () => {
+  assert.equal(json('data/mock/index.json').ask, 'judge-wrong');
+  const r = json('data/mock/review.json');
+  assert.equal(buildIndex(withTake3({ ...r, _ask: 'hero' })).ask, 'hero');
+  assert.match(M.NOT_ON_ASK.hero, /^Not on Ask yet: hero returns once/);
 });
 
 test('data/mock/index.json is current (node tools/mock_index.mjs), and review.json only names takes that exist', () => {
   assert.equal(text('data/mock/index.json').replace(/\r\n/g, '\n'), indexText(buildIndex()), 'data/mock/index.json is stale: run node tools/mock_index.mjs');
   const review = json('data/mock/review.json');
   for (const [k, v] of Object.entries(review)) {
-    if (k === '_help') continue;
+    if (k.startsWith('_')) continue;
     const m = /^([a-z0-9-]+)\/take(\d+)$/.exec(k);
     assert.ok(m, k);
     const take = json(`data/mock/${m[1]}/take${m[2]}.json`);

@@ -1291,11 +1291,15 @@ table.exp small { color: var(--muted); }
 /* aria-disabled while the visitor's own answer streams: still focusable, still opaque (it's pinned over other chips) */
 .mock-chip[aria-disabled="true"], .next-mock[aria-disabled="true"] { border-color: var(--line-2); color: var(--muted); cursor: default; box-shadow: none; }
 .mock-chip[aria-disabled="true"] .mock-chip-ic { background: var(--grey-bg); color: var(--muted); }
-/* In the one-row chips it stays pinned at the left, opaque, with a fade on its right edge; the row's scroll padding
-   (--pin-w, set by js/ask.js) keeps the other chips from snapping under it. */
-.chips-compact .chips { scroll-padding-left: calc(var(--pin-w, 0px) + 2px); }
-.chips-compact .mock-chip { position: sticky; left: 0; z-index: 2; flex: none; min-height: 32px; scroll-snap-align: none; }
-.chips-compact .mock-chip::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 100%; width: 18px; background: linear-gradient(to right, var(--card), transparent); pointer-events: none; }
+/* In the desktop one-row chips it stays pinned at the left, opaque, with a fade on its right edge; the row's scroll
+   padding (--pin-w, set by js/ask.js) keeps the other chips from snapping under it. Not on phones: there the row is
+   300-330 px wide and a pinned 180 px chip would leave no chip room to show whole, so it scrolls with the row. */
+@media (min-width: 900px) {
+  .chips-compact .chips { scroll-padding-left: calc(var(--pin-w, 0px) + 2px); }
+  .chips-compact .mock-chip { position: sticky; left: 0; z-index: 2; scroll-snap-align: none; }
+  .chips-compact .mock-chip::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 100%; width: 18px; background: linear-gradient(to right, var(--card), transparent); pointer-events: none; }
+}
+.chips-compact .mock-chip { flex: none; min-height: 32px; scroll-snap-align: start; }
 .next-mock {
   max-width: 100%; min-height: 28px; padding: 3px 11px; border-radius: 14px; border: 1.5px solid var(--text); background: var(--card);
   font: 600 12.5px/1.35 var(--font); color: var(--text); cursor: pointer;
@@ -1343,6 +1347,12 @@ table.exp small { color: var(--muted); }
 .mk-missed { padding: 1px 8px; border-radius: 999px; background: var(--orange-bg); color: var(--orange-ink); border: 1px solid color-mix(in srgb, var(--orange) 40%, transparent); font-size: 11px; font-weight: 700; cursor: help; }
 .mk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; }
 .mk-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--green-bg); color: var(--green-ink); font-weight: 600; font-size: 11.5px; }
+/* a turn review redacted: rose, in place of the pass pill; the marker in its text is muted, not the agent's words */
+.mk-unsupported { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--red-bg); color: var(--red-ink); border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); font-weight: 700; font-size: 11.5px; cursor: help; }
+.mk-redacted { font-style: italic; color: var(--muted); }
+.mk-notask { margin: 2px 0 4px; font-size: 12.5px; color: var(--text-2); font-style: italic; }
+.mk-items { color: var(--text); }
+.mk-perma { font: 12px var(--mono); color: var(--blue-ink); overflow-wrap: anywhere; }
 .mk-det { flex-basis: 100%; }
 .mk-det > summary { display: inline-flex; align-items: center; min-height: 32px; list-style: none; cursor: pointer; color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; }
 .mk-det > summary::-webkit-details-marker { display: none; }
@@ -1396,4 +1406,4 @@ table.exp small { color: var(--muted); }
 .mk-cases ul { margin: 6px 0 0; padding-left: 0; list-style: none; }
 .mk-cases li { margin-bottom: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
 .mk-case-ic { display: inline-block; width: 1.2em; font-weight: 700; color: var(--green-ink); }
-@media (max-width: 899px) { .mk-cases > summary { min-height: 44px; display: flex; align-items: center; } }
+@media (max-width: 899px) { .mk-cases > summary { min-height: 44px; display: flex; align-items: center; } .mk-perma { display: inline-block; padding: 12px 0; margin: -12px 0; } }

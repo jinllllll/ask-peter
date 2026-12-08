@@ -116,7 +116,7 @@ with sync_playwright() as p:
             check((c['clipped'] == 0 and not c['scrolls']) or afford,
                   f'{w}px: no chip is cut off by the screen edge without a scroll cue ({c["clipped"]} past the edge; snap {c["snap"]!r}, fade {c["fade"]})')
             f = pg.evaluate(FIRST_IN_VIEW)
-            check(f['ok'] and f['left'] == pg.locator('.chip').first.bounding_box()['x'],
+            check(f['ok'] and abs(f['left'] - pg.locator('.chip').first.bounding_box()['x']) < 0.1,
                   f'{w}px: in the one-row chips the first chip starts inside the screen ({f})')
             # Picking chips further along, then swiping: the row snaps so the first chip in view is never cut off.
             n = pg.locator('.chip').count()

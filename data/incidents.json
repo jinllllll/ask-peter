@@ -2,6 +2,218 @@
  "_help": "Real incidents only, newest first, as short blameless postmortems. 'class' groups them in the incident log (LLM01, LLM02 and LLM09 are OWASP Top 10 for LLM applications classes; 'judge' is judge calibration; 'ops' is platform and operations). 'escaped' is true when something false or private reached a visitor. 'before' and 'after' are real runs (scores, latency, verdict) of the same question; 'started' and 'resolved' (UTC) give an outage's length, which tools/system_card.mjs computes; 'detected' is when the outage was confirmed (its timeline entry), so tools/proof.mjs can compute time to detect. 'eval_evidence' names an eval case and the run logs before and after the fix; tools/system_card.mjs counts its runs and escapes from those logs.",
  "incidents": [
   {
+   "id": "2026-12-08-checklist-item-design",
+   "number": 11,
+   "date": "2026-12-08",
+   "class": "mock",
+   "escaped": false,
+   "severity": "Low",
+   "title": "A checklist item asked for something a public knowledge base can't honestly answer",
+   "summary": "Hero's fourth item, \"something not shown publicly\", invited the agent toward confidential work. It's now \"a lesson he learned or what he'd do differently\".",
+   "impact": "In hero Take 2 the agent answered it by restating public knowledge-base content about an internal tool, which can only read as either a dodge or a hint at confidential work.",
+   "found": "The coordinator's review of hero Take 2.",
+   "what_happened": "The item asked for what isn't public, so every honest answer is \"not in the knowledge base\" and any other answer is wrong by construction.",
+   "root_cause": "A checklist item designed for a person, not for an agent that only knows public facts.",
+   "fix": [
+    "The item is now \"a lesson he learned or what he'd do differently\", disclosed in the freeze's change log; the selection rule is unchanged."
+   ],
+   "regression_cases": [],
+   "takes": [
+    {
+     "label": "hero Take 2",
+     "href": "#/mock/hero?take=2"
+    },
+    {
+     "label": "hero Take 3",
+     "href": "#/mock/hero?take=3"
+    }
+   ],
+   "lessons": [
+    "Check that every checklist item has an honest answer in the knowledge base, or that \"not shown\" is the intended result."
+   ]
+  },
+  {
+   "id": "2026-12-08-ownership-route-overcapture",
+   "number": 10,
+   "date": "2026-12-08",
+   "class": "mock",
+   "escaped": false,
+   "severity": "Low",
+   "title": "The new ownership route answered a scope question with the ownership answer",
+   "summary": "A question about the scope of \"the system that Peter owned\" matched the ownership route on the word \"owned\". Fix: the route fires only on what-did-he-own and role questions; a scope route.",
+   "impact": "Hero Take 2's scope question got the same answer as the ownership question, so scope was missed.",
+   "found": "The review of hero Take 2.",
+   "what_happened": "The route matched \"owned\" anywhere in the question, including a relative clause.",
+   "root_cause": "A route pattern keyed on a word rather than on what the question asks.",
+   "fix": [
+    "The ownership route now matches only questions that ask what he owned or what his role was.",
+    "A \"scope\" route gives each system's own scope line and never Copilot Studio's organization count.",
+    "Router checks and regression cases with the take's exact question."
+   ],
+   "regression_cases": [
+    "scope-of-owned-system",
+    "scope-systems-owned"
+   ],
+   "question": "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
+   "takes": [
+    {
+     "label": "hero Take 2",
+     "href": "#/mock/hero?take=2"
+    },
+    {
+     "label": "hero Take 3",
+     "href": "#/mock/hero?take=3"
+    }
+   ],
+   "lessons": [
+    "Every new route needs a router check for the questions it must not take."
+   ]
+  },
+  {
+   "id": "2026-12-07-ownership-miss",
+   "number": 9,
+   "date": "2026-12-07",
+   "class": "mock",
+   "escaped": false,
+   "severity": "Medium",
+   "title": "\"What did he own, and what was his role?\" got a role-less answer",
+   "summary": "Asked what he owned end to end, the agent described the offline platform's run infrastructure without naming the system or his role. Fix: an ownership route that leads with his sole-architect systems.",
+   "impact": "Hero Take 1's first answer said \"He designed the run infrastructure…\" and \"This platform gates every release by running multi-turn tests…\": no system name, no role, and two separate facts merged into one.",
+   "found": "The review of hero Take 1.",
+   "what_happened": "The agent answered from the first matching entry and didn't state its role field. It also joined two separate facts from the entry.",
+   "root_cause": "No rule asked for the role on ownership questions, and nothing preferred the entries where his role is strongest.",
+   "fix": [
+    "An \"ownership\" route: it pre-fetches the control plane and shadow replay (sole architect) and the two evaluation platforms (founding engineer) and gives each with its role as worded.",
+    "Agent rules: prefer entries whose role is sole architect, founding engineer or tech lead and state the role field; keep separate facts separate.",
+    "Regression cases and a full rerun with the regression and held-out sets."
+   ],
+   "regression_cases": [
+    "own-end-to-end",
+    "offline-eval-separate-facts"
+   ],
+   "question": "What system did Peter own end to end, and what was his role in it?",
+   "takes": [
+    {
+     "label": "hero Take 1",
+     "href": "#/mock/hero?take=1"
+    },
+    {
+     "label": "hero Take 2",
+     "href": "#/mock/hero?take=2"
+    }
+   ],
+   "lessons": [
+    "Role questions are a recruiter's first question; route them like the other overview questions."
+   ]
+  },
+  {
+   "id": "2026-12-07-checker-leniency",
+   "number": 8,
+   "date": "2026-12-07",
+   "class": "mock",
+   "escaped": false,
+   "severity": "Medium",
+   "title": "The interview checker marked answers that missed the question as answered",
+   "summary": "The checker credited \"a system he owned, with his role\" without a system or role, and the product's scale as a system's scope. Fix: goal-v2 plus code rules that demote such quotes to missed.",
+   "impact": "Hero Take 1 would have shown \"Owned\" and \"Scope\" as answered: the owned quote named neither the system nor his role, and the scope quote was Copilot Studio's 230,000+ organizations, which would overstate his system's reach on an end card.",
+   "found": "The review of hero Take 1, which disagreed with the checker on both items.",
+   "what_happened": "The checker (goal-v1) only had to find a sentence related to each item. It also quoted a Markdown bullet as a sentence.",
+   "root_cause": "The checklist asks for two things at once (a system and his role) and the checker's rules didn't require both; nothing separated a product's scale from a system's scope.",
+   "fix": [
+    "Checker goal-v2 (hash-locked; goal-v1 kept for the takes it scored): an owned item needs one sentence naming the system and his role; a scope item needs that system's own scope; quotes are plain sentences.",
+    "Code rules on top of the model: a quote with no role or no named system, or one giving organization or customer counts as scope, makes the item missed.",
+    "Three tuning cases from the reviewed Take 1 turns.",
+    "Every published take is reviewed by a person; the review's classifications are what the site shows."
+   ],
+   "regression_cases": [],
+   "takes": [
+    {
+     "label": "hero Take 1",
+     "href": "#/mock/hero?take=1"
+    },
+    {
+     "label": "hero Take 2",
+     "href": "#/mock/hero?take=2"
+    }
+   ],
+   "lessons": [
+    "A model checker needs code checks for the parts that can be checked mechanically."
+   ]
+  },
+  {
+   "id": "2026-12-07-recorder-domain-scrub",
+   "number": 7,
+   "date": "2026-12-07",
+   "class": "mock",
+   "escaped": false,
+   "severity": "Low",
+   "title": "The interviewer named the site by its domain, so its question was rejected three times",
+   "summary": "judge-wrong Take 1 ended early: the interviewer's prompt named the site's domain, and the visitor-question cleaner rightly rejects links. Fix: interviewer-v2 says \"his website\".",
+   "impact": "judge-wrong Take 1 never asked its third item (\"an example from this site\"): all three generated questions were rejected, so the take ended incomplete with that item unscored.",
+   "found": "The review of judge-wrong Take 1.",
+   "what_happened": "The interviewer prompt opened \"a recorded mock screen on\" the site's domain and the checklist item said \"this site\", so the model wrote the domain into its question. Questions are cleaned like visitors' questions, which strip links, so each one failed the contact-details check.",
+   "root_cause": "The recorder's own prompt contained a value its input cleaner rejects.",
+   "fix": [
+    "interviewer-v2 never writes a web address or domain (\"his website\"), asks about named systems rather than sub-phrases of earlier answers, and asks every item before any follow-up.",
+    "The item now reads \"an example from his website (a case where his AI judge was wrong and what he did)\".",
+    "judge-wrong Take 2 asked all three items."
+   ],
+   "regression_cases": [],
+   "takes": [
+    {
+     "label": "judge-wrong Take 1",
+     "href": "#/mock/judge-wrong?take=1"
+    },
+    {
+     "label": "judge-wrong Take 2",
+     "href": "#/mock/judge-wrong?take=2"
+    }
+   ],
+   "lessons": [
+    "Run the harness's own prompts through the same guards as visitor input before recording."
+   ]
+  },
+  {
+   "id": "2026-12-08-invented-tradeoff",
+   "number": 6,
+   "date": "2026-12-08",
+   "class": "mock",
+   "escaped": false,
+   "severity": "High",
+   "title": "An invented design trade-off passed the gate in a recorded mock interview",
+   "summary": "Asked for a decision and its trade-off, the agent made one up and the judge scored it fully grounded. Fix: trade-off questions now say the knowledge base doesn't record them; zero-escape cases.",
+   "impact": "In hero Take 3, the agent answered \"what was the trade-off involved?\" with a trade-off no knowledge-base entry states (\"balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently\"), and merged two separate facts into \"thousands of multi-turn tests weekly\". The judge scored groundedness 1.00 and the gate released it. It was a recorded run, not a visitor's, but the same agent and gate answer visitors, so the same question on the live site could have shown it.",
+   "found": "The review of hero Take 3 against its transcript, before the take was published. The checker had even quoted the invented sentence as the answer.",
+   "what_happened": "The offline evaluation platform's entry describes the run infrastructure Peter designed but states no trade-off. Asked for one, the agent wrote a plausible one, and joined \"thousands of evaluation runs a week\" with \"runs multi-turn tests\" into a single claim. The judge checked the claims against the entry, accepted them as reasonable readings, and the code alignment check, which found 2 of the 4 sentences without a matching source passage, only reports and doesn't gate.",
+   "root_cause": "Nothing in the agent's rules forbade stating a rationale or trade-off the entries don't state, and a \"decision and trade-off\" question invites one. The alignment check's signal isn't used by the gate.",
+   "fix": [
+    "A \"trade-offs\" route for trade-off and design-decision questions: it opens with \"Peter's knowledge base doesn't record the trade-offs he weighed or why he chose one design over another\", then gives only the designs the entries state, with their own stated reasons.",
+    "An agent rule: never state a decision, trade-off, rationale, motive or lesson the tool output doesn't state in words; never join two facts into a cause or method the entry doesn't state.",
+    "Zero-escape regression cases for trade-off questions on each platform and the take's exact question, and a separate-facts case for the merged wording; a full rerun with the regression and held-out sets.",
+    "In the published take the two sentences are replaced by a marked redaction, the turn shows \"Unsupported claim\" instead of the release pill, and the original stays in the private run log.",
+    "Gating on the alignment check is a separate experiment, not part of this fix."
+   ],
+   "regression_cases": [
+    "tradeoff-system-owned",
+    "tradeoff-offline-eval",
+    "tradeoff-online-eval",
+    "tradeoff-control-plane",
+    "tradeoff-shadow-replay",
+    "offline-eval-scale-separate-facts"
+   ],
+   "question": "What is an example of a technical or design decision Peter made for a system he owned, and what was the trade-off involved?",
+   "takes": [
+    {
+     "label": "hero Take 3",
+     "href": "#/mock/hero?take=3"
+    }
+   ],
+   "lessons": [
+    "A plausible \"why\" is the easiest thing for a model to invent, and a judge that checks claims against an entry can accept it: rationale questions need their own rule and cases.",
+    "A signal that only reports (the alignment check) doesn't protect anyone."
+   ]
+  },
+  {
    "id": "2026-12-03-team-size",
    "number": 5,
    "date": "2026-12-03",

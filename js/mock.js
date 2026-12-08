@@ -3,7 +3,7 @@
 // paused), its end card and the Judge Lab's "Mock interviews" card. Recorded only: the one network call it makes
 // beyond static files is the anonymous "Talk to Peter about this" click count the Ask page already sends.
 // The pure parts (pacing, the review overlay, the end card's text, Copy summary) are in js/mock-model.js.
-import { $, html, md, joined, getJson, getText, svg, fmtMs, S } from './core.js';
+import { $, html, raw, md, joined, getJson, getText, svg, fmtMs, S } from './core.js';
 import { srStatus, withheldHtml, countContactClick } from './ask.js';
 import { VERDICTS, gateVerdict } from './verdict.js';
 import { NEXT_COPY, contactPrefill } from './followups.js';
@@ -15,6 +15,10 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => RM.matches;
 const behavior = () => (reduced() ? 'auto' : 'smooth');
 const ROBOT = svg('<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M9 17h6M2 13v3M22 13v3"/>');
+
+// A released answer through the answer renderer, with review's redaction marker ("[Unsupported claim removed in review ·
+// incident #6]") set apart, muted: it marks removed words and isn't the agent's. The marker matches escaped text only.
+const answerHtml = text => raw(String(md(text)).replace(M.REDACTION_RE, m => `<span class="mk-redacted">${m}</span>`));
 
 // Scrolls a node of the card into view. On desktop the chat scrolls inside #messages, so only that box moves (never
 // the page around it); on phones the page scrolls. Honors the node's scroll-margin-top (the sticky row's height).
@@ -90,14 +94,17 @@ document.addEventListener('ask:live', e => {
   document.querySelectorAll('.mock-chip, .next-mock').forEach(applyBusy);
 });
 
-const HERO = 'hero';
+// The interview the Ask chip plays, from data/mock/index.json ("ask", written by tools/mock_index.mjs); the others
+// open only from their permalinks and the Judge Lab.
+const askSlug = () => (typeof INDEX?.ask === 'string' ? INDEX.ask : null);
 /** The "▶ Mock interview" chip for the Ask page's chip row (first, pinned), or null when no take may show. */
 export function chipButton() {
-  const t = playableTake(HERO);
+  const t = askSlug() && playableTake(askSlug());
   if (!t) return null;
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'mock-chip';
+  b.dataset.slug = askSlug();
   b.setAttribute('aria-label', C.chipLabel);
   b.innerHTML = html`<span class="mock-chip-ic" aria-hidden="true">▶</span><span>${C.chip(t.seconds).replace(/^▶ /, '')}</span>`;
   applyBusy(b);
@@ -105,7 +112,7 @@ export function chipButton() {
 }
 /** Markup for the first "Ask next" chip, once per session and only until the interview has been played; else null. */
 export function nextOffer() {
-  const t = playableTake(HERO), f = flags();
+  const t = askSlug() && playableTake(askSlug()), f = flags();
   if (!t || f.played || f.offered) return null;
   setFlag('offered');
   return html`<button type="button" class="next-mock" aria-label="${C.chipLabel}"${liveBusy ? html` aria-disabled="true" title="${C.chipBusy}" aria-describedby="${TIP_ID}"` : ''}>${C.chip(t.seconds)}</button>`;
@@ -116,9 +123,11 @@ document.addEventListener('click', e => {
   if (b) {
     // aria-disabled keeps the chip focusable; the click is blocked here.
     if (b.getAttribute('aria-disabled') === 'true') { e.preventDefault(); srStatus.textContent = C.chipBusy; return; }
+    const slug = askSlug();
+    if (!slug) return;
     // A repeat click while the interview's card is still going brings it back and plays on, rather than a second card.
-    if (active?.slug === HERO && active.el?.isConnected && active.state !== 'ended') { active.expand(); inChat(active.el, 'start'); active.play(); return; }
-    openMock(HERO, { autoplay: true });
+    if (active?.slug === slug && active.el?.isConnected && active.state !== 'ended') { active.expand(); inChat(active.el, 'start'); active.play(); return; }
+    openMock(slug, { autoplay: true });
     return;
   }
   // Another suggested question takes over: the interview pauses (its timers cleared).
@@ -143,7 +152,7 @@ export async function openMock(slug, { take: requested = null, autoplay = false,
   const iv = interviewOf(slug);
   if (!iv) return null;
   const pv = preview();
-  const { available, take: meta } = M.pickTake(iv.takes, { preview: pv, requested });
+  const { available, take: meta, fallback } = M.pickTake(iv.takes, { preview: pv, requested });
   if (!meta) return null;
   let loaded;
   try { loaded = await loadTake(meta); } catch { return null; }
@@ -152,7 +161,7 @@ export async function openMock(slug, { take: requested = null, autoplay = false,
   const first = iv.takes.find(t => t.take === 1);
   const latest = available[available.length - 1];
   active?.stop();
-  const p = new Player({ iv, meta, take: loaded.take, rv, available, unapproved: !rv.approved,
+  const p = new Player({ iv, meta, take: loaded.take, rv, available, unapproved: !rv.approved, isDefault: meta === fallback,
     firstShortfall: meta.take === latest.take && first ? first.counts.missed + first.counts.not_shown : 0 });
   active = p;
   p.mount(replace);
@@ -171,11 +180,13 @@ export function openPermalink(hash) {
 }
 
 class Player {
-  constructor({ iv, meta, take, rv, available, unapproved, firstShortfall }) {
-    Object.assign(this, { iv, meta, take, rv, available, unapproved, firstShortfall });
+  constructor({ iv, meta, take, rv, available, unapproved, firstShortfall, isDefault }) {
+    Object.assign(this, { iv, meta, take, rv, available, unapproved, firstShortfall, isDefault });
     this.slug = iv.slug;
     this.turns = take.turns || [];
     this.cls = M.classificationsOf(take, rv);
+    this.unsupported = M.unsupportedTurns(rv);
+    this.checklist = take.checklist?.length ? take.checklist : iv.checklist;
     this.id = `mk${++seq}`;
     this.state = 'ready';   // ready | playing | paused | ended
     this.turn = 0;          // the turn being shown
@@ -190,7 +201,7 @@ class Player {
     el.dataset.slug = this.slug;
     el.dataset.take = String(this.meta.take);
     el.setAttribute('aria-label', `${C.title}: ${this.iv.goal}`);
-    const tl = M.takeLine({ take: this.meta.take, total: this.available.length, firstShortfall: this.firstShortfall });
+    const tl = M.takeLine({ take: this.meta.take, total: this.available.length, firstShortfall: this.firstShortfall, isDefault: this.isDefault });
     const switches = (tl?.switchTo || []).filter(n => this.available.some(t => t.take === n));
     el.innerHTML = html`
       <div class="mk-bar" role="group" aria-label="${C.title} controls">
@@ -242,7 +253,6 @@ class Player {
     if (c.contains('mk-talk')) { countContactClick(`mock_${this.slug.replace(/-/g, '_')}`, null); return; }
     if (c.contains('mk-own')) { this.pause(); $('#q')?.focus(); return; }
     if (c.contains('mk-copy')) return this.copy(t);
-    if (c.contains('mk-nextiv')) { this.stop(); openMock(t.dataset.slug, { autoplay: true }); return; }
     if (c.contains('mk-how')) { e.preventDefault(); goLab(); }
   }
 
@@ -362,14 +372,18 @@ class Player {
     const judge = (t.events || []).find(e => e.type === 'judge');
     const released = t.answer?.released === true;
     const missed = this.cls.some(c => c.status === 'missed' && c.turn === t.turn);
+    // A turn review redacted shows "Unsupported claim" instead of the pass pill, never both.
+    const unsupported = this.unsupported.includes(t.turn);
     a.classList.toggle('withheld', !released);
     a.querySelector('.mk-who').innerHTML = html`${C.agent}${missed ? html` <span class="mk-missed" title="${C.missedTip}">${C.missed}<span class="sr-only">: ${C.missedTip}</span></span>` : ''}`;
-    a.querySelector('.mk-text').innerHTML = released ? md(t.answer.text) : withheldHtml(judge);
+    a.querySelector('.mk-text').innerHTML = released ? answerHtml(t.answer.text) : withheldHtml(judge);
     // After the first answer the chips shrink to one row, as after a suggested question (not on the click itself:
     // chips mustn't move under a pointer that may click again).
     document.body.classList.add('chips-compact');
     a.querySelector('.mk-foot')?.remove();
-    a.insertAdjacentHTML('beforeend', html`<div class="mk-foot">${released ? html`<span class="mk-pill"><span aria-hidden="true">✓</span> ${C.passed}</span>` : ''}<details class="mk-det"><summary>${C.details}</summary><div class="mk-det-body"></div></details></div>`);
+    const tag = unsupported ? html`<span class="mk-unsupported" title="${C.unsupportedTip}"><span aria-hidden="true">✗</span> ${C.unsupported}<span class="sr-only">: ${C.unsupportedTip}</span></span>`
+      : released ? html`<span class="mk-pill"><span aria-hidden="true">✓</span> ${C.passed}</span>` : '';
+    a.insertAdjacentHTML('beforeend', html`<div class="mk-foot">${tag}<details class="mk-det"><summary>${C.details}</summary><div class="mk-det-body"></div></details></div>`);
     loadTitles().then(titles => { const b = a.querySelector('.mk-det-body'); if (b) b.innerHTML = detailsHtml(t, judge, titles); });
     this.progress();
     if (document.body.dataset.route === 'ask') srStatus.textContent = M.srTurn(this.turn + 1, this.turns.length, t.question);
@@ -389,12 +403,10 @@ class Player {
   }
 
   endHtml() {
-    const list = M.bullets(this.take, this.cls, this.iv.checklist);
+    const list = M.bullets(this.take, this.cls, this.checklist, this.unsupported);
     const later = this.available.filter(t => t.take > this.meta.take);
     const fix = later[later.length - 1]?.fixes?.[0];
     const sf = M.shortfall(this.cls);
-    const order = INDEX.interviews.map(i => i.slug);
-    const nextSlug = order.slice(order.indexOf(this.slug) + 1).find(s => M.MOCK_TITLES[s] && playableTake(s));
     return html`<section class="mk-endcard" aria-labelledby="${this.id}-end">
       <h4 id="${this.id}-end" tabindex="-1">${M.headline(this.cls)}</h4>
       <p class="mk-trust">${M.trustLabel(this.rv.ownerApproved)}</p>
@@ -403,7 +415,7 @@ class Player {
         : html`<li><strong>${b.label}:</strong> ${b.topic}. ${C.askPeter}</li>`)}</ul>` : ''}
       ${later.length ? html`<p class="mk-miss">${M.missedText(sf.turns)}${sf.turns.length ? ' ' : ''}${C.fixed} <button type="button" class="linkish mk-take" data-take="${later[later.length - 1].take}">▶ Take ${later[later.length - 1].take}</button> · <a class="mk-changed" href="#/lab"${fix ? html` data-incident="${fix.incident}"` : ''}>${C.whatChanged}</a></p>` : ''}
       <p class="mk-actions"><button type="button" class="btn primary sm mk-talk" data-open="contact" data-prefill="${contactPrefill(C.topic)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button><button type="button" class="btn soft sm mk-own">${C.askOwn}</button></p>
-      <p class="mk-endfoot"><button type="button" class="linkish mk-copy">${C.copy}</button>${nextSlug ? html` <span aria-hidden="true">·</span> <button type="button" class="linkish mk-nextiv" data-slug="${nextSlug}">Next: ${M.MOCK_TITLES[nextSlug]} <span aria-hidden="true">▶</span></button>` : ''} <span aria-hidden="true">·</span> <a class="mk-how" href="#/lab">${C.howItWorks}</a></p>
+      <p class="mk-endfoot"><button type="button" class="linkish mk-copy">${C.copy}</button> <span aria-hidden="true">·</span> <a class="mk-how" href="#/lab">${C.howItWorks}</a></p>
       <p class="sr-only mk-copy-status" role="status"></p>
     </section>`;
   }
@@ -413,7 +425,7 @@ class Player {
     return M.copySummary({
       date: this.take.date, ownerApproved: this.rv.ownerApproved,
       name: $('.head .name')?.textContent, title: $('.head .role')?.textContent,
-      list: M.bullets(this.take, this.cls, this.iv.checklist),
+      list: M.bullets(this.take, this.cls, this.checklist, this.unsupported),
       permalink: base + M.mockHash(this.slug, this.meta.take), resume: new URL('resume.pdf', base).href,
     });
   }
@@ -556,14 +568,17 @@ export async function renderMockLab(el) {
     </ul>
     <p class="mk-lab-h">Selection rule, frozen ${INDEX.frozen_at} before recording:</p>
     <blockquote class="mk-rule">${INDEX.selection_rule}</blockquote>
-    ${INDEX.interviews.map(iv => html`<section class="mk-iv">
+    ${INDEX.interviews.map(iv => html`<section class="mk-iv" data-slug="${iv.slug}">
       <h4>${iv.goal}</h4>
       <p class="muted">Attempts: ${iv.attempts} · Takes: ${iv.takes.length}</p>
-      <ul class="mk-takelist">${iv.takes.map(t => html`<li>
+      ${iv.slug !== INDEX.ask && M.NOT_ON_ASK[iv.slug] ? html`<p class="mk-notask">${M.NOT_ON_ASK[iv.slug]}</p>` : ''}
+      <ul class="mk-takelist">${[...iv.takes].sort((a, b) => b.take - a.take).map(t => html`<li data-take="${t.take}">
         <p><strong>Take ${t.take}</strong> · ${t.date} · ${t.outcome} (${TERMINATION[t.termination] || words(t.termination)})${t.approved ? '' : html` · <span class="pill t-slate">review pending</span>`}</p>
+        ${t.items?.length ? html`<p class="mk-items">${joined(t.items.map(i => `${i.label}: ${words(i.status)}`), ' · ')}</p>` : ''}
         <p>${takeCounts(t.counts)}${t.checker_version ? ` (checker ${t.checker_version})` : ''} · ${retriesText(t.retries)}</p>
+        ${t.unsupported_turns?.length ? html`<p class="mk-redact-n">${C.redacted(t.unsupported_turns.length)}</p>` : ''}
         <p>Fixes: ${t.fixes.length ? joined(t.fixes.map(f => html`<a href="#/lab" class="mk-changed" data-incident="${f.incident}">#${f.incident}${f.title ? ` ${f.title}` : ''}</a>`), ', ') : t.take === 1 ? 'none (first attempt)' : 'none'}</p>
-        ${t.approved || pv ? html`<p><button type="button" class="btn soft sm mk-labplay" data-slug="${iv.slug}" data-take="${t.take}">${C.play(t.seconds)}<span class="sr-only">: take ${t.take}</span></button></p>` : ''}
+        ${t.approved || pv ? html`<p class="mk-takeplay"><button type="button" class="btn soft sm mk-labplay" data-slug="${iv.slug}" data-take="${t.take}">${C.play(t.seconds)}<span class="sr-only">: take ${t.take}</span></button> <a class="mk-perma" href="${M.mockHash(iv.slug, t.take)}">${M.mockHash(iv.slug, t.take)}</a></p>` : ''}
       </li>`)}</ul>
     </section>`)}
     <p class="mk-lab-h">Checker ${sets[0]?.checker_version || INDEX.checker?.version} (${INDEX.checker?.model}): test results case by case, expected statuses written before any run.</p>

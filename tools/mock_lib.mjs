@@ -27,8 +27,8 @@ export const CHECKER_LOCK = 'api/judge/goal.lock.json';
 export const CHECKER_MAX_INPUT_CHARS = 16000;
 export const CHECKER_ATTEMPTS = 2;           // one retry when the call fails or its reply can't be read
 // $2 for PR Q, plus $1.50 approved for the honest rerun after the agent's role/ownership fix and $2.00 more for the
-// route fixes, their rerun and hero Take 3 (the eval runs reserve here too: tools/mock_ledger.mjs).
-export const BUILD_CEILING_USD = 5.5;
+// route fixes, their rerun and hero Take 3, and $1.50 for the escape fix's final rerun (the eval runs reserve here too: tools/mock_ledger.mjs).
+export const BUILD_CEILING_USD = 7;
 // api/src/functions/ask.js reserves this for one agent run (its worst case); tests/mock.test.mjs keeps the two equal.
 export const AGENT_RUN_RESERVE_USD = 0.035;
 

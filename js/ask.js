@@ -1343,11 +1343,12 @@ function sizeTail(row) {
   row.style.setProperty('--chip-tail', `${Math.max(0, Math.ceil(room))}px`);
 }
 
-// The mock interview chip is pinned at the row's left in the compact row (position: sticky): chips scroll to just
-// after it, never under it. Its width (with the gap) is also the row's scroll padding (--pin-w in styles.css).
+// The mock interview chip is pinned at the row's left in the desktop one-row chips (position: sticky; not on phones):
+// chips scroll to just after it, never under it. Its width (with the gap) is also the row's scroll padding (--pin-w).
 function pinWidth(row) {
   const pin = row.querySelector('.mock-chip');
-  const w = pin && document.body.classList.contains('chips-compact') ? pin.offsetWidth + (parseFloat(getComputedStyle(row).columnGap) || 0) : 0;
+  const pinned = pin && document.body.classList.contains('chips-compact') && getComputedStyle(pin).position === 'sticky';
+  const w = pinned ? pin.offsetWidth + (parseFloat(getComputedStyle(row).columnGap) || 0) : 0;
   row.style.setProperty('--pin-w', `${w}px`);
   return w;
 }

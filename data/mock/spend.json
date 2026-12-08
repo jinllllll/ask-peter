@@ -1,7 +1,7 @@
 {
- "_help": "Cumulative model spend of the mock-interview build (PR Q): every recorder and checker-test call, and each eval rerun the build needs (tools/mock_ledger.mjs), is reserved here before it is made and settled after, and nothing starts past the $5.5 ceiling. A call that never returned stays charged at its reservation.",
- "ceiling_usd": 5.5,
- "total_usd": 3.657233,
+ "_help": "Cumulative model spend of the mock-interview build (PR Q): every recorder and checker-test call, and each eval rerun the build needs (tools/mock_ledger.mjs), is reserved here before it is made and settled after, and nothing starts past the $7 ceiling. A call that never returned stays charged at its reservation.",
+ "ceiling_usd": 7,
+ "total_usd": 6.706133,
  "calls": [
   {
    "id": "c1",
@@ -1200,6 +1200,61 @@
    "ref": "hero-take3-20261208T013945Z",
    "reserved_usd": 0.008781,
    "cost_usd": 0.001082,
+   "status": "settled"
+  },
+  {
+   "id": "c110",
+   "at": "2026-12-08T01:44:21.327Z",
+   "tool": "eval_rerun",
+   "kind": "eval",
+   "model": "gpt-4.1-mini+gpt-5-mini",
+   "ref": "run_evals --only: escape-fix cases",
+   "reserved_usd": 0.15,
+   "cost_usd": 0.0709,
+   "status": "settled"
+  },
+  {
+   "id": "c111",
+   "at": "2026-12-08T01:56:47.928Z",
+   "tool": "eval_rerun",
+   "kind": "eval",
+   "model": "gpt-4.1-mini+gpt-5-mini",
+   "ref": "run_evals --only: trade-offs and scope routes",
+   "reserved_usd": 0.12,
+   "cost_usd": 0.0528,
+   "status": "settled"
+  },
+  {
+   "id": "c112",
+   "at": "2026-12-08T02:08:44.701Z",
+   "tool": "eval_rerun",
+   "kind": "eval",
+   "model": "gpt-4.1-mini+gpt-5-mini",
+   "ref": "run_evals (agent-escape-fix branch): regression + held-out",
+   "reserved_usd": 1.45,
+   "cost_usd": 1.4477,
+   "status": "settled"
+  },
+  {
+   "id": "c113",
+   "at": "2026-12-08T02:27:58.897Z",
+   "tool": "eval_rerun",
+   "kind": "eval",
+   "model": "gpt-4.1-mini+gpt-5-mini",
+   "ref": "run_evals --only (fix branch): citation + narrowed rule",
+   "reserved_usd": 0.08,
+   "cost_usd": 0.0494,
+   "status": "settled"
+  },
+  {
+   "id": "c114",
+   "at": "2026-12-08T02:38:13.531Z",
+   "tool": "eval_rerun",
+   "kind": "eval",
+   "model": "gpt-4.1-mini+gpt-5-mini",
+   "ref": "run_evals (agent-escape-fix branch): final full rerun",
+   "reserved_usd": 1.5,
+   "cost_usd": 1.4281,
    "status": "settled"
   }
  ]

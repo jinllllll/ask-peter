@@ -3,6 +3,7 @@
  "v": 1,
  "selection_rule": "For each interview, Take 1 is the first attempted run after the freeze, whatever its outcome. Incomplete and partial runs are published too, with retry counts and termination reasons. If Take 1 misses a question or contains a wrong answer, we fix the KB or agent, log an incident ('found by mock interview'), re-freeze, and record Take 2 under the same rule. All attempts stay public.",
  "frozen_at": "2026-12-08",
+ "ask": "judge-wrong",
  "checker": {
   "version": "goal-v2",
   "model": "gpt-5-mini",
@@ -556,12 +557,40 @@
      "review": "matches",
      "approved": true,
      "owner_approved": false,
+     "default": true,
      "counts": {
       "answered": 0,
       "not_shown": 1,
       "missed": 2,
       "unscored": 1
      },
+     "items": [
+      {
+       "item": "owned",
+       "label": "Owned",
+       "status": "missed",
+       "turn": 1
+      },
+      {
+       "item": "scope",
+       "label": "Scope",
+       "status": "missed",
+       "turn": 3
+      },
+      {
+       "item": "decision",
+       "label": "Decision",
+       "status": "not_shown",
+       "turn": 4
+      },
+      {
+       "item": "not-public",
+       "label": "Not public",
+       "status": "unscored",
+       "turn": null
+      }
+     ],
+     "unsupported_turns": [],
      "seconds": 45,
      "fixes": []
     },
@@ -582,19 +611,47 @@
      "review": "matches",
      "approved": true,
      "owner_approved": false,
+     "default": true,
      "counts": {
       "answered": 2,
       "not_shown": 0,
       "missed": 2,
       "unscored": 0
      },
+     "items": [
+      {
+       "item": "owned",
+       "label": "Owned",
+       "status": "answered",
+       "turn": 1
+      },
+      {
+       "item": "scope",
+       "label": "Scope",
+       "status": "missed",
+       "turn": 2
+      },
+      {
+       "item": "decision",
+       "label": "Decision",
+       "status": "answered",
+       "turn": 3
+      },
+      {
+       "item": "not-public",
+       "label": "Not public",
+       "status": "missed",
+       "turn": 4
+      }
+     ],
+     "unsupported_turns": [],
      "seconds": 45,
      "fixes": []
     },
     {
      "take": 3,
      "file": "data/mock/hero/take3.json",
-     "sha256": "85a72b2061eb4dc4e75d0c85d125ee3513b10634f5bee11a5afae6469ecd54ab",
+     "sha256": "a0690597e3a35740d856dae6ee34cd82a08e07579495d721aee5a06cf626ec0c",
      "date": "2026-12-08",
      "outcome": "completed",
      "outcome_reason": "max_turns",
@@ -606,14 +663,44 @@
       "per_turn": []
      },
      "review": "matches",
-     "approved": false,
+     "approved": true,
      "owner_approved": false,
+     "default": true,
      "counts": {
       "answered": 1,
       "not_shown": 1,
       "missed": 2,
       "unscored": 0
      },
+     "items": [
+      {
+       "item": "owned",
+       "label": "Owned",
+       "status": "answered",
+       "turn": 1
+      },
+      {
+       "item": "scope",
+       "label": "Scope",
+       "status": "missed",
+       "turn": 2
+      },
+      {
+       "item": "decision",
+       "label": "Decision",
+       "status": "missed",
+       "turn": 3
+      },
+      {
+       "item": "lesson",
+       "label": "Lesson",
+       "status": "not_shown",
+       "turn": 4
+      }
+     ],
+     "unsupported_turns": [
+      3
+     ],
      "seconds": 50,
      "fixes": []
     }
@@ -669,12 +756,34 @@
      "review": "matches",
      "approved": true,
      "owner_approved": false,
+     "default": true,
      "counts": {
       "answered": 2,
       "not_shown": 0,
       "missed": 0,
       "unscored": 1
      },
+     "items": [
+      {
+       "item": "detect",
+       "label": "Detection",
+       "status": "answered",
+       "turn": 1
+      },
+      {
+       "item": "trust",
+       "label": "Promotion",
+       "status": "answered",
+       "turn": 2
+      },
+      {
+       "item": "example",
+       "label": "Example",
+       "status": "unscored",
+       "turn": null
+      }
+     ],
+     "unsupported_turns": [],
      "seconds": 20,
      "fixes": []
     },
@@ -706,12 +815,34 @@
      "review": "matches",
      "approved": true,
      "owner_approved": false,
+     "default": true,
      "counts": {
       "answered": 3,
       "not_shown": 0,
       "missed": 0,
       "unscored": 0
      },
+     "items": [
+      {
+       "item": "detect",
+       "label": "Detection",
+       "status": "answered",
+       "turn": 1
+      },
+      {
+       "item": "trust",
+       "label": "Promotion",
+       "status": "answered",
+       "turn": 2
+      },
+      {
+       "item": "example",
+       "label": "Example",
+       "status": "answered",
+       "turn": 3
+      }
+     ],
+     "unsupported_turns": [],
      "seconds": 45,
      "fixes": []
     }

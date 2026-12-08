@@ -477,7 +477,7 @@
    "checklist_item": "decision",
    "regenerations": 0,
    "answer": {
-    "text": "Peter made a technical design decision for the offline evaluation platform at Microsoft Copilot Studio, where he was one of three founding engineers. He designed the run infrastructure with config-defined test suites, a scheduler, and parallel workers. This design enabled the platform to run thousands of multi-turn tests weekly, where an AI simulates a user pursuing a goal. The trade-off involved balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently, cutting change-to-eval time from weeks to minutes.",
+    "text": "Peter made a technical design decision for the offline evaluation platform at Microsoft Copilot Studio, where he was one of three founding engineers. He designed the run infrastructure with config-defined test suites, a scheduler, and parallel workers. [Unsupported claim removed in review · incident #6]",
     "released": true,
     "withheld": false,
     "declined": false,
@@ -611,7 +611,7 @@
       "out": 112,
       "cached": 1920
      },
-     "text": "Peter made a technical design decision for the offline evaluation platform at Microsoft Copilot Studio, where he was one of three founding engineers. He designed the run infrastructure with config-defined test suites, a scheduler, and parallel workers. This design enabled the platform to run thousands of multi-turn tests weekly, where an AI simulates a user pursuing a goal. The trade-off involved balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently, cutting change-to-eval time from weeks to minutes.",
+     "text": "Peter made a technical design decision for the offline evaluation platform at Microsoft Copilot Studio, where he was one of three founding engineers. He designed the run infrastructure with config-defined test suites, a scheduler, and parallel workers. [Unsupported claim removed in review · incident #6]",
      "citations": [
       "cs-offline-eval"
      ],
@@ -933,7 +933,7 @@
    "item": "decision",
    "status": "answered",
    "turn": 3,
-   "quote": "The trade-off involved balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently, cutting change-to-eval time from weeks to minutes.",
+   "quote": "[Unsupported claim removed in review · incident #6]",
    "checker_status": "answered",
    "failed": []
   },
@@ -1002,5 +1002,15 @@
   "agent": 0.011509,
   "checker": 0.001082,
   "total": 0.014289
- }
+ },
+ "redactions": [
+  {
+   "turn": 3,
+   "sentences": 2,
+   "marker": "[Unsupported claim removed in review · incident #6]",
+   "incident": 6,
+   "reason": "Review found two sentences the knowledge base doesn't support: an invented design trade-off and a merge of two separate facts. The original is kept in the private run log as evidence, never on the site.",
+   "original_sha256": "85a72b2061eb4dc4e75d0c85d125ee3513b10634f5bee11a5afae6469ecd54ab"
+  }
+ ]
 }
