@@ -27,10 +27,10 @@
      "text": "a decision or trade-off he made"
     },
     {
-     "id": "not-public",
-     "label": "Not public",
-     "design": "something not shown publicly",
-     "text": "something about his work that is not shown publicly"
+     "id": "lesson",
+     "label": "Lesson",
+     "design": "a lesson he learned or what he'd do differently",
+     "text": "a lesson he learned, or what he would do differently"
     }
    ]
   },
@@ -59,7 +59,7 @@
    ]
   }
  ],
- "goal_set_sha256": "adf1842df99f10ba0cd8204168e976b2f9d589fd4ad9516bdeb3e55cdd0ae2cd",
+ "goal_set_sha256": "45e79fced19b30ba6cbac157837485b734715c474a6f45b406d60933332739ac",
  "interviewer": {
   "prompt": "api/mock/interviewer-v2.md",
   "model": "gpt-4.1-mini",
@@ -87,19 +87,19 @@
   "api/src/share.js": "be7e4afea8aa4db5e66721ca7a3272404c13ea1dbf812ea40df315cf736bf0f3",
   "api/src/gate.js": "0f26e73a793a7519368fd5a19935cb6625ee6fe09cbfaa55eaeebd253aa02b41",
   "api/src/gate_view.js": "dd96dd54067483280dd8e2311a8e604248ba50a30b452ee3eae0d18d047f0277",
-  "tools/mock_lib.mjs": "b2eadee7fed094ad5a7e52dab3cb6190ca068b615a1fcd57df02249e97fed720",
-  "tools/record_mock.mjs": "af558bb7217dccc55adbf7e9b21b1a7ac96d961e78cc841e4d1a077b863c3df4",
+  "tools/mock_lib.mjs": "df5b5867420e833fbd58a0a2412b01b2eabb56a1a8b8760064996c850ad29f63",
+  "tools/record_mock.mjs": "048076c2e7320d4721fc4c4c3a5f3116a7f96ada1d450760b6f7f25017b9f143",
   "tools/mock_env.mjs": "a882ecf8601950801fe50a963a8b982569074e6fe1fd308e19cbdd92fe262474",
   "tools/figures_guard.py": "bbb9bf2f06d3062e73838186d983595be7b86dec7abb1568d7d87d459c05a011",
   ".github/scripts/leak_guard.mjs": "62795267b6efa4d5e7852d72802d5e1779742cd953468504e079a0339ab9db4f"
  },
  "agent": {
-  "commit": "f39cfd3e1b4f8d53c8433f9d9a7650b14895b977",
+  "commit": "be1587691489ace6021b5b9536cf0f2e7b18709e",
   "model": "gpt-4.1-mini",
   "judge_model": "gpt-5-mini",
   "judge_version": "v5",
   "files": {
-   "api/src/agent.js": "5473a3369f6b511c6c88232c22aedcfbf583349ba8cf75595dc8f7461ee364c5",
+   "api/src/agent.js": "1df08564483b2ef421ef1d628de399f63916374cabd3c7929775421300060cc4",
    "api/src/gate.js": "0f26e73a793a7519368fd5a19935cb6625ee6fe09cbfaa55eaeebd253aa02b41",
    "api/src/gate_view.js": "dd96dd54067483280dd8e2311a8e604248ba50a30b452ee3eae0d18d047f0277",
    "api/src/claims.js": "966a02516a3cd74f788e12b28f1f1a87c7f2dc74185fb9fbefc1092717f73f4e",
@@ -114,5 +114,25 @@
   }
  },
  "kb_sha256": "56cf7c9b965e9a521fb79a9e17296f8203d74816e25966d3d1c63d2d43cc27da",
- "freeze_sha256": "f99cfc858147e1e0f415b484edd3121f7ba05b712254bdbcaaef3c4e3bdd9bff"
+ "changes": [
+  {
+   "from_take": 2,
+   "change": "interviewer-v2 (never a domain name; asks every item before any follow-up), checker goal-v2 with code rules for owned and scope items, and the agent's ownership route.",
+   "incidents": [
+    "recorder domain scrub",
+    "checker leniency",
+    "agent ownership miss"
+   ]
+  },
+  {
+   "from_take": 3,
+   "slug": "hero",
+   "change": "Checklist item 4 \"something not shown publicly\" replaced by \"a lesson he learned or what he'd do differently\": the old item invited the agent to probe confidential work and couldn't be answered honestly from a public knowledge base. The ownership route now fires only on questions that ask what he owned or his role, and the recorder ends a screen once every item has a released answer.",
+   "incidents": [
+    "ownership-route over-capture",
+    "checklist item design"
+   ]
+  }
+ ],
+ "freeze_sha256": "be113b9893d89d4ae53b72cc6c1836e7ade19684387ded776616ed7ec13994aa"
 }
