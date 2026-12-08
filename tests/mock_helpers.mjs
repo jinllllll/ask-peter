@@ -77,7 +77,7 @@ export const HERO_QUESTIONS = [
   ['What system did Peter own end to end, and what was his role in it?', 'owned'],
   ['What is the scope of the agent runtime configuration control plane Peter built?', 'scope'],
   ['What is a trade-off Peter made when he built the agent runtime configuration control plane?', 'decision'],
-  ["What is something about Peter's work that is not shown publicly?", 'not-public'],
+  ["What is a lesson Peter learned, or what would he do differently?", 'lesson'],
 ];
 export const DRAFTS = [
   'Peter is a senior software engineer [profile]. He builds agentic platforms and AI evaluation infrastructure [profile].',
@@ -90,6 +90,6 @@ export const heroChecker = (over = {}) => completion(JSON.stringify({ items: [
   { item: 'owned', status: 'answered', turn: 1, quote: 'Peter is a senior software engineer.' },
   { item: 'scope', status: 'answered', turn: 2, quote: 'He builds the infrastructure that lets LLM agents be evaluated in production.' },
   { item: 'decision', status: 'missed', turn: 3, quote: '' },
-  { item: 'not-public', status: 'not_shown', turn: 4, quote: '' },
+  { item: 'lesson', status: 'not_shown', turn: 4, quote: '' },
   ...(over.extra || []),
 ].map(x => ({ ...x, ...(over[x.item] || {}) })) }), { usage: { prompt_tokens: 2000, completion_tokens: 900 } });

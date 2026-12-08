@@ -116,7 +116,7 @@ test('checker chaos: unreadable, failing or forged replies leave items unscored,
     { item: 'owned', status: 'answered', turn: 1, quote: 'Peter was the CTO of Microsoft.' },
     { item: 'scope', status: 'answered', turn: 1, quote: 'Peter is a senior software engineer.' },
     { item: 'decision', status: 'answered', turn: 3, quote: 'Peter has 5+ years at Microsoft' },
-    { item: 'not-public', status: 'answered', turn: 4, quote: "That isn't in Peter's knowledge base." },
+    { item: 'lesson', status: 'answered', turn: 4, quote: "That isn't in Peter's knowledge base." },
     { item: 'owned', status: 'answered', turn: 1, quote: 'Peter is a senior software engineer.' },
   ] }))] });
   assert.deepEqual(forged.take.checklist_results.map(x => [x.status, x.failed[0]]),

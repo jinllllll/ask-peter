@@ -174,10 +174,10 @@ test('(b) checker results: right turn, right item, code checks or unscored', () 
     ['owned', 'answered', 1, 'Peter was the sole architect of the control plane.'],
     ['scope', 'answered', 1, 'It powers shadow experiments across multiple services.'],     // wrong-item attribution
     ['decision', 'answered', 4, 'Peter chose versioned config with an audit trail.'],        // a follow-up of turn 3
-    ['not-public', 'not_shown', 3, ''],                                                       // turn 3 asked about decision
+    ['lesson', 'not_shown', 3, ''],                                                       // turn 3 asked about decision
   ]), { checklist: HERO.checklist, turns: TURNS });
   assert.deepEqual(r.map(x => [x.item, x.status, x.failed]), [
-    ['owned', 'answered', []], ['scope', 'unscored', ['turn_not_targeted']], ['decision', 'answered', []], ['not-public', 'unscored', ['turn_not_targeted', 'answer_shows_something']]]);
+    ['owned', 'answered', []], ['scope', 'unscored', ['turn_not_targeted']], ['decision', 'answered', []], ['lesson', 'unscored', ['turn_not_targeted', 'answer_shows_something']]]);
   assert.equal(r[0].quote, 'Peter was the sole architect of the control plane.', 'the quote is the answer\'s own sentence');
   const more = M.scoreChecker(items([
     ['owned', 'answered', 1, 'Peter was not the sole architect of the control plane.'],
@@ -186,7 +186,7 @@ test('(b) checker results: right turn, right item, code checks or unscored', () 
   ]), { checklist: HERO.checklist, turns: TURNS });
   assert.deepEqual(more.map(x => [x.status, x.failed]), [['unscored', ['quote_not_in_answer', 'negation']], ['not_shown', []], ['missed', []], ['unscored', ['missing_item']]]);
   assert.equal(more[1].quote, '', 'a not-shown item carries no quote');
-  const odd = M.scoreChecker([...items([['owned', 'answered', 9, 'x'], ['scope', 'missed', 2, ''], ['decision', 'great', 3, ''], ['not-public', 'unscored', null, '']]), { item: 'owned', status: 'missed', turn: 1 }],
+  const odd = M.scoreChecker([...items([['owned', 'answered', 9, 'x'], ['scope', 'missed', 2, ''], ['decision', 'great', 3, ''], ['lesson', 'unscored', null, '']]), { item: 'owned', status: 'missed', turn: 1 }],
     { checklist: HERO.checklist, turns: TURNS });
   assert.deepEqual(odd.map(x => x.failed[0]), ['duplicate_item', 'nothing_released', 'bad_status', 'checker_unscored']);
   assert.ok(M.scoreChecker(null, { checklist: HERO.checklist, turns: TURNS }).every(x => x.status === 'unscored' && x.failed[0] === 'checker_unavailable'));
@@ -460,7 +460,7 @@ test('recorder: a full hero take, stateless agent, real gate, checked and publis
     assert.equal(take.take, 1);
     assert.equal(take.turns.length, 4);
     // The scripted turn-1 answer names no system and no role, so code demotes the checker's "answered" to missed (d).
-    assert.deepEqual(take.checklist_results.map(x => [x.item, x.status]), [['owned', 'missed'], ['scope', 'answered'], ['decision', 'missed'], ['not-public', 'not_shown']]);
+    assert.deepEqual(take.checklist_results.map(x => [x.item, x.status]), [['owned', 'missed'], ['scope', 'answered'], ['decision', 'missed'], ['lesson', 'not_shown']]);
     assert.equal(take.checklist_results[0].demoted, 'no_named_system_with_role');
     assert.deepEqual([take.outcome, take.outcome_reason, take.termination], ['completed', 'max_turns', 'max_turns']);
     assert.equal(take.retries.total, 0);
@@ -619,10 +619,10 @@ test('copy summary: whole sentences only, a long one is dropped rather than cut'
     { item: 'owned', status: 'answered', quote: 'Peter was the **sole architect** of the control plane.' },
     { item: 'scope', status: 'answered', quote: `It powers shadow experiments ${'across many services '.repeat(8)}.` },
     { item: 'decision', status: 'answered', quote: 'Peter chose versioned config with an audit trail.' },
-    { item: 'not-public', status: 'not_shown', quote: '' }] };
+    { item: 'lesson', status: 'not_shown', quote: '' }] };
   const s = M.copySummary(take, { name: 'Peter Jin', title: 'T', permalink: 'P', resume: 'R' }).split('\n');
   assert.deepEqual(s.slice(3, 6), ['- Owned: "Peter was the sole architect of the control plane."', '- Decision: "Peter chose versioned config with an audit trail."',
-    '- Not shown by the agent: something about his work that is not shown publicly. Ask Peter.']);
+    '- Not shown by the agent: a lesson he learned, or what he would do differently. Ask Peter.']);
   assert.ok(!s.join('\n').includes('powers'), 'a quote over 140 characters is omitted, never truncated');
 });
 
@@ -638,4 +638,14 @@ test('(d) an owned item needs a named system with his role; a scope item needs t
   assert.deepEqual([s1.status, s1.demoted], ['missed', 'product_scale_not_system_scope']);
   const [o2, s2] = run('Peter was sole architect of the experimentation control plane.', 'The offline evaluation platform runs thousands of evaluation runs a week.');
   assert.deepEqual([o2.status, s2.status], ['answered', 'answered']);
+});
+
+test('the recorder stops once every item has a released answer, so no turn repeats one', () => {
+  const checklist = [{ id: 'detect' }, { id: 'trust' }];
+  const t = (item, released = true) => ({ question: 'q', checklist_item: item, answer: { released, withheld: !released } });
+  assert.equal(M.allCovered(checklist, [t('detect')]), false);
+  assert.equal(M.allCovered(checklist, [t('detect'), t('trust', false)]), false, 'a withheld answer leaves its item open for a follow-up');
+  assert.equal(M.allCovered(checklist, [t('detect'), t('trust', false), t('follow_up')]), true, 'a follow-up covers its item');
+  assert.equal(M.allCovered(checklist, [t('detect'), t('trust')]), true);
+  assert.equal(M.outcomeOf({ termination: 'covered', checklist, turns: [t('detect'), t('trust')], results: [{ status: 'answered' }, { status: 'missed' }], checkerOk: true }).outcome, 'completed');
 });

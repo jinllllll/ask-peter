@@ -30,7 +30,7 @@ import {
   INTERVIEWER, MAX_TURNS, MAX_REGENERATIONS, CHECKER_ATTEMPTS, CHECKER_MAX_INPUT_CHARS, AGENT_RUN_RESERVE_USD, KB_FILE, CHECKER_LOCK,
   interviewFor, parseInterviewerReply, questionProblems, interviewerInput, visitorEvents, runChecker, checkerPrompt, outcomeOf, buildTake,
   computeFreeze, freezeHash, freezeDiff, frozenHashes, textHash, lf, readJson, writeJson, startAttempt, finishAttempt, openAttempt, ProvenanceError,
-  buildLedger, tableAccounting, metered, callReserveUsd, usageCost, BudgetError, AccountingError, scoreChecker,
+  buildLedger, tableAccounting, metered, callReserveUsd, usageCost, BudgetError, AccountingError, scoreChecker, allCovered,
 } from './mock_lib.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -174,6 +174,8 @@ export async function recordTake({ slug, root = ROOT, dataDir = join(root, 'data
   const stopFor = e => (e instanceof BudgetError ? 'budget' : 'infra_error');
   outer:
   for (let turn = 1; turn <= MAX_TURNS; turn++) {
+    // Code ends the screen once every checklist item has a released answer (no repeat turns), whatever the model says.
+    if (allCovered(frozen.checklist, turns)) { termination = 'covered'; break; }
     if (turn > 1 && pauseMs) await sleep(pauseMs);
     const reasons = [];
     let accepted = null, calls = 0;

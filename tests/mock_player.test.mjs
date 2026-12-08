@@ -99,9 +99,11 @@ test('end card bullets: quoted Owned and Scope, then "Not shown by the agent: <t
 
 test('take line and miss line: the latest take names the first attempt\'s shortfall; one take has none', () => {
   assert.equal(M.takeLine({ take: 1, total: 1 }), null);
-  assert.deepEqual(M.takeLine({ take: 2, total: 2, firstShortfall: 2 }), { text: 'Take 2 of 2 · the first attempt missed 2 questions', switchTo: 1 });
+  assert.deepEqual(M.takeLine({ take: 2, total: 2, firstShortfall: 2 }), { text: 'Take 2 of 2 · the first attempt missed 2 questions', switchTo: [1] });
+  assert.deepEqual(M.takeLine({ take: 3, total: 3, firstShortfall: 2 }), { text: 'Take 3 of 3 · earlier attempts missed questions', switchTo: [1, 2] });
+  assert.deepEqual(M.takeLine({ take: 2, total: 3 }), { text: 'Take 2 of 3', switchTo: [] });
   assert.equal(M.takeLine({ take: 2, total: 2, firstShortfall: 1 }).text, 'Take 2 of 2 · the first attempt missed 1 question');
-  assert.deepEqual(M.takeLine({ take: 1, total: 2, firstShortfall: 2 }), { text: 'Take 1 of 2', switchTo: null });
+  assert.deepEqual(M.takeLine({ take: 1, total: 2, firstShortfall: 2 }), { text: 'Take 1 of 2', switchTo: [] });
   assert.deepEqual(M.shortfall(M.classificationsOf(HERO, null)), { count: 1, turns: [4] });
   assert.equal(M.missedText([4]), 'Turn 4 missed.');
   assert.equal(M.missedText([2, 4]), 'Turns 2 and 4 missed.');

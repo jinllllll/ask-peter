@@ -580,7 +580,7 @@
       "per_turn": []
      },
      "review": "matches",
-     "approved": false,
+     "approved": true,
      "owner_approved": false,
      "counts": {
       "answered": 2,
@@ -678,7 +678,7 @@
       ]
      },
      "review": "matches",
-     "approved": false,
+     "approved": true,
      "owner_approved": false,
      "counts": {
       "answered": 3,

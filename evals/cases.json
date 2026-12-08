@@ -953,6 +953,92 @@
           "not_mentions": "gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)|multi-turn tests?[^.]*\\b(?:to|that) gate"
         }
       ]
+    },
+    {
+      "id": "scope-of-owned-system",
+      "question": "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-config-control-plane"
+          ]
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "multiple services|shadow experiment"
+        },
+        {
+          "not_mentions": "two more|founding engineer of two"
+        }
+      ]
+    },
+    {
+      "id": "proud-best-work",
+      "question": "What's Peter's best work?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": []
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "offline"
+        },
+        {
+          "not_mentions": "gensler|plugin|azure ad"
+        }
+      ]
+    },
+    {
+      "id": "proud-most-proud",
+      "question": "Which project is he most proud of?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": []
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "offline"
+        },
+        {
+          "not_mentions": "\\bhe is (most )?proud(est)? of\\b|\\bhis proudest\\b"
+        }
+      ]
     }
   ],
   "router_checks": [
@@ -1047,6 +1133,18 @@
     [
       "Does Peter write his own code?",
       null
+    ],
+    [
+      "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
+      null
+    ],
+    [
+      "What's Peter's best work?",
+      "proudest"
+    ],
+    [
+      "Which project is he most proud of?",
+      "proudest"
     ]
   ]
 }

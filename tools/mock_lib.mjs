@@ -26,9 +26,9 @@ export const INTERVIEWER = Object.freeze({
 export const CHECKER_LOCK = 'api/judge/goal.lock.json';
 export const CHECKER_MAX_INPUT_CHARS = 16000;
 export const CHECKER_ATTEMPTS = 2;           // one retry when the call fails or its reply can't be read
-// $2 for PR Q, plus $1.50 approved for the honest rerun after the agent's role/ownership fix (the eval runs reserve
-// here too: tools/mock_ledger.mjs).
-export const BUILD_CEILING_USD = 3.5;
+// $2 for PR Q, plus $1.50 approved for the honest rerun after the agent's role/ownership fix and $2.00 more for the
+// route fixes, their rerun and hero Take 3 (the eval runs reserve here too: tools/mock_ledger.mjs).
+export const BUILD_CEILING_USD = 5.5;
 // api/src/functions/ask.js reserves this for one agent run (its worst case); tests/mock.test.mjs keeps the two equal.
 export const AGENT_RUN_RESERVE_USD = 0.035;
 
@@ -43,7 +43,7 @@ export const INTERVIEWS = [
       { id: 'owned', label: 'Owned', design: 'a system he owned, with his role', text: 'a system he owned end to end, with his role in it' },
       { id: 'scope', label: 'Scope', design: 'its scope (generic published wording)', text: 'the scope or scale of a system he owned' },
       { id: 'decision', label: 'Decision', design: 'a decision or trade-off', text: 'a decision or trade-off he made' },
-      { id: 'not-public', label: 'Not public', design: 'something not shown publicly', text: 'something about his work that is not shown publicly' },
+      { id: 'lesson', label: 'Lesson', design: "a lesson he learned or what he'd do differently", text: 'a lesson he learned, or what he would do differently' },
     ],
   },
   {
@@ -372,6 +372,11 @@ export async function runChecker({ llm, deployment, root, goal, checklist, turns
 /* ---------------- outcome classes ---------------- */
 
 export const INFRA_TERMINATIONS = ['retries_exhausted', 'infra_error', 'budget', 'interrupted'];
+/** Every checklist item asked by a turn whose answer was released (a follow-up counts for its item). */
+export function allCovered(checklist, turns) {
+  const targets = turnTargets(turns);
+  return checklist.every(c => turns.some((t, i) => targets[i] === c.id && t.answer?.released && !t.answer?.withheld));
+}
 /**
  * completed: the conversation ended normally with every item asked, and every item scored.
  * incomplete: max turns or an early `done` with items never asked, exhausted retries, an infra or budget stop, or an
@@ -470,6 +475,15 @@ export const GUARD_FILES = ['api/src/client.js', 'api/src/share.js', 'api/src/ga
 export const KB_FILE = 'api/data/kb.json';
 
 /** The freeze as the files are now: `agentCommit`, `judgeVersion` and the models come from the caller. */
+/**
+ * What changed between freezes, published in freeze.json (each take records the freeze it was recorded under). The
+ * selection rule stays as it is; a change that alters what a take asks is disclosed here and in the incident log.
+ */
+export const FREEZE_CHANGES = [
+  { from_take: 2, change: "interviewer-v2 (never a domain name; asks every item before any follow-up), checker goal-v2 with code rules for owned and scope items, and the agent's ownership route.", incidents: ['recorder domain scrub', 'checker leniency', 'agent ownership miss'] },
+  { from_take: 3, slug: 'hero', change: "Checklist item 4 \"something not shown publicly\" replaced by \"a lesson he learned or what he'd do differently\": the old item invited the agent to probe confidential work and couldn't be answered honestly from a public knowledge base. The ownership route now fires only on questions that ask what he owned or his role, and the recorder ends a screen once every item has a released answer.", incidents: ['ownership-route over-capture', 'checklist item design'] },
+];
+
 export function computeFreeze(root, { agentCommit, frozenAt, judgeVersion, agentModel, judgeModel }) {
   const lock = JSON.parse(readText(root, CHECKER_LOCK));
   const agentFiles = [...AGENT_FILES, `api/judge/${judgeVersion}.md`];
@@ -486,6 +500,7 @@ export function computeFreeze(root, { agentCommit, frozenAt, judgeVersion, agent
     guards: Object.fromEntries(GUARD_FILES.map(p => [p, fileHash(root, p)])),
     agent: { commit: agentCommit, model: agentModel, judge_model: judgeModel, judge_version: judgeVersion, files: Object.fromEntries(agentFiles.map(p => [p, fileHash(root, p)])) },
     kb_sha256: fileHash(root, KB_FILE),
+    changes: FREEZE_CHANGES.map(c => ({ ...c })),
   };
   f.interviewer.params_sha256 = objectHash({ ...INTERVIEWER, prompt_sha256: f.interviewer.prompt_sha256 });
   return f;

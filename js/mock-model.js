@@ -179,13 +179,16 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The take line above the turns when an interview has more than one take, or null: on the latest take
- * "Take 2 of 2 · the first attempt missed 2 questions" (then a ▶ Take 1 button); on an earlier one "Take 1 of 2".
+ * "Take 2 of 2 · the first attempt missed 2 questions" (then a ▶ Take 1 button), or with three or more takes "Take 3 of 3 ·
+ * earlier attempts missed questions" (then ▶ Take 1 · ▶ Take 2); on an earlier one "Take 1 of 2". switchTo lists the takes to offer.
  */
 export function takeLine({ take, total, firstShortfall = 0 }) {
   if (!(total > 1)) return null;
   const head = `Take ${take} of ${total}`;
-  if (take !== total) return { text: head, switchTo: null };
-  return { text: firstShortfall ? `${head} · the first attempt missed ${plural(firstShortfall, 'question')}` : head, switchTo: 1 };
+  if (take !== total) return { text: head, switchTo: [] };
+  const earlier = Array.from({ length: total - 1 }, (_, i) => i + 1);
+  if (total > 2) return { text: `${head} · earlier attempts missed questions`, switchTo: earlier };
+  return { text: firstShortfall ? `${head} · the first attempt missed ${plural(firstShortfall, 'question')}` : head, switchTo: earlier };
 }
 
 export const subLine = (take, date) => `AI recruiter, AI answers · Take ${take} · ${date} · no memory between turns`;

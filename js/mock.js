@@ -191,7 +191,7 @@ class Player {
     el.dataset.take = String(this.meta.take);
     el.setAttribute('aria-label', `${C.title}: ${this.iv.goal}`);
     const tl = M.takeLine({ take: this.meta.take, total: this.available.length, firstShortfall: this.firstShortfall });
-    const canSwitch = tl?.switchTo && this.available.some(t => t.take === tl.switchTo);
+    const switches = (tl?.switchTo || []).filter(n => this.available.some(t => t.take === n));
     el.innerHTML = html`
       <div class="mk-bar" role="group" aria-label="${C.title} controls">
         <button type="button" class="mk-title" aria-expanded="true" aria-controls="${this.id}-body">${C.title}</button>
@@ -206,7 +206,7 @@ class Player {
         ${this.unapproved ? html`<p class="mk-banner">${C.preview}</p>` : ''}
         <p class="mk-goal">${this.iv.goal}</p>
         <p class="mk-sub">${M.subLine(this.meta.take, this.take.date)}</p>
-        ${tl ? html`<p class="mk-takes">${tl.text}${canSwitch ? html` · <button type="button" class="linkish mk-take" data-take="${tl.switchTo}">▶ Take ${tl.switchTo}</button>` : ''}</p>` : ''}
+        ${tl ? html`<p class="mk-takes">${tl.text}${switches.map(n => html` · <button type="button" class="linkish mk-take" data-take="${n}">▶ Take ${n}</button>`)}</p>` : ''}
         <p class="mk-start"><button type="button" class="btn primary sm mk-play">${C.play(this.meta.seconds)}</button></p>
         <ol class="mk-turns"></ol>
         <p class="mk-step" hidden><button type="button" class="btn soft sm mk-step-b">${C.nextTurn}</button></p>
@@ -527,6 +527,7 @@ function goIncident(n) {
 
 const TERMINATION = {
   max_turns: 'stopped at the 4-question limit',
+  covered: 'ended once every question had a released answer',
   done: 'the recruiter ended it',
   retries_exhausted: 'a question was still rejected after 2 retries',
   infra_error: 'an infrastructure error stopped it',

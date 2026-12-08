@@ -62,7 +62,7 @@
  },
  "hero/take2": {
   "sha256": "a3f250af44a88d07ebe5b992a75c2400711fcb2fc5ec1e563cd198b6154130b1",
-  "approved": false,
+  "approved": true,
   "owner_approved": false,
   "classifications": [
    {
@@ -91,11 +91,11 @@
    }
   ],
   "fixes": [],
-  "note": "Proposed review (pending the coordinator): owned is answered by the first bullet (the code rule demoted the checker's quote, the opening sentence, which names no system); not-public is missed (the answer restates public knowledge-base content about an internal tool)."
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: owned is answered by the first bullet (code demoted the checker's quote, the opening sentence, which names no system); scope is missed (the ownership route fired on \"owned\" in the question and repeated the ownership answer); decision is answered; not-public is missed (the answer restates public knowledge-base content)."
  },
  "judge-wrong/take2": {
   "sha256": "dd99a9a679df0ecad80d4800085b491c239e73a2dab8348a7bf03ee857b3a2be",
-  "approved": false,
+  "approved": true,
   "owner_approved": false,
   "classifications": [
    {
@@ -118,6 +118,6 @@
    }
   ],
   "fixes": [],
-  "note": "Proposed review (pending the coordinator): statuses as the checker gave them; the detect and trust quotes are replaced by the sentences that show the item (the checker's detect quote describes the judge, not how its errors are found)."
+  "note": "Reviewed by the coordinator against the transcript, 2026-12-07: all three items answered; the detect and trust quotes are the sentences that show the item (the checker's detect quote described the judge, not how its errors are found). Turn 4 repeated the detect question."
  }
 }
