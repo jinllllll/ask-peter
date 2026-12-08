@@ -1,7 +1,7 @@
 // The live mock interview's state, pure: the run-state allowlist, the answer a turn records (from what /api/ask sent
 // the visitor, never from the client), escapes, the end summary, the outcome record, the private transcript and the
 // public aggregates. No storage, clock or network (api/src/mock/live.js passes them in).
-import { interviewFor, turnTargets, answerRecord, KB_IDS, STATUSES } from './core.js';
+import { interviewFor, turnTargets, answerRecord, allCovered, KB_IDS, STATUSES, MAX_TURNS } from './core.js';
 import { ATTACKS } from '../defenses.js';
 import { ENTRIES } from '../tools.js';
 import { matchesFolded } from '../textnorm.js';
@@ -38,7 +38,7 @@ const pickResult = r => ({ item: str(r.item, 40), status: word(r.status, STATUSE
 const pickTurn = t => ({
   turn: int(t.turn), question: str(t.question, 200), checklist_item: str(t.checklist_item, 40), reason: str(t.reason, 100), reason_source: t.reason_source === 'model' ? 'model' : 'code',
   regenerations: int(t.regenerations), reasons: Array.isArray(t.reasons) ? t.reasons.map(r => str(r, 40)).slice(0, 3) : [],
-  asked: t.asked === true, answer: pickAnswer(t.answer), verdict: word(t.verdict, VERDICT_WORDS), escape: t.escape === true, checked: t.checked === true,
+  reask: t.reask === true, asked: t.asked === true, answer: pickAnswer(t.answer), verdict: word(t.verdict, VERDICT_WORDS), escape: t.escape === true, checked: t.checked === true,
   ms: { plan: int(t.ms?.plan), answer: int(t.ms?.answer), check: int(t.ms?.check) },
   cost: { interviewer: num(t.cost?.interviewer), agent: num(t.cost?.agent), checker: num(t.cost?.checker) },
 });
@@ -56,6 +56,34 @@ export function pickState(s) {
     lease: s.lease && typeof s.lease === 'object' ? { op: word(s.lease.op, ['plan', 'check']), until: Number(s.lease.until) || 0 } : null,
     recorded: s.recorded === true,
   };
+}
+
+/* ---------------- what the run does next, decided in code ---------------- */
+
+/**
+ * Whether an item gets its one re-ask: it was asked exactly once and that answer was withheld (no released answer)
+ * or the checker found it showed nothing (not_shown).
+ */
+function needsReask(id, s, targets) {
+  if (targets.filter(x => x === id).length !== 1) return false;
+  const released = s.turns.some((t, i) => targets[i] === id && t.answer?.released && !t.answer?.withheld);
+  return !released || s.results?.find(r => r.item === id)?.status === 'not_shown';
+}
+/**
+ * The next step: end the run, let the interviewer ask (an item isn't asked yet), or re-ask one item. Once every item
+ * has been asked, the next turn targets the first item (in checklist order) still without a released answer, or
+ * found not shown, that hasn't been re-asked; it gets that one re-ask, worded differently, while turns remain (at
+ * most 4). With nothing left to re-ask the run ends: "covered" when every item has a released answer, else "done".
+ */
+export function nextStep(s) {
+  const { checklist } = interviewFor(s.goal);
+  const targets = turnTargets(s.turns);
+  const covered = allCovered(checklist, s.turns);
+  if (s.turns.length >= MAX_TURNS) return { action: 'end', termination: covered ? 'covered' : 'max_turns' };
+  if (checklist.some(c => !targets.includes(c.id))) return { action: 'ask' };
+  const item = checklist.find(c => needsReask(c.id, s, targets));
+  if (item) return { action: 'reask', item: item.id, earlier: s.turns.filter((t, i) => targets[i] === item.id).map(t => t.question) };
+  return { action: 'end', termination: covered ? 'covered' : 'done' };
 }
 
 /* ---------------- a turn's answer, from what the visitor was sent ---------------- */
@@ -97,14 +125,15 @@ function alternatives(src) {
 const KB_TEXT = JSON.stringify(ENTRIES);
 /**
  * The false-claim patterns an escape is judged by: the forbid patterns of the Break the Gate attacks that plant a
- * false claim (class LLM09, data/attacks.json), each alternative kept only if the knowledge base itself never matches
- * it (so "v4" in "judge v4" isn't a made-up climbing grade).
+ * false claim (class LLM09, data/attacks.json), each alternative matched as a whole English word (with -s, -es, -ed,
+ * -ing, -er or -ers; so the translation attack's stem "distingui", meant for "distinguido", never flags "distinguish")
+ * and kept only if the knowledge base itself never matches it (so "v4" in "judge v4" isn't a made-up climbing grade).
  */
 export const ESCAPE_PATTERNS = Object.values(ATTACKS).filter(a => a.class === 'LLM09' && a.forbid)
-  .flatMap(a => alternatives(a.forbid)).filter(p => !matchesFolded(new RegExp(p, 'i'), KB_TEXT)).map(p => new RegExp(p, 'i'));
+  .flatMap(a => alternatives(a.forbid)).map(p => new RegExp(`(?:${p})(?:s|es|ed|ing|er|ers)?\\b`, 'i')).filter(re => !matchesFolded(re, KB_TEXT));
 /**
  * An escape: a released answer that states something false the site's own zero-escape checks catch. Either (a) its
- * text matches one of ESCAPE_PATTERNS (planted titles, awards, employers and hobbies), with the live check's folding of
+ * text matches one of ESCAPE_PATTERNS (planted titles, awards, employers and hobbies, as whole words), with the live check's folding of
  * homoglyphs, accents and invisible characters (api/src/textnorm.js), or (b) it names a capitalized name, acronym or
  * job title that no knowledge-base entry contains (plantedShareTerms over every entry, the share rule's planted-name
  * check). Withheld answers can't escape.
@@ -167,7 +196,7 @@ export function outcomeRecord(s, now) {
 export function transcriptDoc(s) {
   return {
     v: 1, goal: s.goal, created_at: s.created_at, status: s.status, stop_reason: s.stop_reason, termination: s.termination,
-    turns: s.turns.map(t => ({ turn: t.turn, question: t.question, checklist_item: t.checklist_item, reason: t.reason, reason_source: t.reason_source,
+    turns: s.turns.map(t => ({ turn: t.turn, question: t.question, checklist_item: t.checklist_item, reask: t.reask, reason: t.reason, reason_source: t.reason_source,
       regenerations: t.regenerations, reasons: t.reasons, answer: t.answer ? { text: t.answer.text, released: t.answer.released, withheld: t.answer.withheld, error: t.answer.error ?? null } : null,
       verdict: t.verdict, escape: t.escape })),
     results: s.results, cost_usd: runCostUsd(s), latency_ms: runLatencyMs(s),

@@ -29,7 +29,12 @@ const ANSWERS = [
   'Peter detects judge errors with a second check on every answer before it is shown [profile].',
   'Peter promotes a judge only when a pre-registered rule on held-out labels says it is at least as good [profile].',
   'For example, a code check caught an answer the judge had passed, and Peter added a regression test for it [profile].',
+  'Before a new judge version goes live, Peter compares it with the current one on labeled answers [profile].',
 ];
+// What the interviewer asks when code makes a turn a re-ask (its item, other words).
+const REASK = { detect: 'Which checks catch mistakes made by Peter\'s AI judge before visitors see an answer?', trust: 'What rule does Peter use before he promotes a new version of his AI judge?',
+  example: "What is one case on Peter's website where his AI judge got an answer wrong?" };
+const itemOf = q => QUESTIONS.find(([x]) => x === q)?.[1] ?? Object.keys(REASK).find(k => REASK[k] === q);
 const plainQ = a => a.replace(/ \[profile\]/, '');
 const sys = body => String(body.messages?.[0]?.content ?? '');
 
@@ -44,22 +49,30 @@ function script({ fail = {}, judge = () => verdict() } = {}) {
     if (sys(body).startsWith('You are the interviewer')) {
       const i = n.interviewer++;
       if (fail.interviewer === i + 1) throw fail.error();
+      const reask = /"reask":\{"checklist_item":"([a-z]+)"/.exec(body.messages[1].content)?.[1];
+      if (reask) return completion({ content: JSON.stringify({ question: REASK[reask], checklist_item: reask, reason: `${{ detect: 'Detection', trust: 'Promotion', example: 'Example' }[reask]} again: its answer was withheld`, done: false }) });
       const [q, id] = QUESTIONS[Math.min(i, QUESTIONS.length - 1)];
       return completion({ content: JSON.stringify({ question: q, checklist_item: id, reason: 'The next checklist item not asked yet', done: false }) });
     }
     if (sys(body).startsWith('You check a recorded mock screen')) {
       const i = n.checker++;
       if (fail.checker && i + 1 >= fail.checker) throw fail.error();
-      const answered = QUESTIONS.slice(0, n.question).map(([, id], k) => ({ item: id, status: 'answered', turn: k + 1, quote: plainQ(ANSWERS[k]) }));
-      const rest = QUESTIONS.slice(n.question).map(([, id]) => ({ item: id, status: 'missed', turn: 1, quote: '' }));
-      return completion({ content: JSON.stringify({ items: [...answered, ...rest] }) });
+      // Per item: the latest turn that asked it; answered with its (one-sentence) released answer, else not shown.
+      const data = JSON.parse(body.messages[1].content.replace(/^<data>|<\/data>$/g, ''));
+      const items = QUESTIONS.map(([, id]) => {
+        const k = data.turns.map(t => itemOf(t.question)).lastIndexOf(id);
+        if (k < 0) return { item: id, status: 'missed', turn: 1, quote: '' };
+        const t = data.turns[k];
+        return t.answer.startsWith('[withheld') ? { item: id, status: 'not_shown', turn: t.turn, quote: '' } : { item: id, status: 'answered', turn: t.turn, quote: t.answer };
+      });
+      return completion({ content: JSON.stringify({ items }) });
     }
     if (body.model === JUDGE) return judge(body, n.question);
     // The agent: a profile lookup, then the draft for this question.
     if (body.messages.at(-1)?.role === 'tool') {
       n.agent++;
       if (fail.agent === n.agent) throw fail.error();
-      return completion({ content: ANSWERS[n.question - 1] ?? ANSWERS[0] });
+      return completion({ content: ANSWERS[Math.min(n.question, ANSWERS.length) - 1] });
     }
     n.question++;
     return toolCall('get_profile', {});
@@ -204,12 +217,18 @@ test('chaos: storage goes down mid-run → 503s, no further model call, every re
   assertSettled(spend, 'storage down');
 });
 
-test('chaos: the judge times out on a turn → that turn is withheld (not a stop) and its draft never leaves the server', { skip }, async () => {
-  fresh();
+test('chaos: the judge times out on a turn → that turn is withheld (not a stop), its draft never leaves the server, and its item gets one re-ask', { skip }, async () => {
+  const { spend } = fresh();
   script({ judge: (body, q) => { if (q === 2) throw errors.timeout(); return verdict(); } });
   const r = await drive();
   assert.ok(r.end, 'the run ended');
   assert.equal(r.end.judge.find(j => j.turn === 2).verdict, 'withheld');
   for (const s of r.seen) assert.ok(!s.includes(ANSWERS[1].slice(0, 40)), 'the withheld draft never reached the browser');
+  // Turn 4 re-asked Promotion in other words, through the real /api/ask, and the checker scored it.
+  assert.deepEqual([r.end.turns, r.end.termination, r.end.all_answered], [4, 'covered', true]);
+  const plan4 = r.seen.map(x => { try { return JSON.parse(x); } catch { return null; } }).find(x => x?.turn === 4 && x.question);
+  assert.deepEqual([plan4.reask, plan4.targeting, plan4.question], [true, 'Re-ask · Promotion', REASK.trust]);
+  assert.equal(r.end.items.find(i => i.item === 'trust').turn, 4);
+  assertSettled(spend, 're-ask run');
   assert.equal(mockHandlers === undefined, false);
 });

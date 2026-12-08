@@ -74,3 +74,19 @@ test('Copy summary for a live run: live, the verdict, whole quoted sentences, th
   assert.deepEqual(text.split('\n'), ['From peterjin.dev · live run Dec 2026 · AI-generated answers, checked by AI', 'Peter Jin', 'Engineer', 'Mock interview: 1 answered · 1 not shown',
     '- Detection: “Peter detects judge errors with a second check.”', `- Not shown by the agent: ${TAKE.checklist[1].text}. Ask Peter.`, 'https://peterjin.dev/#/', 'https://peterjin.dev/resume.pdf']);
 });
+
+test('sub-status: after 2.5 s without new output, the step in flight says what its own events show', () => {
+  assert.equal(L.SUB_AFTER_MS, 2500);
+  assert.equal(L.phaseOf("Peter's AI answering…"), 'answering');
+  assert.equal(L.phaseOf('Planning next question · targeting: Detection'), 'planning');
+  assert.equal(L.phaseOf('Next question in a moment…'), null);
+  const titles = { 'this-site': 'ask-peter: this site', 'cs-offline-eval': 'Offline evaluation platform' };
+  assert.equal(L.subStatus('answering', null), 'starting the agent loop…');
+  assert.equal(L.subStatus('answering', { type: 'tool_call', tool: 'search_work', args: { query: 'judge errors' } }), 'searching knowledge base…');
+  assert.equal(L.subStatus('answering', { type: 'tool_call', tool: 'get_project', args: { id: 'this-site' } }, 0, titles), 'opening ask-peter: this site…');
+  assert.equal(L.subStatus('answering', { type: 'tool_result', tool: 'search_work', result: { hits: [{ id: 'cs-offline-eval' }] } }, 100, titles), 'reading Offline evaluation platform…');
+  assert.equal(L.subStatus('answering', { type: 'tool_result', tool: 'search_work', result: { hits: [{ id: 'cs-offline-eval' }] } }, 3000, titles), 'drafting answer…', 'results read a while ago: the model is drafting');
+  assert.equal(L.subStatus('judging', null), 'judge scoring groundedness and relevance…');
+  assert.equal(L.subStatus('scoring', null), 'checker comparing the answer with the goal…');
+  assert.equal(L.subStatus(null, null), '');
+});

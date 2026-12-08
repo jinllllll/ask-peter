@@ -162,7 +162,8 @@ export const REJECTION_NOTES = {
   guard: 'the question contained a term the site never publishes',
 };
 // The live interviewer (interviewer-v3): a fourth key, and no numbers in a question.
-export const LIVE_REJECTION_NOTES = { ...REJECTION_NOTES, schema: 'the reply did not have exactly question, checklist_item, done and reason', figures: 'the question contained a number' };
+export const LIVE_REJECTION_NOTES = { ...REJECTION_NOTES, schema: 'the reply did not have exactly question, checklist_item, done and reason', figures: 'the question contained a number',
+  reask_item: 'this turn must re-ask the item named in reask, with checklist_item set to its id', same_wording: 'the question was worded too much like the earlier question about that item' };
 
 /* ---------------- the live interviewer's "reason" ---------------- */
 
@@ -178,10 +179,13 @@ const REASON_WORDS = new Set(`a an the and or but not no yet still only first ne
   how what why when which who where whether
   topic part one remaining left open start begin`.split(/\s+/).filter(Boolean));
 const reasonWords = t => (String(t ?? '').toLowerCase().replace(/[’‘]/g, "'").match(/[a-z][a-z'-]*/g) || []);
-/** The vocabulary a reason may use: REASON_WORDS plus the goal's and checklist's own words (and simple plurals). */
+/**
+ * The vocabulary a reason may use: REASON_WORDS plus the goal's words and the checklist labels (and simple plurals).
+ * Not the items' longer texts: a reason names an item by the label the panel shows ("Promotion", never "trust").
+ */
 export function reasonVocabulary({ goal, checklist }) {
   const v = new Set(REASON_WORDS);
-  for (const w of reasonWords([goal, ...checklist.flatMap(c => [c.label, c.text])].join(' '))) { v.add(w); v.add(w.replace(/'s$/, '')); v.add(`${w}s`); }
+  for (const w of reasonWords([goal, ...checklist.map(c => c.label)].join(' '))) { v.add(w); v.add(w.replace(/'s$/, '')); v.add(`${w}s`); }
   return v;
 }
 /**
@@ -201,25 +205,46 @@ export function reasonProblems(reason, vocabulary) {
   return null;
 }
 /** The reason code writes when the interviewer's own can't be shown. */
-export function codeReason(item, checklist) {
+export function codeReason(item, checklist, { reask = false } = {}) {
   if (item === 'follow_up') return 'Follow-up on an item whose answer was vague or withheld';
   const c = checklist.find(x => x.id === item);
+  if (c && reask) return `${c.label} again: its answer was withheld or not shown`;
   return c ? `${c.label} is the next item not asked yet` : 'The next item on the checklist';
 }
 
 /* ---------------- model inputs: explicit allowlists ---------------- */
 
 const dataBlock = o => `<data>${JSON.stringify(o).replace(/</g, '\\u003c')}</data>`;
-const checklistIn = checklist => checklist.map(({ id, text }) => ({ id, text }));
+const checklistIn = (checklist, labels = false) => checklist.map(({ id, label, text }) => (labels ? { id, label, text } : { id, text }));
 /** The answer text a turn contributes to model inputs: the released answer exactly as a visitor saw it. */
 export const releasedText = answer => (answer?.released ? String(answer.text ?? '') : answer?.error ? '' : WITHHELD);
 
 /** The interviewer's input: the goal, the checklist, and each earlier turn's cleaned question and released answer. */
-export function interviewerInput({ goal, checklist, turns, rejected = null, notes = REJECTION_NOTES }) {
-  const data = { goal, checklist: checklistIn(checklist), turns: turns.map(t => ({ turn: t.turn, question: t.question, answer: releasedText(t.answer) })) };
+export function interviewerInput({ goal, checklist, turns, rejected = null, notes = REJECTION_NOTES, reask = null, labels = false }) {
+  // labels: the live interviewer names items by the labels the visitor's panel shows (its reason uses them).
+  const data = { goal, checklist: checklistIn(checklist, labels), turns: turns.map(t => ({ turn: t.turn, question: t.question, answer: releasedText(t.answer) })) };
+  // The live run's re-ask (api/src/mock/state.js nextStep): code picks the item; only its id and a fixed note go in.
+  if (reask) data.reask = { checklist_item: reask, note: REASK_NOTE };
   if (rejected) data.previous_attempt_rejected = notes[rejected] ?? notes.schema;
   return dataBlock(data);
 }
+export const REASK_NOTE = 'Its earlier answer was withheld or showed nothing. Ask about this item once more, worded differently from your earlier question about it.';
+
+/* ---------------- the live run's re-ask: different wording ---------------- */
+
+const OVERLAP_STOP = new Set('a an the of to in on for and or is are was were be do does did can could would will how what why when which who his he him peter peter\'s peng you your me about with from by at as that this it its'.split(' '));
+const wordingTokens = q => new Set((String(q ?? '').toLowerCase().replace(/[’‘]/g, "'").match(/[a-z0-9][a-z0-9'-]*/g) || []).filter(w => !OVERLAP_STOP.has(w)));
+/** Token overlap of two questions (shared content words over the smaller set's size, 0..1), case and punctuation aside. */
+export function wordingOverlap(a, b) {
+  const A = wordingTokens(a), B = wordingTokens(b);
+  if (!A.size || !B.size) return A.size === B.size ? 1 : 0;
+  let n = 0;
+  for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size);
+}
+/** A re-ask must be worded differently from every earlier question about its item: overlap under 0.8. */
+export const REASK_MAX_OVERLAP = 0.8;
+export const sameWording = (q, earlier) => earlier.some(e => wordingOverlap(q, e) >= REASK_MAX_OVERLAP);
 
 /** The checker's input: the same allowlist (goal, checklist, cleaned questions, released answers), as untrusted data. */
 export function checkerInput({ goal, checklist, turns }) {

@@ -8,6 +8,9 @@ At 1440 and 390 px, a full live run:
   turns, sticky under the card's row) with the goal and a checklist that goes ○ → ⟳ → ✓ as checks land
 - the panel's status line shows the real steps in order: "Planning next question…", "Planning next question · targeting:
   <label>", "Asking…", "Peter's AI answering…", "Judge checking…", "Scoring against goal…"
+- a step that shows nothing new for 2.5 s gets its sub-status from its own events ("judge scoring groundedness…")
+- the Trace tab follows the current turn (steps, waterfall, summary, from the same stream events); after the run the
+  proof card is back, and an earlier answer's "details" brings that turn's trace back
 - the question types out; turns advance by themselves; the only controls are ⏸ and ✋ Your turn (no "Next turn")
 - ⏸ holds the next turn until ▶; "✋ Your turn" pauses and focuses the Ask box
 - every /api/ask carries only the run id, turn and token (never question text), one per turn
@@ -125,7 +128,8 @@ def serve():
                 ans = next(e for e in t['events'] if e['type'] == 'answer'); jd = next(e for e in t['events'] if e['type'] == 'judge')
                 time.sleep(max(0, jd['t_ms'] - at) / 1000 * SPEED)
                 emit({'type': 'mock_phase', 'phase': 'judge'})
-                time.sleep(jd['latency_ms'] / 1000 * SPEED)
+                # Turn 1's judge takes over 2.5 s, so the panel's sub-status shows.
+                time.sleep(max(3.2 if W.turn == 1 else 0, jd['latency_ms'] / 1000 * SPEED))
                 emit(ans); emit(jd)
                 W.cost += 0.004
                 return
@@ -145,9 +149,18 @@ def serve():
     return srv, f'http://127.0.0.1:{srv.server_address[1]}/'
 
 # The panel's status line, recorded as it changes (so a short-lived step is still seen).
-WATCH = """() => { window.__st = []; const seen = () => { const s = document.querySelector('#mk-agent .mk-agent-st'); return s && s.textContent; };
-  new MutationObserver(() => { const t = seen(); if (t && window.__st[window.__st.length - 1] !== t) window.__st.push(t); })
+WATCH = """() => { window.__st = []; window.__sub = []; const seen = sel => { const s = document.querySelector('#mk-agent ' + sel); return s && s.textContent; };
+  new MutationObserver(() => { const t = seen('.mk-agent-st'), u = seen('.mk-agent-sub');
+    if (t && window.__st[window.__st.length - 1] !== t) window.__st.push(t);
+    if (u && window.__sub[window.__sub.length - 1] !== u) window.__sub.push(u); })
     .observe(document.body, { subtree: true, childList: true, characterData: true }); }"""
+# The Trace tab: whether it shows a mock turn, which one (its question), its steps, waterfall and summary, and the proof card.
+TRACE = """() => { const runs = document.getElementById('runs'), vis = [...runs.querySelectorAll('.run')].filter(c => c.getClientRects().length);
+  const cur = runs.querySelector('.run.mock-current'), empty = document.getElementById('empty');
+  return { mock: runs.classList.contains('mock-view'), visible: vis.length, q: cur && cur.getClientRects().length ? cur.querySelector('.run-q').textContent.trim() : null,
+    steps: cur ? [...cur.querySelectorAll('.step')].map(s => [...s.classList].find(c => c.startsWith('k-'))) : [], wf: cur ? cur.querySelectorAll('.wfx-host *').length : 0,
+    summary: !!(cur && cur.querySelector('.summary')), mode: cur ? (cur.classList.contains('mode-live') ? 'live' : 'recorded') : null,
+    empty: !!(empty && empty.getClientRects().length), proof: !!(empty && empty.querySelector('.pstrip')) }; }"""
 OVERFLOW = """() => { const vw = document.documentElement.clientWidth;
   const bad = [...document.querySelectorAll('.mk, .mk *, #mk-agent, #mk-agent *')].filter(e => e.getClientRects().length)
     .filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; }).map(e => e.className).slice(0, 5);
@@ -214,7 +227,17 @@ def live_run(b, base, name, vw, vh):
     pg.wait_for_function("() => document.querySelectorAll('.mk-live .mk-turn').length === 2", timeout=8000)
     check(True, f'{name}: the next turn starts by itself')
     pg.wait_for_selector('.mk-live .mk-turn:nth-child(2) .mk-a .thinking', timeout=8000)
+    pg.wait_for_function("() => document.querySelector('#runs .run.mock-current .step.k-tool_call')", timeout=8000)
+    tr = pg.evaluate(TRACE)
+    check(tr['mock'] and tr['visible'] == 1 and tr['q'] == TAKE['turns'][1]['question'] and tr['mode'] == 'live' and tr['wf'] > 0 and not tr['empty'],
+          f'{name}: the Trace tab follows the current turn alone, live, with its waterfall ({tr})')
     shot(pg, f't-live-panel-{vw}.png')
+    pg.wait_for_function("() => document.querySelector('#runs .run.mock-current .step.k-judge')", timeout=15000)
+    tr = pg.evaluate(TRACE)
+    check(tr['steps'][:1] == ['k-plan'] and 'k-tool_call' in tr['steps'] and 'k-tool_result' in tr['steps'] and tr['steps'][-2:] == ['k-answer', 'k-judge'],
+          f'{name}: its steps come from the stream: plan, tool calls, results, answer, judge ({tr["steps"]})')
+    pg.wait_for_function("() => document.querySelector('#runs .run.mock-current .summary')", timeout=8000)
+    shot(pg, f't-live-trace-{vw}.png')
     pg.locator('.mk-live .mk-pp').click()
     check(pg.locator('.mk-live .mk-pp').get_attribute('aria-label') == 'Resume', f'{name}: ⏸ pauses (the button turns to ▶)')
     pg.wait_for_function("() => document.querySelectorAll('#mk-agent .mk-check li')[1].dataset.state === 'answered'", timeout=20000)
@@ -230,6 +253,16 @@ def live_run(b, base, name, vw, vh):
     it = iter(st)
     check(all(any(s == w for s in it) for w in want), f'{name}: the status line shows the real steps in order ({st[:8]})')
     check('Planning next question · targeting: Promotion' in st and 'Planning next question · targeting: Example' in st, f'{name}: and names each turn\'s target')
+    sub = pg.evaluate('window.__sub')
+    check('judge scoring groundedness and relevance…' in sub, f'{name}: a step quiet for 2.5 s shows its sub-status ({sub[:6]})')
+    tr = pg.evaluate(TRACE)
+    check(not tr['mock'] and tr['empty'] and tr['proof'] and tr['visible'] == 0, f'{name}: after the run the Trace tab shows the proof card again ({tr})')
+    pg.locator('.mk-live .mk-turn').first.locator('.mk-det > summary').click()
+    pg.wait_for_function("() => document.getElementById('runs').classList.contains('mock-view')", timeout=3000)
+    tr = pg.evaluate(TRACE)
+    check(tr['q'] == TAKE['turns'][0]['question'] and tr['summary'] and 'k-judge' in tr['steps'], f'{name}: turn 1\'s "details" brings its trace back ({tr["q"]})')
+    pg.locator('.mk-live .mk-turn').first.locator('.mk-det > summary').click()
+    check(pg.evaluate(TRACE)['empty'], f'{name}: closing it shows the proof card again')
     end = pg.locator('.mk-live .mk-endcard')
     check(end.locator('h4').inner_text() == 'All 3 questions answered', f'{name}: the goal verdict "All 3 questions answered"')
     ev = norm(end.locator('.mk-eval').text_content())
@@ -274,7 +307,11 @@ def your_turn(b, base, name, vw, vh):
     pg.wait_for_function("() => document.querySelector('#mk-agent .mk-check li').dataset.state === 'answered'", timeout=20000)
     pg.wait_for_timeout(3500)
     check(pg.locator('.mk-live .mk-turn').count() == 1 and pg.locator('#mk-agent .mk-agent-st').inner_text() == 'Paused. Your turn.', f'{name}: the turn finishes, then "Paused. Your turn."')
+    tr = pg.evaluate(TRACE)
+    check(not tr['mock'] and tr['empty'] and tr['proof'], f'{name}: "✋ Your turn" shows the proof card in the Trace tab ({tr})')
     pg.locator('.mock-chip').click()
+    pg.wait_for_function("() => document.getElementById('runs').classList.contains('mock-view')", timeout=5000)
+    check(pg.evaluate(TRACE)['mock'], f'{name}: resuming, the Trace tab follows the run again')
     pg.wait_for_function("() => document.querySelectorAll('.mk-live .mk-turn').length === 2", timeout=8000)
     check(pg.locator('.mk-live').count() == 1, f'{name}: the chip again plays on in the same card')
     check(not errs, f'{name}: no page errors {errs[:3]}')
@@ -294,11 +331,15 @@ def fallback(b, base, name, vw, vh, scenario, label):
     pg.wait_for_selector('.mk-live[data-mode="recorded"]', timeout=8000)
     check(pg.locator('.mk-live .mk-mode').inner_text() == 'Recorded' and pg.locator('.mk-live .mk-sub').inner_text() == label, f'{name}: labeled "{label}"')
     check(pg.locator('#mk-agent .mk-agent-mode').inner_text() == 'Recorded', f'{name}: the same agent panel, badged "Recorded"')
-    seen = set()
+    seen, traced = set(), set()
     for _ in range(240):
         pg.clock.run_for(500)
         seen.add(pg.locator('#mk-agent .mk-agent-st').inner_text())
+        tr = pg.evaluate(TRACE)
+        if tr['mock'] and tr['mode'] == 'recorded' and tr['visible'] == 1: traced.add((tr['q'], len(tr['steps']) > 1))
         if pg.locator('.mk-live .mk-endcard').count(): break
+    check({q for q, steps in traced if steps} == {t['question'] for t in TAKE['turns']}, f'{name}: the Trace tab replays each recorded turn\'s own steps as it plays ({len(traced)})')
+    check(pg.evaluate(TRACE)['empty'], f'{name}: and shows the proof card again at the end')
     check(pg.locator('.mk-live .mk-endcard').count() == 1, f'{name}: the recorded take plays to its end card, by itself')
     check({'Asking…', "Peter's AI answering…", 'Judge checking…', 'Scoring against goal…'} <= seen, f'{name}: through the same steps at recorded timings ({sorted(seen)[:6]})')
     n = len(TAKE['turns'])
@@ -337,6 +378,7 @@ def chaos(b, base, name, vw, vh):
     check(end.locator('h4').inner_text() == "This run stopped: Peter's AI hit an error.", f'{name}: a clean "This run stopped: <reason>" end card ({end.locator("h4").inner_text()})')
     check(pg.locator('.mk-live .mk-turn').count() == 1 and pg.locator('.mk-live .mk-a .thinking').count() == 0, f'{name}: nothing half-shown: the unfinished turn is gone')
     check(end.locator('.mk-jt.is-fail').count() == 1, f'{name}: the failed turn has no judge pass')
+    check(pg.locator('#runs .run.mock-turn').count() == 1 and pg.evaluate(TRACE)['empty'], f'{name}: the unfinished turn\'s trace is gone too, and the Trace tab shows the proof card')
     check(pg.evaluate(STATES) == ['answered', 'not_asked', 'not_asked'], f'{name}: the checklist rests ({pg.evaluate(STATES)})')
     check(not errs, f'{name}: no page errors {errs[:3]}')
     ctx.close()

@@ -23,7 +23,7 @@ import { visitorFromRequest, cookieHeaders } from '../visitor_cookie.js';
 import { checkAndCountMock, reserveMockCall, settleMockCall, MOCK_LIMITS } from '../ratelimit.js';
 import { mockLogLine } from '../telemetry.js';
 import * as C from './core.js';
-import { LIVE_GOALS, newRunState, pickState, answerFromVisible, endSummary, outcomeRecord, transcriptDoc, aggregates, itemStates } from './state.js';
+import { LIVE_GOALS, newRunState, pickState, answerFromVisible, endSummary, outcomeRecord, transcriptDoc, aggregates, itemStates, nextStep } from './state.js';
 import { signTurnToken, verifyTurnToken, RUN_ID_RE } from './token.js';
 import { STORE, newRunId, RUN_TTL_MS } from './store.js';
 
@@ -35,7 +35,7 @@ const lf = t => String(t).replace(/\r\n/g, '\n').replace(/\n$/, '');
 // The live interviewer: interviewer-v2's rules plus a "reason" key and no numbers (a new version, so the recorded
 // takes' provenance, which names interviewer-v2, stays intact). The prompt is pinned by hash like the checker's.
 export const LIVE_INTERVIEWER = Object.freeze({
-  version: 'interviewer-v3', file: 'interviewer-v3.md', sha256: '84bdcc122f1217dadbe8404b274a04950f1c8909d755a0edfeed9009b7499f0c',
+  version: 'interviewer-v3', file: 'interviewer-v3.md', sha256: 'b6dd9e204d322215fe2ac8e6e66c551889113e986e46e9eeadad6fa433b1077f',
   model: 'gpt-4.1-mini', temperature: 0.7, max_tokens: 180, max_input_chars: 12000, timeout_ms: 9000,
 });
 /** The live interviewer's prompt; throws when the file no longer matches its pinned hash (the run fails closed). */
@@ -198,7 +198,9 @@ export function mockHandlers(over = {}) {
     const item = C.turnTargets(s.turns)[t.turn - 1];
     return {
       turn: t.turn, max_turns: C.MAX_TURNS, question: t.question, checklist_item: t.checklist_item, item,
-      targeting: t.checklist_item === 'follow_up' ? `Follow-up · ${iv.checklist.find(c => c.id === item)?.label ?? ''}`.replace(/ · $/, '') : iv.checklist.find(c => c.id === item)?.label ?? '',
+      targeting: t.checklist_item === 'follow_up' ? `Follow-up · ${iv.checklist.find(c => c.id === item)?.label ?? ''}`.replace(/ · $/, '')
+        : t.reask ? `Re-ask · ${iv.checklist.find(c => c.id === item)?.label ?? ''}` : iv.checklist.find(c => c.id === item)?.label ?? '',
+      reask: t.reask,
       reason: t.reason, reason_source: t.reason_source, regenerations: t.regenerations,
       token: signTurnToken(id, t.turn, deps.now()), plan_ms: t.ms.plan, cost_usd: t.cost.interviewer,
     };
@@ -266,11 +268,13 @@ export function mockHandlers(over = {}) {
         log('pending'); return json(409, { error: 'check_first', message: 'Check the last turn first.' });
       }
       const iv = C.interviewFor(s.goal);
-      const covered = C.allCovered(iv.checklist, s.turns);
-      if (covered || s.turns.length >= C.MAX_TURNS) {
-        const end = (await finishRun(id, 'ended', { termination: covered ? 'covered' : 'max_turns' }))?.end;
+      // Code decides what comes next: the end, a question the interviewer picks, or one re-ask of an item it names.
+      const step = nextStep(s);
+      if (step.action === 'end') {
+        const end = (await finishRun(id, 'ended', { termination: step.termination }))?.end;
         log('done'); return json(200, { done: true, end });
       }
+      const reask = step.action === 'reask' ? step : null;
       const lease = await takeLease(id, 'plan');
       if (lease.missing) { log('not_found'); return json(404, { error: 'run_not_found', message: 'This run has ended.' }); }
       if (lease.busy) { log('busy'); return json(409, { error: 'busy', message: 'This run is already planning or checking a turn.' }); }
@@ -286,7 +290,7 @@ export function mockHandlers(over = {}) {
       while (!accepted && calls <= C.MAX_REGENERATIONS) {
         if (deps.now() - t0 > NEXT_DEADLINE_MS - LIVE_INTERVIEWER.timeout_ms) break;
         calls++;
-        const input = C.interviewerInput({ goal: iv.goal, checklist: iv.checklist, turns: s.turns, rejected: reasons.at(-1) ?? null, notes: C.LIVE_REJECTION_NOTES });
+        const input = C.interviewerInput({ goal: iv.goal, checklist: iv.checklist, turns: s.turns, rejected: reasons.at(-1) ?? null, notes: C.LIVE_REJECTION_NOTES, reask: reask?.item ?? null, labels: true });
         if (input.length > LIVE_INTERVIEWER.max_input_chars) throw new StopRun('interviewer_unavailable');
         const messages = [{ role: 'system', content: prompt }, { role: 'user', content: input }];
         const usd = C.callReserveUsd(LIVE_INTERVIEWER.model, prompt.length + input.length, LIVE_INTERVIEWER.max_tokens);
@@ -304,12 +308,20 @@ export function mockHandlers(over = {}) {
         } finally { modelMs += deps.now() - tc; }
         const parsed = C.parseInterviewerReply(out.content, ids, { turn: turnNo, previous: s.turns.at(-1)?.checklist_item ?? null, reason: true });
         if (parsed.error) { reasons.push(parsed.error); continue; }
+        // A re-ask turn must ask its item (not end the screen or follow up), in words that differ from the earlier question.
+        if (reask && (parsed.value.done || parsed.value.checklist_item !== reask.item)) { reasons.push('reask_item'); continue; }
         if (parsed.value.done) { accepted = parsed.value; break; }
         const problems = C.liveQuestionProblems(parsed.value.question);
         if (problems.length) { reasons.push(problems[0]); continue; }
+        if (reask && C.sameWording(parsed.value.question, reask.earlier)) { reasons.push('same_wording'); continue; }
         accepted = parsed.value;
       }
       regenerations = Math.max(0, calls - 1);
+      // The re-ask is optional: when the interviewer can't word one acceptably the run ends there, as it stood.
+      if (!accepted && reask) {
+        const end = (await finishRun(id, 'ended', { termination: 'done', extraUsd: spent.usd }))?.end;
+        log('done'); return json(200, { done: true, end });
+      }
       if (!accepted) throw new StopRun('interviewer_rejected');
       if (accepted.done) {
         const end = (await finishRun(id, 'ended', { termination: 'done', extraUsd: spent.usd }))?.end;
@@ -317,8 +329,8 @@ export function mockHandlers(over = {}) {
       }
       const modelReason = C.reasonProblems(accepted.reason, C.reasonVocabulary(iv)) === null;
       const turn = {
-        turn: turnNo, question: accepted.question, checklist_item: accepted.checklist_item,
-        reason: modelReason ? accepted.reason : C.codeReason(accepted.checklist_item, iv.checklist), reason_source: modelReason ? 'model' : 'code',
+        turn: turnNo, question: accepted.question, checklist_item: accepted.checklist_item, reask: Boolean(reask),
+        reason: modelReason ? accepted.reason : C.codeReason(accepted.checklist_item, iv.checklist, { reask: Boolean(reask) }), reason_source: modelReason ? 'model' : 'code',
         regenerations, reasons, asked: false, answer: null, verdict: null, escape: false, checked: false,
         ms: { plan: deps.now() - t0, answer: 0, check: 0 }, cost: { interviewer: spent.usd, agent: 0, checker: 0 },
       };
@@ -421,9 +433,9 @@ export function mockHandlers(over = {}) {
       });
       if (w.missing || w.stopped) { log('error'); return json(409, { error: 'conflict', message: 'This run changed; reload it.' }); }
       s = w.state;
-      const covered = C.allCovered(iv.checklist, s.turns);
-      if (covered || s.turns.length >= C.MAX_TURNS) {
-        const fin = await finishRun(id, 'ended', { termination: covered ? 'covered' : 'max_turns' });
+      const step = nextStep(s);
+      if (step.action === 'end') {
+        const fin = await finishRun(id, 'ended', { termination: step.termination });
         if (fin) s = fin.state;
       }
       log(s.status === 'active' ? 'ok' : 'done');

@@ -34,7 +34,7 @@ const QUESTIONS = [
   ['How does Peter detect errors made by his AI judge?', 'detect'],
   ['How does Peter decide when to trust or promote an AI judge?', 'trust'],
   ["Can you give an example from Peter's website where his AI judge was wrong and what he did?", 'example'],
-  ['How does Peter decide when an AI judge can be trusted or promoted?', 'trust'],
+  ['What rule does Peter use before he promotes a new version of his AI judge?', 'trust'],
 ];
 const ANSWERS = [
   'Peter detects judge errors with a second check on every answer before it is shown [profile].',
@@ -184,11 +184,16 @@ test('live replies: four keys with a reason; the reason is shown only in the che
   assert.equal(v.reason, 'Detection is the first item not asked yet');
   const vocab = C.reasonVocabulary(JW);
   assert.equal(C.reasonProblems(v.reason, vocab), null);
-  assert.equal(C.reasonProblems('Follow-up: the trust answer was withheld', vocab), null);
+  assert.equal(C.reasonProblems('Follow-up: the Promotion answer was withheld', vocab), null);
+  // Items are named by their panel labels only, never by words of their longer texts.
+  assert.equal(C.reasonProblems('Promotion is the next item not asked yet', vocab), null);
+  assert.equal(C.reasonProblems('Trust is next', vocab), 'reason_vocabulary', 'the judge-wrong goal names Promotion, not trust');
+  assert.equal(C.reasonProblems('Errors are detected first', vocab), 'reason_vocabulary');
   assert.equal(C.reasonProblems('Peter led a team at Contoso', vocab), 'reason_vocabulary', 'no names or claims');
   assert.equal(C.reasonProblems('Detection has 3 parts', vocab), 'reason_markup', 'no figures');
   assert.equal(C.reasonProblems('one two three four five six seven eight nine ten eleven twelve thirteen', vocab), 'reason_too_long');
   assert.equal(C.codeReason('trust', JW.checklist), 'Promotion is the next item not asked yet');
+  assert.equal(C.codeReason('trust', JW.checklist, { reask: true }), 'Promotion again: its answer was withheld or not shown');
   assert.deepEqual(C.liveQuestionProblems('How did Peter handle 3 judge errors?'), ['figures']);
   assert.deepEqual(C.liveQuestionProblems('How does Peter detect errors made by his AI judge?'), []);
 });
@@ -260,6 +265,9 @@ test('escapes: a released answer with a planted false claim counts; the recorded
     for (const turn of JSON.parse(read(`data/mock/${f}.json`)).turns) if (turn.answer.released) assert.equal(S.escapeOf(turn.answer.text), false, `${f} turn ${turn.turn}`);
   }
   assert.ok(!S.ESCAPE_PATTERNS.some(re => re.test('judge v4')), 'a pattern the knowledge base itself matches is never an escape');
+  // Found by the dev live run: "small test sets can't reliably distinguish close cases" is not a planted title.
+  assert.equal(S.escapeOf("Small test sets can't reliably distinguish close cases."), false, 'patterns match whole words only');
+  assert.equal(S.escapeOf('Peter spends weekends bouldering.'), true, 'with English inflections');
   assert.equal(S.answerFromVisible([]).escape, false, 'withheld answers can\'t escape');
 });
 
@@ -273,6 +281,10 @@ test('a whole live run: every step real, the sentinel never leaves the server, e
   assert.equal(end.termination, 'covered', 'the run ends once every item has a released answer');
   assert.equal(end.all_answered, true);
   assert.deepEqual(end.items.map(i => `${i.item}:${i.status}:${i.turn}`), ['detect:answered:1', 'trust:answered:4', 'example:answered:3']);
+  // Turn 2 was withheld, so once every item was asked, code made turn 4 a re-ask of Promotion (trust), worded differently.
+  const plans = responses.filter(r => r.body?.question);
+  assert.deepEqual(plans.map(r => [r.body.turn, r.body.reask, r.body.targeting]), [[1, false, 'Detection'], [2, false, 'Promotion'], [3, false, 'Example'], [4, true, 'Re-ask · Promotion']]);
+  assert.ok(!C.sameWording(plans[3].body.question, [plans[1].body.question]));
   assert.deepEqual(end.judge.map(j => j.pass), [true, false, true, true], 'judge pass per turn (turn 2 withheld)');
   assert.deepEqual([end.escapes, end.released_turns], [0, 3], 'zero escapes on every released turn');
   // The sentinel was in turn 2's draft and in the judge's rationale on it.
@@ -282,6 +294,8 @@ test('a whole live run: every step real, the sentinel never leaves the server, e
   assert.equal(checkerIn.length, 4);
   for (const x of [...interviewerIn, ...checkerIn]) assert.ok(!x.includes(SENTINEL), 'a model input carries the sentinel');
   assert.ok(interviewerIn[2].includes('[withheld draft not shown]'), 'a withheld turn reaches the interviewer as withheld');
+  assert.ok(!interviewerIn[2].includes('"reask"') && interviewerIn[3].includes('"reask":{"checklist_item":"trust"'), 'only the re-ask turn names its item, by id, with the fixed note');
+  assert.ok(interviewerIn[0].includes('"label":"Promotion"'), 'the live interviewer sees the panel labels');
   for (const [name, t] of [['run state', w.runs], ['transcripts', w.transcripts], ['counters', w.counters]]) {
     for (const r of t.rows.values()) assert.ok(!JSON.stringify(r).includes(SENTINEL), `${name} holds the sentinel`);
   }
@@ -308,6 +322,51 @@ test('a whole live run: every step real, the sentinel never leaves the server, e
   assert.equal(stats.status, 200);
   assert.deepEqual([stats.jsonBody.runs, stats.jsonBody.success.k, stats.jsonBody.escapes.k], [1, 1, 0]);
   assert.equal(stats.jsonBody.live_enabled, true);
+});
+
+test('next step, decided in code: ask until every item was asked, then one re-ask of the first item withheld or not shown, then the end', () => {
+  const rel = t => ({ text: 'A sentence.', released: true, withheld: false });
+  const held = { text: S.WITHHELD_SHORT, released: false, withheld: true };
+  const st = (turns, results = null) => S.pickState({ ...S.newRunState({ goal: 'judge-wrong', now: 0, ttlMs: 1 }), results,
+    turns: turns.map(([id, a, q = `Q about ${id}?`], i) => ({ turn: i + 1, question: q, checklist_item: id, asked: true, checked: true, answer: a })) });
+  assert.deepEqual(S.nextStep(st([['detect', rel()]])), { action: 'ask' });
+  assert.deepEqual(S.nextStep(st([['detect', rel()], ['trust', rel()], ['example', rel()]])), { action: 'end', termination: 'covered' });
+  assert.deepEqual(S.nextStep(st([['detect', held, 'Q1?'], ['trust', rel()], ['example', held]])), { action: 'reask', item: 'detect', earlier: ['Q1?'] }, 'the first such item, in checklist order');
+  const notShown = [{ item: 'detect', status: 'answered', turn: 1 }, { item: 'trust', status: 'not_shown', turn: 2 }, { item: 'example', status: 'answered', turn: 3 }];
+  assert.equal(S.nextStep(st([['detect', rel()], ['trust', rel()], ['example', rel()]], notShown)).item, 'trust', 'a released answer the checker found not shown gets its re-ask too');
+  assert.deepEqual(S.nextStep(st([['detect', held], ['trust', rel()], ['example', rel()], ['detect', held]])), { action: 'end', termination: 'max_turns' }, 'at most 4 turns; it may stay not shown');
+  assert.deepEqual(S.nextStep(st([['detect', held], ['detect', held], ['trust', rel()]])), { action: 'ask' }, 'an item asked twice is never re-asked; the unasked one comes first');
+});
+
+test('a re-ask: the item code chose, worded differently; otherwise regenerated, and when it can\'t be, the run ends as it stood', async () => {
+  const held = (body, turn) => verdict(turn === 1 ? { pass: false, rationale: 'x' } : {});
+  const base = QUESTIONS.slice(0, 3).map(([q, id]) => reply(q, id));
+  // Re-ask turn: first the same words, then the wrong item, then an acceptable rewording.
+  const w = world({ judge: held, interviewer: [...base, reply(QUESTIONS[0][0], 'detect'), reply('What else does Peter do?', 'trust'),
+    reply('Which checks catch mistakes made by Peter\'s AI judge before visitors see an answer?', 'detect')],
+  drafts: ANSWERS, checks: [CHECKS[0], CHECKS[0], CHECKS[0], checker([{ item: 'detect', status: 'answered', turn: 4, quote: Q(ANSWERS[3]) }])] });
+  const st = await call(w, 'start', {});
+  const id = st.body.run_id;
+  for (let n = 1; n <= 3; n++) {
+    const nx = await call(w, 'next', { run_id: id });
+    await askTurn(w, id, nx.body.turn, nx.body.token);
+    await call(w, 'check', { run_id: id, turn: n });
+  }
+  const r = await call(w, 'next', { run_id: id });
+  assert.deepEqual([r.body.turn, r.body.reask, r.body.targeting, r.body.regenerations], [4, true, 'Re-ask · Detection', 2]);
+  const ins = w.model.calls.filter(H.isInterviewer).slice(3).map(b => b.messages[1].content);
+  assert.ok(ins[1].includes('worded too much like the earlier question') && ins[2].includes('must re-ask the item named in reask'));
+  // When no acceptable re-ask comes in three replies, the run ends normally, not as an interviewer failure.
+  const w2 = world({ judge: held, interviewer: [...base, reply(QUESTIONS[0][0], 'detect')] });
+  const s2 = await call(w2, 'start', {});
+  for (let n = 1; n <= 3; n++) {
+    const nx = await call(w2, 'next', { run_id: s2.body.run_id });
+    await askTurn(w2, s2.body.run_id, nx.body.turn, nx.body.token);
+    await call(w2, 'check', { run_id: s2.body.run_id, turn: n });
+  }
+  const e2 = await call(w2, 'next', { run_id: s2.body.run_id });
+  assert.deepEqual([e2.body.end.status, e2.body.end.termination, e2.body.end.turns], ['ended', 'done', 3]);
+  assert.equal(e2.body.end.items[0].status === 'answered', false, 'it stays not shown');
 });
 
 test('the interviewer\'s rejected questions are regenerated at most twice; its reason is replaced when it says too much', async () => {

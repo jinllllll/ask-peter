@@ -9,7 +9,7 @@
 // The pure parts (strings, checklist states, headline, numbers, the fallback's steps, Copy summary) are in
 // js/mock-live-model.js.
 import { $, html } from './core.js';
-import { srStatus, withheldHtml, countContactClick } from './ask.js';
+import { srStatus, withheldHtml, countContactClick, mockTraceTurn, showMockTrace, endMockTrace } from './ask.js';
 import { NEXT_COPY, contactPrefill } from './followups.js';
 import * as M from './mock-model.js';
 import * as L from './mock-live-model.js';
@@ -90,6 +90,7 @@ class LiveRun {
 
   dispose() {
     this.disposed = true;
+    clearInterval(this.ticker);
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     this.resumeWait?.();
@@ -123,6 +124,7 @@ class LiveRun {
   }
   resume() {
     if (this.ended || !this.paused) return;
+    if (this.currentTrace) showMockTrace(this.currentTrace);
     this.paused = false;
     this.yourTurnAsked = false;
     this.note('');
@@ -187,13 +189,16 @@ class LiveRun {
       <p class="mk-agent-h" id="mk-agent-h"><span class="mk-agent-ic" aria-hidden="true">${ROBOT}</span>${C.panel}<span class="mk-agent-mode" data-mode="pending"></span></p>
       <p class="mk-agent-goal"><span class="mk-agent-k">${C.goal}</span> ${this.iv?.goal || ''}</p>
       <ul class="mk-check" aria-label="Checklist"></ul>
-      <p class="mk-agent-status" role="status"><span class="mk-agent-st"></span></p>
+      <p class="mk-agent-status" role="status"><span class="mk-agent-st"></span><span class="mk-agent-sub"></span></p>
       <p class="mk-agent-why" hidden><span class="mk-agent-k">${C.why}</span> <span class="mk-agent-why-t"></span></p>
       <p class="mk-agent-note" hidden></p>
       <p class="mk-agent-meta"></p>`;
     this.panel = p;
     this.renderChecklist();
     this.placePanel();
+    // A step that has shown nothing new for 2.5 s gets its sub-status from its own events (text only).
+    this.ticker = setInterval(() => this.renderSub(), 500);
+    loadTitles().then(t => { this.titles = t; });
     // On phones the panel sticks under the card's row: turns scroll in below both.
     const h = () => this.el?.style.setProperty('--mk-agent-h', WIDE.matches ? '0px' : `${Math.ceil(p.getBoundingClientRect().height)}px`);
     h();
@@ -233,7 +238,20 @@ class LiveRun {
     this.fit?.();
   }
 
+  /** The last event of the step in flight (its stream's, or the recorded take's at replay pace). */
+  noteEvent(ev) { this.lastEv = ev; this.lastEvAt = performance.now(); this.renderSub(); }
+  renderSub() {
+    const el = this.panel?.querySelector('.mk-agent-sub');
+    if (!el) return;
+    const now = performance.now();
+    const show = this.phase && !this.ended && !this.between && now - (this.statusAt ?? now) >= L.SUB_AFTER_MS;
+    const text = show ? L.subStatus(this.phase, this.lastEv, now - (this.lastEvAt ?? now), this.titles || {}) : '';
+    if (el.textContent !== text) el.textContent = text;
+  }
   status(text) {
+    const phase = L.phaseOf(text);
+    if (text !== this.statusText) { this.statusText = text; this.phase = phase; this.statusAt = performance.now(); }
+    if (phase === 'asking') { this.lastEv = null; this.lastEvAt = null; }
     this.between = text === C.next || text === C.paused || text === C.yourTurn;
     const st = this.panel?.querySelector('.mk-agent-st');
     if (st) st.textContent = text;
@@ -274,13 +292,21 @@ class LiveRun {
   }
 
   onClick(e) {
+    // An answer's "details" brings its turn's trace back into the Trace tab (closing it after the run, the usual view).
+    const sum = e.target.closest('.mk-det > summary');
+    if (sum && this.el.contains(sum)) {
+      const turn = this.turns.find(x => x.turn === Number(sum.closest('.mk-turn')?.id.split('-t').pop()));
+      if (sum.parentElement.open && this.ended) endMockTrace();
+      else if (turn?.traceId) showMockTrace(turn.traceId);
+      return;
+    }
     const t = e.target.closest('button, a');
     if (!t || !this.el.contains(t)) return;
     if (t.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
     const c = t.classList;
     if (c.contains('mk-title')) return this.toggle();
     if (c.contains('mk-pp')) return this.paused ? this.resume() : this.pause();
-    if (c.contains('mk-you')) { this.pause(true); this.note(''); srStatus.textContent = C.yourTurn; $('#q')?.focus(); return; }
+    if (c.contains('mk-you')) { this.pause(true); this.note(''); endMockTrace(); srStatus.textContent = C.yourTurn; $('#q')?.focus(); return; }
     if (c.contains('mk-goto')) { const li = this.turnEl(+t.dataset.turn); if (li) { inChat(li, 'start'); li.focus({ preventScroll: true }); } return; }
     if (c.contains('mk-talk')) { countContactClick(`mock_${this.slug.replace(/-/g, '_')}`, null); return; }
     if (c.contains('mk-own')) { this.pause(); $('#q')?.focus(); return; }
@@ -402,6 +428,8 @@ class LiveRun {
 
   /** The turn's question through the real /api/ask stream, with its signed token; the server runs its own stored question. */
   async ask(t, token) {
+    // The Trace tab follows this turn: the same steps, waterfall and summary as an /api/ask run, from the same events.
+    this.traceTurn(t, 'live');
     let res;
     try {
       res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mock: { run_id: this.run.run_id, turn: t.turn, token } }) });
@@ -413,9 +441,11 @@ class LiveRun {
     const dec = new TextDecoder();
     let buf = '';
     const handle = ev => {
-      if (ev.type === 'mock_phase' && ev.phase === 'judge') { this.status(C.judging); return; }
+      if (ev.type === 'mock_phase' && ev.phase === 'judge') { this.status(C.judging); t.trace.judging(); return; }
       if (ev.type === 'error') { t.error = ev.code || 'error'; return; }
-      if (ev.type === 'transcript' || ev.type === 'share') return;
+      if (ev.type === 'share') return;
+      this.traceEvent(t, ev);
+      if (ev.type === 'transcript') return;
       t.events.push(ev);
       if (ev.type === 'answer') t.answer = { text: ev.text, released: ev.released === true, citations: ev.citations || [] };
       if (ev.type === 'judge') { t.judge = ev; if (!t.answer) t.answer = { text: '', released: false, citations: [] }; this.showAnswer(t); }
@@ -432,8 +462,18 @@ class LiveRun {
           if (line) { try { handle(JSON.parse(line)); } catch { /* a malformed line is skipped */ } }
         }
       }
-    } catch { return false; }
+    } catch { t.trace.finish(); return false; }
+    t.trace.finish();
     return Boolean(t.judge);
+  }
+  /** The Trace tab follows a new turn, unless the visitor took their turn (it comes back with ▶). */
+  traceTurn(t, mode) {
+    t.trace = mockTraceTurn({ question: t.question, mode, turn: t.turn, show: !(this.paused && this.yourTurnAsked) });
+    t.traceId = this.currentTrace = t.trace.id;
+  }
+  traceEvent(t, ev) {
+    try { t.trace.event(ev); } catch { /* the trace is the run's picture; a drawing error never stops the run */ }
+    this.noteEvent(ev);
   }
 
   /** POST /api/mock/check, waiting while /api/ask records the answer. */
@@ -484,10 +524,25 @@ class LiveRun {
       await this.wait(p.timings.ask);
       this.answerBox(t);
       this.status(C.answering);
-      await this.wait(p.timings.answering);
+      // The Trace tab replays the recorded turn's events at the same scaled pace as the panel's steps.
+      this.traceTurn(t, 'recorded');
+      const pre = p.events.filter(e => e.type !== 'answer' && e.type !== 'judge');
+      const scale = p.judge ? p.timings.answering / Math.max(1, p.judge.t_ms) : 1;
+      let at = 0;
+      for (const ev of pre) {
+        const due = Math.min(p.timings.answering, ev.t_ms * scale);
+        await this.wait(Math.max(0, due - at));
+        if (this.disposed) return;
+        at = due;
+        this.traceEvent(t, ev);
+      }
+      await this.wait(Math.max(0, p.timings.answering - at));
       this.status(C.judging);
+      t.trace.judging();
       await this.wait(p.timings.judging);
       if (this.disposed) return;
+      for (const ev of p.events.filter(e => e.type === 'answer' || e.type === 'judge')) this.traceEvent(t, ev);
+      t.trace.finish();
       this.showAnswer(t);
       this.status(C.scoring);
       await this.wait(p.timings.scoring);
@@ -510,7 +565,11 @@ class LiveRun {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     const e = end || { status: 'stopped', stop_message: C.unavailable, items: [], judge: [], turns: this.turns.filter(t => t.shown).length };
-    for (const t of this.turns) if (!t.shown) this.turnEl(t.turn)?.remove();
+    clearInterval(this.ticker);
+    for (const t of this.turns) if (!t.shown) { this.turnEl(t.turn)?.remove(); t.trace?.remove(); }
+    // The Trace tab goes back to its usual view (the proof card, or the visitor's own runs); details bring turns back.
+    endMockTrace();
+    this.renderSub();
     this.turns = this.turns.filter(t => t.shown);
     if (e.items?.length) this.applyItems(e.items);
     for (const li of this.panel?.querySelectorAll('.mk-check li[data-state="active"], .mk-check li[data-state="pending"]') || []) this.setItem(li.dataset.item, 'not_asked');

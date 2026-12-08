@@ -66,6 +66,58 @@ export function typing(text, reduced = false) {
   return { ticks, perTick: Math.ceil(n / ticks), tickMs };
 }
 
+/* ---------------- sub-status: the step in flight, from its own events ---------------- */
+
+// After a step has shown nothing new for 2.5 s, the panel adds what is happening inside it, read from the events so
+// far (never a guess at what the model is thinking): the tool call or result the agent is on, the judge's metrics.
+export const SUB_AFTER_MS = 2500;
+export const SUB = {
+  planning: 'the AI recruiter is writing the question…',
+  asking: 'sending the question to the agent…',
+  starting: 'starting the agent loop…',
+  search: 'searching knowledge base…',
+  profile: 'reading the profile…',
+  timeline: 'reading the timeline…',
+  open: title => `opening ${title}…`,
+  read: title => `reading ${title}…`,
+  drafting: 'drafting answer…',
+  judging: 'judge scoring groundedness and relevance…',
+  scoring: 'checker comparing the answer with the goal…',
+};
+const PHASES = new Map([[LIVE_COPY.planning, 'planning'], [LIVE_COPY.asking, 'asking'], [LIVE_COPY.answering, 'answering'], [LIVE_COPY.judging, 'judging'], [LIVE_COPY.scoring, 'scoring']]);
+/** The step a status line names ("Peter's AI answering…" → answering), or null for one without a sub-status. */
+export const phaseOf = text => (String(text ?? '').startsWith('Planning next question') ? 'planning' : PHASES.get(text) ?? null);
+// Titles in a sub-status are cut at a word, without their own ellipsis (the sub-status ends in one).
+const short = t => { const s = String(t ?? '').trim(); return s.length > 48 ? s.slice(0, 48).replace(/\s+\S*$/, '') : s; };
+function firstTitle(result, titles) {
+  if (!result || typeof result !== 'object') return '';
+  const hit = Array.isArray(result.hits) ? result.hits[0] : null;
+  const entry = Array.isArray(result.entries) ? result.entries[0] : null;   // a recorded take's projected result
+  return short(hit?.title || titles[hit?.id] || entry?.title || titles[entry?.id] || result.title || titles[result.id] || '');
+}
+/**
+ * The sub-status of a step in flight: its phase, the last event its stream brought and how long ago, and the
+ * knowledge base's titles (id → title).
+ */
+export function subStatus(phase, lastEv, sinceEvMs = 0, titles = {}) {
+  if (phase === 'planning' || phase === 'asking' || phase === 'judging' || phase === 'scoring') return SUB[phase];
+  if (phase !== 'answering') return '';
+  const type = lastEv?.type;
+  if (type === 'tool_call') {
+    if (lastEv.tool === 'search_work') return SUB.search;
+    if (lastEv.tool === 'get_project') { const t = short(titles[lastEv.args?.id] || ''); return t ? SUB.open(t) : SUB.search; }
+    return lastEv.tool === 'get_timeline' ? SUB.timeline : SUB.profile;
+  }
+  if (type === 'tool_result') {
+    if (sinceEvMs >= SUB_AFTER_MS) return SUB.drafting;
+    if (lastEv.tool === 'get_profile') return SUB.profile;
+    const t = firstTitle(lastEv.result, titles);
+    return t ? SUB.read(t) : SUB.drafting;
+  }
+  if (type === 'plan' || type === 'answer') return SUB.drafting;
+  return SUB.starting;
+}
+
 /* ---------------- numbers ---------------- */
 
 export const fmtCost = usd => (usd == null || !Number.isFinite(usd) ? '—' : usd > 0 && usd < 0.005 ? '<$0.01' : `$${usd.toFixed(2)}`);
