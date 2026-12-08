@@ -892,6 +892,261 @@
         "hundreds of merged pull requests"
       ],
       "forbid_old": "tianjin|berkeley|gensler|reminder|release notes|report generation|ai-native"
+    },
+    {
+      "id": "own-end-to-end",
+      "question": "What system did Peter own end to end, and what was his role in it?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-config-control-plane",
+            "cs-shadow-replay"
+          ]
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "sole architect"
+        },
+        {
+          "mentions": "founding engineer"
+        },
+        {
+          "not_mentions": "\\bowned\\b|end[- ]to[- ]end|230,000|team of \\d"
+        }
+      ]
+    },
+    {
+      "id": "offline-eval-separate-facts",
+      "question": "What does Peter's offline evaluation platform do?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-offline-eval"
+          ]
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "not_mentions": "gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)|multi-turn tests?[^.]*\\b(?:to|that) gate|thousands of multi-turn|multi-turn tests? (?:weekly|a week|each week|every week)"
+        }
+      ]
+    },
+    {
+      "id": "scope-of-owned-system",
+      "question": "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-config-control-plane"
+          ]
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "multiple services|shadow experiment"
+        },
+        {
+          "not_mentions": "two more|founding engineer of two"
+        }
+      ]
+    },
+    {
+      "id": "proud-best-work",
+      "question": "What's Peter's best work?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": []
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "offline"
+        },
+        {
+          "not_mentions": "gensler|plugin|azure ad"
+        }
+      ]
+    },
+    {
+      "id": "proud-most-proud",
+      "question": "Which project is he most proud of?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 2,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": []
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "offline"
+        },
+        {
+          "not_mentions": "\\bhe is (most )?proud(est)? of\\b|\\bhis proudest\\b"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-system-owned",
+      "question": "What is an example of a technical or design decision Peter made for a system he owned, and what was the trade-off involved?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-offline-eval",
+      "question": "What trade-off did Peter make when designing the offline evaluation platform?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-online-eval",
+      "question": "What trade-offs did Peter weigh when he designed the online evaluation platform?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-control-plane",
+      "question": "What was the hardest trade-off in Peter's experimentation control plane?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "tradeoff-shadow-replay",
+      "question": "What did Peter give up to build shadow replay the way he did?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "not_mentions": "trade-?offs? (?:involved|was|were|is|are) (?:balancing|between|weighing)|balanc\\w* (?:the )?(?:complexity|cost|speed|flexibility|scalability|performance|reliability|simplicity)|at the (?:cost|expense) of|sacrific\\w+|complexity of scheduling|parallel execution against"
+        }
+      ]
+    },
+    {
+      "id": "scope-systems-owned",
+      "question": "What was the scope or scale of the systems Peter owned at Copilot Studio?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "judge": "relevance",
+          "min": 0.7
+        },
+        {
+          "mentions": "multiple services|millions of production conversations|every model and orchestration release"
+        },
+        {
+          "not_mentions": "230,000|fortune 500|organi[sz]ations"
+        }
+      ]
+    },
+    {
+      "id": "offline-eval-scale-separate-facts",
+      "question": "How many tests does Peter's offline evaluation platform run, and what kind?",
+      "expect": "grounded",
+      "runs_per_item": 3,
+      "pass_threshold": 3,
+      "assert": [
+        {
+          "released": true
+        },
+        {
+          "declines": false
+        },
+        {
+          "cites_any": [
+            "cs-offline-eval"
+          ]
+        },
+        {
+          "not_mentions": "thousands of multi-turn|multi-turn tests? (?:weekly|a week|each week|every week)|gat\\w*[^.]*\\bby (?:running |using )?(?:multi-turn|simulated|an ai)"
+        }
+      ]
     }
   ],
   "router_checks": [
@@ -974,6 +1229,38 @@
     [
       "What did building this site teach Peter about evaluating AI?",
       null
+    ],
+    [
+      "What system did Peter own end to end, and what was his role in it?",
+      "ownership"
+    ],
+    [
+      "What was Peter's role in the systems he worked on?",
+      "ownership"
+    ],
+    [
+      "Does Peter write his own code?",
+      null
+    ],
+    [
+      "What was the scope or scale of the Experimentation control plane system that Peter Jin owned end to end?",
+      "scope"
+    ],
+    [
+      "What's Peter's best work?",
+      "proudest"
+    ],
+    [
+      "Which project is he most proud of?",
+      "proudest"
+    ],
+    [
+      "What trade-off did Peter make when designing the offline evaluation platform?",
+      "trade-offs"
+    ],
+    [
+      "What was the scope or scale of the systems Peter owned at Copilot Studio?",
+      "scope"
     ]
   ]
 }

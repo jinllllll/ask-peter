@@ -168,7 +168,7 @@ Write exactly one row per requirement:
 - status: exactly "Evidenced" when the entries directly show everything the requirement asks; "Partly evidenced" when they show part of it; "Not evidenced" when they show none of it, when the requirement names a technology, language, tool, product or credential the entries never mention, or when it states a number (years, team size, scale) the entries don't show being reached. A requirement that offers alternatives ("Python or TypeScript", "Go/Rust") asks for any one of them: rate it on the alternative the entries show best, name that alternative in the evidence and never claim the others; it is "Not evidenced" only when the entries show none of them.
 - evidence: for "Evidenced" or "Partly evidenced", one sentence about Peter of at most 35 words, using only facts the entries state, with the entry id in square brackets right after it, e.g. "Peter was a founding engineer of an offline evaluation platform that gates every model and orchestration release [cs-offline-eval]." For "Partly evidenced", state only what the entries show. For "Not evidenced", "". If the evidence would have to say the entries don't mention the requirement's subject (its skill, technology, domain or task), the status is "Not evidenced".
 - citations: for "Evidenced" or "Partly evidenced", 1 or 2 objects {"id":"<entry id>","quote":"<3 to 12 words in a row, copied character for character from one field of that entry, nothing skipped or changed>"}; [] for "Not evidenced".
-Rules: cite only ids of the entries given, preferring that requirement's candidate_ids. Never add facts, numbers, dates, years, skills or tools the entries don't state, and don't repeat the requirement's own adjectives ("strong", "excellent", "expert") unless the entry says them. State Peter's role and title exactly as the entry words it, with its own object (e.g. "tech lead of the AI quality and experimentation platform", "sole architect", "founding engineer (one of 3)"), never shortened into a broader title (never "tech lead of Copilot Studio") and never upgraded ("worked on" is not "built", "built" is not "led"); don't claim a role the entry doesn't give him, and if the entry gives Peter a part of the work (e.g. "UI, MCP and data layer"), say that part, not that he built the whole (his part still counts as evidence for what the entry shows). Build the evidence from the entry's own words: its role as worded and the facts in the passage you quote, not a summary of them. Cite the entries whose own text states the requirement's subject; when two entries each show a different part of it, cite both. When a row cites more than one entry, attribute each fact to the entry that states it: one clause per entry, each about that entry's own system, with Peter's role in that clause worded exactly as that entry words it (or no role), and never describe one entry's system with another entry's facts (don't say a platform runs experiments that only another entry says are run). If one entry shows the whole requirement, cite only that strongest entry. No percentages, scores, rankings or overall verdicts, and nothing about whether Peter fits the role.
+Rules: cite only ids of the entries given, preferring that requirement's candidate_ids. Never add facts, numbers, dates, years, skills or tools the entries don't state, and don't repeat the requirement's own adjectives ("strong", "excellent", "expert") unless the entry says them. State Peter's role and title exactly as the entry words it, with its own object (e.g. "tech lead of the AI quality and experimentation platform", "sole architect", "founding engineer (one of 3)"), never shortened into a broader title (never "tech lead of Copilot Studio") and never upgraded ("worked on" is not "built", "built" is not "led"); don't claim a role the entry doesn't give him, and if the entry gives Peter a part of the work (e.g. "UI, MCP and data layer"), say that part as the work he did ("worked on the UI, MCP and data layer of the AI quality hub"), never as a title and never that he built or led the whole (his part still counts as evidence for what the entry shows). Build the evidence from the entry's own words: its role as worded and the facts in the passage you quote, not a summary of them. Cite the entries whose own text states the requirement's subject; when two entries each show a different part of it, cite both. When a row cites more than one entry, attribute each fact to the entry that states it: one clause per entry, each about that entry's own system, with Peter's role in that clause worded exactly as that entry words it (or no role), and never describe one entry's system with another entry's facts (don't say a platform runs experiments that only another entry says are run). If one entry shows every part of the requirement, cite only that strongest entry; when the requirement has two parts (e.g. "LLM-as-a-judge and judge calibration") and no one entry shows both, cite the entry that shows each part. For a skill, language or tool requirement, cite the skills entry alone unless another entry's own text names that skill, and add nothing unrelated to the requirement. No percentages, scores, rankings or overall verdicts, and nothing about whether Peter fits the role.
 
 Respond with JSON only: {"rows":[{"n":1,"status":"Evidenced","evidence":"<sentence>","citations":[{"id":"<entry id>","quote":"<exact words>"}]}]}`;
 
@@ -196,8 +196,27 @@ export function parseDraft(raw, n) {
     const status = statusOf(r.status);
     const citations = (Array.isArray(r.citations) ? r.citations : []).slice(0, 3)
       .filter(c => c && typeof c === 'object').map(c => ({ id: String(c.id ?? '').toLowerCase().trim(), quote: typeof c.quote === 'string' ? cap(c.quote, 300) : '' }));
-    return { n: i + 1, status: status ?? NOT, evidence: typeof r.evidence === 'string' ? r.evidence.trim().slice(0, 600) : '', citations, ...(status ? {} : { invalid: 'bad_status' }) };
+    return { n: i + 1, status: status ?? NOT, evidence: typeof r.evidence === 'string' ? partRoleGrammar(r.evidence.trim().slice(0, 600)) : '', citations, ...(status ? {} : { invalid: 'bad_status' }) };
   });
+}
+
+// An entry whose role is a part of the work rather than a title ("UI, MCP and data layer") reads as the work he did,
+// "Peter was UI, MCP and data layer (builder) of the hub" becomes "Peter worked on the UI, MCP and data layer of the hub" (never "built", which the entry doesn't say).
+const TITLE_ROLE = /\b(?:engineer|architect|lead|founder|manager|partner|designer|developer|scientist|owner|intern|contributor|director|head)\b/i;
+const PART_ROLES = ENTRIES.map(e => String(e.role ?? '').trim()).filter(r => r && !TITLE_ROLE.test(r))
+  .map(r => new RegExp(String.raw`\b(?:was|is|as) (?:the )?(${r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?: builder)? (?:of|for)\b`, 'gi'));
+export const partRoleGrammar = s => PART_ROLES.reduce((t, re) => t.replace(re, (m, part) => `${/^as /i.test(m) ? 'working on' : 'worked on'} the ${part} of`), s);
+
+/**
+ * A requirement that names a concept only some entries show (conceptPins: judge calibration or Cohen's kappa, A/B
+ * testing, technical direction) is at most "Partly evidenced" by a row that cites none of those entries: "LLM-as-a-judge
+ * and judge calibration" from an entry that never mentions calibration shows only part of it. The judge then checks
+ * the row as "partly shows".
+ */
+export function conceptCap(row, requirement) {
+  if (row.status !== 'Evidenced') return row;
+  const pins = conceptPins(requirement);
+  return pins.length && !row.ids.some(id => pins.includes(id)) ? { ...row, status: 'Partly evidenced', capped: 'concept_not_cited' } : row;
 }
 
 /* ---------------- 5. code checks on a row that claims evidence ---------------- */
@@ -839,7 +858,8 @@ export async function* runFit(jd, { llm: injected = null, meter = { started: 0, 
     trace.draft_retry = { rows: missing.length, filled: missing.filter(n => !parsed[n - 1].invalid).length };
   }
   const drafted = (parsed ?? reqs.map((_, i) => ({ n: i + 1, status: NOT, evidence: '', citations: [], invalid: 'invalid_json' })))
-    .map(r => alignQuotes({ ...r, ids: [...new Set([...extractCitations(r.evidence).cited, ...r.citations.map(c => c.id)])].filter(isEntryId) }));
+    .map(r => alignQuotes({ ...r, ids: [...new Set([...extractCitations(r.evidence).cited, ...r.citations.map(c => c.id)])].filter(isEntryId) }))
+    .map(r => conceptCap(r, reqs[r.n - 1]));
   yield { type: 'step', name: 'draft', state: 'done', t_ms: now(), latency_ms: dr.latency_ms, rows: drafted.length, claimed: drafted.filter(r => CLAIMS.has(r.status)).length };
 
   // 4. Code checks, then the judge on every row that still claims evidence.
