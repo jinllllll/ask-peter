@@ -214,6 +214,17 @@ test('caps: one live run per visitor cookie an hour, three per IP address, never
   assert.equal((await RL.checkAndCountMock('203.0.113.9', new Date('2026-12-08T11:00:00Z'), { visitorId: 'cookie-a', table: t })).ok, true, 'a new hour');
 });
 
+test('caps: a cookie-less start counts against the cookie it is issued, so coming back with it is the same visitor', async () => {
+  const t = memoryTable(), at = new Date('2026-12-08T10:10:00Z');
+  assert.equal((await RL.checkAndCountMock('198.51.100.7', at, { newVisitorId: 'cookie-new', table: t })).ok, true);
+  const back = await RL.checkAndCountMock('203.0.113.9', at, { visitorId: 'cookie-new', table: t });
+  assert.equal(back.limit, 'visitor', 'the issued cookie already used this hour');
+  assert.equal((await RL.checkAndCountMock('198.51.100.7', at, { table: t })).limit, 'visitor', 'and so did the address');
+  // A refused cookie-less request doesn't charge the cookie it would have been issued.
+  assert.equal((await RL.checkAndCountMock('198.51.100.7', at, { newVisitorId: 'cookie-other', table: t })).limit, 'visitor');
+  assert.equal((await RL.checkAndCountMock('203.0.113.77', at, { visitorId: 'cookie-other', table: t })).ok, true);
+});
+
 test('mock budget: $0.25 a day inside the site-wide cap; a run starts only with room for one; refusals hold nothing', async () => {
   const t = memoryTable(), at = new Date('2026-12-08T10:00:00Z'), pk = 'g-20261208';
   assert.equal(RL.MOCK_LIMITS.dailyUsd, 0.25);
@@ -426,6 +437,15 @@ test('caps, the budget and the switch: refused before any model call; switched o
   const second = await call(w, 'start', {});
   assert.deepEqual([second.status, second.body.limit], [429, 'visitor']);
   assert.ok(second.body.retry_after_s > 0);
+  // A first visit has no cookie; the start that issues one counts against it, so returning with it (from another
+  // address, past the IP bucket) is still the same visitor's second run this hour.
+  const w5 = world();
+  const first = await w5.h.start(req('mock/start', {}), ctx);
+  assert.equal(first.status, 201);
+  const setCookie = new Headers(first.headers).get('set-cookie');
+  assert.ok(setCookie, 'the first start issues a visitor cookie');
+  const back = await call(w5, 'start', {}, { headers: { cookie: setCookie.split(';')[0], 'x-forwarded-for': '203.0.113.50, 20.42.0.1' } });
+  assert.deepEqual([back.status, back.body.limit], [429, 'visitor']);
   const off = world({ enabled: false });
   assert.deepEqual([(await call(off, 'start', {})).status, (await call(off, 'start', {})).body.error], [503, 'disabled']);
   // The mock budget runs out between turns: the next reservation refuses and the run stops with "budget".

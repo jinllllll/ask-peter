@@ -80,7 +80,7 @@ export function fitHandlers({
     try {
       let rl;
       const tRl = performance.now();
-      try { rl = await limits.check(ip, new Date(), { visitorId: visitor?.id }); } catch (e) {
+      try { rl = await limits.check(ip, new Date(), { visitorId: visitor?.id, newVisitorId: visitor?.newId }); } catch (e) {
         ctx?.error?.('fit rate limiter unavailable');
         logRun('error');
         return json(503, UNAVAILABLE, issued);

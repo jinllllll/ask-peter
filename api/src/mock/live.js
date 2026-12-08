@@ -221,7 +221,7 @@ export function mockHandlers(over = {}) {
     if (!LIVE_GOALS.includes(goal)) { log('bad_request'); return json(400, { error: 'bad_goal', message: 'Live runs pursue the judge-wrong goal.' }, issued); }
     try { liveInterviewerPrompt(); liveChecker(); } catch { log('error'); return json(503, UNAVAILABLE, issued); }
     let rl;
-    try { rl = await deps.limits.check(clientIp(req).ip, new Date(t0), { visitorId: visitor?.id, minUsd: RUN_MIN_USD }); } catch {
+    try { rl = await deps.limits.check(clientIp(req).ip, new Date(t0), { visitorId: visitor?.id, newVisitorId: visitor?.newId, minUsd: RUN_MIN_USD }); } catch {
       log('error'); return json(503, UNAVAILABLE, issued);
     }
     if (!rl.ok) {

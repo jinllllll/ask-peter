@@ -115,7 +115,7 @@ const toHourEnd = at => 3600 - (at.getUTCMinutes() * 60 + at.getUTCSeconds());
  * cookies can't multiply one address's allowance past it. The visitor's own bucket is counted first, so a refused
  * visitor never uses up the shared backstop.
  */
-async function countVisitor(partition, ip, day, visitorId, perVisitor, perIp, at, t) {
+async function countVisitor(partition, ip, day, visitorId, perVisitor, perIp, at, t, newVisitorId = null) {
   const ipHash = visitorHash(ip, day);
   const visitor = visitorId ? `ck-${cookieHash(visitorId)}` : ipHash;
   const bucket = visitor.slice(0, 8);
@@ -124,6 +124,9 @@ async function countVisitor(partition, ip, day, visitorId, perVisitor, perIp, at
   if (await readCount(t, partition, `ip-${ipHash}`) >= perIp) return network;
   const v = await bump(partition, visitor, perVisitor, t);
   if (v > perVisitor) return { ok: false, limit: 'visitor', retryAfter: toHourEnd(at), bucket };
+  // A cookie-less request that is being issued a cookie: count it in that cookie's bucket too, so the visitor's next
+  // request (now carrying the cookie) doesn't start a fresh allowance on top of the IP-keyed one.
+  if (!visitorId && newVisitorId) await bump(partition, `ck-${cookieHash(newVisitorId)}`, perVisitor, t);
   const n = await bump(partition, `ip-${ipHash}`, perIp, t);
   if (n > perIp) return network;
   return { ok: true, visitorRemaining: Math.max(0, Math.min(perVisitor - v, perIp - n)), bucket };
@@ -133,14 +136,14 @@ async function countVisitor(partition, ip, day, visitorId, perVisitor, perIp, at
  * Counts one live question for this visitor and globally. `visitorId` is a verified visitor cookie's id, or absent.
  * Visitors are salted hashes (of the IP, daily-rotating, or of the cookie id); raw IPs and ids are never stored.
  */
-export async function checkAndCount(ip, at = new Date(), { visitorId = null, table: t = getTable() } = {}) {
+export async function checkAndCount(ip, at = new Date(), { visitorId = null, newVisitorId = null, table: t = getTable() } = {}) {
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
 
   // Spend first: a visitor shouldn't burn their hourly allowance when the day's budget is gone.
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter: secondsToUtcMidnight(at) };
 
-  const v = await countVisitor(`v-${hour}`, ip, day, visitorId, LIMITS.perVisitorPerHour, LIMITS.ipPerHour, at, t);
+  const v = await countVisitor(`v-${hour}`, ip, day, visitorId, LIMITS.perVisitorPerHour, LIMITS.ipPerHour, at, t, newVisitorId);
   if (!v.ok) return v;
   const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay, t);
   if (g > LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
@@ -255,13 +258,13 @@ export const FIT_LIMITS = {
 };
 
 /** Counts one fit check for this visitor (per UTC hour, keyed like checkAndCount), after checking both spend caps. */
-export async function checkAndCountFit(ip, at = new Date(), { visitorId = null, table: t = getTable() } = {}) {
+export async function checkAndCountFit(ip, at = new Date(), { visitorId = null, newVisitorId = null, table: t = getTable() } = {}) {
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
   const retryAfter = secondsToUtcMidnight(at);
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'fit-spend') >= Math.round(FIT_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
-  const v = await countVisitor(`f-${hour}`, ip, day, visitorId, FIT_LIMITS.perVisitorPerHour, FIT_LIMITS.ipPerHour, at, t);
+  const v = await countVisitor(`f-${hour}`, ip, day, visitorId, FIT_LIMITS.perVisitorPerHour, FIT_LIMITS.ipPerHour, at, t, newVisitorId);
   return v.ok ? { ok: true, visitorRemaining: v.visitorRemaining } : { ok: false, limit: v.limit, retryAfter: v.retryAfter };
 }
 
@@ -354,14 +357,14 @@ export const MOCK_LIMITS = {
  * Counts one live mock run for this visitor (per UTC hour, keyed like checkAndCount) after checking that both spend
  * rows have at least `minUsd` left (a run's typical cost with room to spare), so a run doesn't start only to stop.
  */
-export async function checkAndCountMock(ip, at = new Date(), { visitorId = null, minUsd = 0, table: t = getTable() } = {}) {
+export async function checkAndCountMock(ip, at = new Date(), { visitorId = null, newVisitorId = null, minUsd = 0, table: t = getTable() } = {}) {
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
   const retryAfter = secondsToUtcMidnight(at);
   if (await readMicro(t, `g-${day}`, 'spend') + Math.round(minUsd * 1e6) > Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'mock-spend') + Math.round(minUsd * 1e6) > Math.round(MOCK_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readCount(t, `g-${day}`, 'all') >= LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter };
-  const v = await countVisitor(`m-${hour}`, ip, day, visitorId, MOCK_LIMITS.perVisitorPerHour, MOCK_LIMITS.ipPerHour, at, t);
+  const v = await countVisitor(`m-${hour}`, ip, day, visitorId, MOCK_LIMITS.perVisitorPerHour, MOCK_LIMITS.ipPerHour, at, t, newVisitorId);
   return v.ok ? { ok: true } : { ok: false, limit: v.limit, retryAfter: v.retryAfter };
 }
 
