@@ -720,3 +720,19 @@ test('fitSnapshot / fitShareOffer: requirements and rows only, scrubbed, gaps re
     assert.ok(!stored.snapshot.includes('JD-CANARY'));
   } finally { delete process.env.SHARE_ENABLED; }
 });
+
+test('a part-role reads as what Peter built, never as a title', async () => {
+  const { partRoleGrammar } = await import('../api/src/fit.js');
+  assert.equal(partRoleGrammar('Peter was UI, MCP and data layer builder of the AI quality hub where people run A/B experiments.'), 'Peter worked on the UI, MCP and data layer of the AI quality hub where people run A/B experiments.');
+  assert.equal(partRoleGrammar('Peter was the UI, MCP and data layer for the AI quality hub.'), 'Peter worked on the UI, MCP and data layer of the AI quality hub.');
+  assert.equal(partRoleGrammar('Peter was sole architect of the control plane.'), 'Peter was sole architect of the control plane.', 'titles stay as they are');
+});
+
+test('a row that cites none of the entries a named concept needs is at most Partly evidenced', async () => {
+  const { conceptCap } = await import('../api/src/fit.js');
+  const req = 'Experience with LLM-as-a-judge and judge calibration';
+  assert.equal(conceptCap({ status: 'Evidenced', ids: ['cs-online-eval'] }, req).status, 'Partly evidenced');
+  assert.equal(conceptCap({ status: 'Evidenced', ids: ['cs-online-eval', 'this-site'] }, req).status, 'Evidenced');
+  assert.equal(conceptCap({ status: 'Evidenced', ids: ['skills'] }, 'Strong programming skills in Python or TypeScript').status, 'Evidenced', 'no concept, no cap');
+  assert.equal(conceptCap({ status: 'Not evidenced', ids: [] }, req).status, 'Not evidenced');
+});

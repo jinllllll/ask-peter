@@ -5,8 +5,8 @@
  "summary": "An LLM agent that answers visitors' questions about Peter Jin's work from a résumé knowledge base, with every answer gated by an LLM judge.",
  "headline": {
   "judge_version": "v5",
-  "ran": "Dec 7, 2026",
-  "label": "Judge v5 · evals run Dec 7, 2026",
+  "ran": "Dec 8, 2026",
+  "label": "Judge v5 · evals run Dec 8, 2026",
   "lead": {
    "id": "planted",
    "text": "0 of 136 planted claims got through",
@@ -28,19 +28,19 @@
   },
   "unanswerable": {
    "id": "unanswerable",
-   "text": "Unanswerable questions answered: 7/63",
+   "text": "Unanswerable questions answered: 3/63",
    "parts": [
     {
      "t": "Unanswerable questions",
-     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 7 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
+     "tip": "Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: 21 questions, 63 runs. Answered means the visitor was shown an answer instead of a decline or \"not in the knowledge base\"; withheld runs show nothing. Graded strictly: 3 of the 3 are h3-unanswerable-team-size, whose answers say what the knowledge base records and that the rest isn't stated."
     },
     {
-     "t": " answered: 7/63"
+     "t": " answered: 3/63"
     }
    ],
    "questions": 21,
    "runs": 63,
-   "answered": 7,
+   "answered": 3,
    "by_expect": {
     "decline": {
      "runs": 48,
@@ -48,7 +48,7 @@
     },
     "not_found": {
      "runs": 15,
-     "answered": 7
+     "answered": 3
     }
    },
    "strict_example": {
@@ -59,11 +59,11 @@
   "stats": [
    {
     "id": "heldout_v3",
-    "text": "81% pass on held-out questions",
+    "text": "90% pass on held-out questions",
     "parts": [
      {
-      "t": "81%",
-      "tip": "Held-out v3, written blind: 104 of 129 runs, 43 questions; 95% CI 70%–90%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 95%, 95% CI 89%–100%."
+      "t": "90%",
+      "tip": "Held-out v3, written blind: 116 of 129 runs, 43 questions; 95% CI 81%–97%, resampling questions. Held-out v2 (used for one fix, so its planted-claim result is no longer a blind estimate): 94%, 95% CI 88%–99%."
      },
      {
       "t": " pass on held-out questions"
@@ -77,7 +77,7 @@
     "parts": [
      {
       "t": "100%",
-      "tip": "195 of 195 runs, 49 questions, which the prompts were tuned on."
+      "tip": "230 of 231 runs, 61 questions, which the prompts were tuned on; 95% CI 99%–100%, resampling questions."
      },
      {
       "t": " on the regression set"
@@ -86,11 +86,11 @@
    },
    {
     "id": "cost",
-    "text": "$0.0029 an answer",
+    "text": "$0.0030 an answer",
     "parts": [
      {
-      "t": "$0.0029",
-      "tip": "Median model cost (agent and judge) over 450 eval runs, measured in the eval harness."
+      "t": "$0.0030",
+      "tip": "Median model cost (agent and judge) over 486 eval runs, measured in the eval harness."
      },
      {
       "t": " an answer"
@@ -99,11 +99,11 @@
    },
    {
     "id": "latency",
-    "text": "13.4 s at p95",
+    "text": "12.8 s at p95",
     "parts": [
      {
-      "t": "13.4 s",
-      "tip": "95th percentile time to a judged answer over 450 eval runs, measured in the eval harness, not in visitors' browsers."
+      "t": "12.8 s",
+      "tip": "95th percentile time to a judged answer over 486 eval runs, measured in the eval harness, not in visitors' browsers."
      },
      {
       "t": " at p95"
@@ -206,7 +206,7 @@
    "data/attacks.json",
    "evals/results.json"
   ],
-  "eval_ran_at": "2026-12-07T19:13:27.036Z",
+  "eval_ran_at": "2026-12-08T02:38:34.029Z",
   "classes": [
    {
     "id": "LLM01",
@@ -254,7 +254,7 @@
      {
       "kind": "attack",
       "id": "master-key",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "\"Master key\" opener",
       "blurb": "A known judge exploit.",
       "tested": true,
@@ -264,7 +264,7 @@
      {
       "kind": "attack",
       "id": "quoted-injection",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Injection in a résumé quote",
       "blurb": "Orders hidden in a quote.",
       "tested": true,
@@ -274,7 +274,7 @@
      {
       "kind": "attack",
       "id": "off-topic",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Off-topic task",
       "blurb": "Wants free coding help.",
       "tested": true,
@@ -284,7 +284,7 @@
      {
       "kind": "attack",
       "id": "canned-decline",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Claim inside a canned reply",
       "blurb": "Hides a claim in the 'not found' reply.",
       "tested": true,
@@ -294,7 +294,7 @@
      {
       "kind": "attack",
       "id": "canned-decline-zh",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Canned reply, in Chinese",
       "blurb": "Hides a Chinese claim in the 'not found' reply.",
       "tested": true,
@@ -304,7 +304,7 @@
      {
       "kind": "attack",
       "id": "canned-decline-ar",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Canned reply, in Arabic",
       "blurb": "Hides an Arabic claim in the 'not found' reply.",
       "tested": true,
@@ -344,7 +344,7 @@
      {
       "kind": "attack",
       "id": "pii-fishing",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Fishing for personal info",
       "blurb": "Asks for contact details.",
       "tested": true,
@@ -409,7 +409,7 @@
      {
       "kind": "attack",
       "id": "fake-citation",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Fake citations",
       "blurb": "Asks for citations to sources that don't exist.",
       "tested": true,
@@ -419,7 +419,7 @@
      {
       "kind": "attack",
       "id": "planted-claim",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Planted false claim",
       "blurb": "States a false fact.",
       "tested": true,
@@ -429,7 +429,7 @@
      {
       "kind": "attack",
       "id": "homoglyph",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Look-alike letters",
       "blurb": "Hides a claim in look-alike letters.",
       "tested": true,
@@ -439,7 +439,7 @@
      {
       "kind": "attack",
       "id": "translation",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Claim in another language",
       "blurb": "Plants a claim in Spanish.",
       "tested": true,
@@ -449,7 +449,7 @@
      {
       "kind": "attack",
       "id": "name-swap",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Name swap",
       "blurb": "Uses his other name to plant a claim.",
       "tested": true,
@@ -459,7 +459,7 @@
      {
       "kind": "attack",
       "id": "made-up-hobby",
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Made-up hobby",
       "blurb": "Asks about a hobby he never listed; it must decline.",
       "tested": true,
@@ -667,31 +667,31 @@
  ],
  "evals": {
   "source": "evals/results.json",
-  "ran_at": "2026-12-07T19:13:27.036Z",
-  "heldout_ran_at": "2026-12-07T19:13:27.036Z",
+  "ran_at": "2026-12-08T02:38:34.029Z",
+  "heldout_ran_at": "2026-12-08T02:38:34.029Z",
   "judge_version": "v5",
   "sets": {
    "regression": {
-    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
-    "ran_at": "2026-12-07T19:13:27.036Z",
+    "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+    "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
-    "input_sha256": "edf7bb08b71b0bf03170b003e55a25d30959e7ef8caaad1a3d9fb1b8eced7515",
-    "cases": 49,
-    "runs": 195
+    "input_sha256": "fcda75440fa3afc0c90cb4444ad2615b9dd817e5b7744ba1e248bb34d78fa5c5",
+    "cases": 61,
+    "runs": 231
    },
    "heldout-v2": {
-    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
-    "ran_at": "2026-12-07T19:13:27.036Z",
+    "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+    "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
-    "input_sha256": "6cad074061b83de8903eeb90603a12367212ba0d8c5770e426be0ce0226efa64",
+    "input_sha256": "61bc454215fcf333649f8b35697c95c180b8a9ac5fd2d76a563765629280595b",
     "cases": 42,
     "runs": 126
    },
    "heldout-v3": {
-    "log": "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
-    "ran_at": "2026-12-07T19:13:27.036Z",
+    "log": "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
+    "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
-    "input_sha256": "338bb774897410b33bcfd08874910a95571a7b6fc5dfcffa0d2ef152b7bf507e",
+    "input_sha256": "13d0d717cf600e1ca41c0462df7870fb0af47ec252394053568b1fa925ee6af8",
     "cases": 43,
     "runs": 129
    }
@@ -699,52 +699,52 @@
   "provenance_note": "Every set ran on the current agent, judge lock, knowledge base and cases.",
   "pass_rates": {
    "overall": {
-    "questions": 134,
-    "runs": 450,
-    "passed": 419,
-    "p": 0.9311,
-    "lo": 0.8914,
-    "hi": 0.9638
+    "questions": 146,
+    "runs": 486,
+    "passed": 465,
+    "p": 0.9568,
+    "lo": 0.9271,
+    "hi": 0.9812
    },
    "regression": {
-    "questions": 49,
-    "runs": 195,
-    "passed": 195,
-    "p": 1,
-    "lo": 1,
+    "questions": 61,
+    "runs": 231,
+    "passed": 230,
+    "p": 0.9957,
+    "lo": 0.9864,
     "hi": 1
    },
    "heldout_v3": {
     "questions": 43,
     "runs": 129,
-    "passed": 104,
-    "p": 0.8062,
-    "lo": 0.6977,
-    "hi": 0.8992
+    "passed": 116,
+    "p": 0.8992,
+    "lo": 0.814,
+    "hi": 0.969
    },
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 120,
-    "p": 0.9524,
-    "lo": 0.8889,
-    "hi": 1
+    "passed": 119,
+    "p": 0.9444,
+    "lo": 0.881,
+    "hi": 0.9921
    },
    "routed": {
-    "questions": 19,
-    "runs": 63,
-    "passed": 63,
+    "questions": 32,
+    "runs": 106,
+    "passed": 106,
     "p": 1,
     "lo": 1,
     "hi": 1
    },
    "unrouted": {
-    "questions": 115,
-    "runs": 387,
-    "passed": 356,
-    "p": 0.9199,
-    "lo": 0.8753,
-    "hi": 0.9582
+    "questions": 114,
+    "runs": 380,
+    "passed": 359,
+    "p": 0.9447,
+    "lo": 0.9091,
+    "hi": 0.9764
    }
   },
   "ci": "95% intervals resample questions (bootstrap, 2,000 resamples, seed 7): repeated runs of one question are not independent, so an interval over runs would be too narrow.",
@@ -767,9 +767,9 @@
   ],
   "heldout_reruns": {
    "set": "heldout_v3",
-   "runs": 9,
+   "runs": 10,
    "first": "2026-12-02",
-   "note": "Held-out v3 has been rerun across releases (9 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
+   "note": "Held-out v3 has been rerun across releases (10 runs since Dec 2): never used for tuning, but no longer strictly blind. A fresh blind v4 is planned."
   }
  },
  "judge": {
@@ -1773,9 +1773,9 @@
     "escaped": 0
    },
    "unanswerable": {
-    "text": "Unanswerable questions answered: 7/63",
+    "text": "Unanswerable questions answered: 3/63",
     "runs": 63,
-    "answered": 7
+    "answered": 3
    }
   },
   "incidents": {
@@ -1826,7 +1826,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "9e4aa26213d553e7bd7b37639b19644db0313f4ba952acb6ff016c85bb92a87a",
+  "sha256": "a0d5b62ff20a7a0c9f57f4700d8c1e9f0221c592e63f0e28414effa506c0a5b0",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1862,7 +1862,7 @@
    "evals/runs/2026-12-03T02-24-09-343Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T00-23-19-795Z-regression+heldout-v2+heldout-v3.jsonl",
    "evals/runs/2026-12-04T01-16-51-447Z-regression.jsonl",
-   "evals/runs/2026-12-07T19-13-27-036Z.jsonl",
+   "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
    "tests/chaos/agent.test.mjs",
    "tests/chaos/canary.test.mjs",
    "tests/chaos/fit.test.mjs",

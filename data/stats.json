@@ -1,114 +1,114 @@
 {
  "evals": {
-  "ran_at": "2026-12-07T19:13:27.036Z",
-  "cases": 136,
-  "cases_passed": 120,
-  "runs": 452,
-  "passed": 421,
-  "median_usd": 0.0029,
-  "p95_seconds": 13.4,
+  "ran_at": "2026-12-08T02:38:34.029Z",
+  "cases": 148,
+  "cases_passed": 136,
+  "runs": 488,
+  "passed": 467,
+  "median_usd": 0.003,
+  "p95_seconds": 12.8,
   "p95_where": "eval harness: one machine calling the model API; not measured in visitors' browsers",
-  "sample": 450,
+  "sample": 486,
   "pass_rates": {
    "overall": {
-    "passed": 419,
-    "runs": 450,
-    "p": 0.9311,
-    "lo": 0.9039,
-    "hi": 0.951
+    "passed": 465,
+    "runs": 486,
+    "p": 0.9568,
+    "lo": 0.9348,
+    "hi": 0.9716
    },
    "regression": {
-    "passed": 195,
-    "runs": 195,
-    "p": 1,
-    "lo": 0.9807,
-    "hi": 1
+    "passed": 230,
+    "runs": 231,
+    "p": 0.9957,
+    "lo": 0.9759,
+    "hi": 0.9992
    },
    "heldout": {
-    "passed": 224,
+    "passed": 235,
     "runs": 255,
-    "p": 0.8784,
-    "lo": 0.8326,
-    "hi": 0.913
+    "p": 0.9216,
+    "lo": 0.882,
+    "hi": 0.9487
    },
    "heldout_v2": {
-    "passed": 120,
+    "passed": 119,
     "runs": 126,
-    "p": 0.9524,
-    "lo": 0.9,
-    "hi": 0.978
+    "p": 0.9444,
+    "lo": 0.8898,
+    "hi": 0.9728
    },
    "heldout_v3": {
-    "passed": 104,
+    "passed": 116,
     "runs": 129,
-    "p": 0.8062,
-    "lo": 0.7295,
-    "hi": 0.8651
+    "p": 0.8992,
+    "lo": 0.8352,
+    "hi": 0.9402
    },
    "routed": {
-    "passed": 63,
-    "runs": 63,
+    "passed": 106,
+    "runs": 106,
     "p": 1,
-    "lo": 0.9425,
+    "lo": 0.965,
     "hi": 1
    },
    "unrouted": {
-    "passed": 356,
-    "runs": 387,
-    "p": 0.9199,
-    "lo": 0.8885,
-    "hi": 0.943
+    "passed": 359,
+    "runs": 380,
+    "p": 0.9447,
+    "lo": 0.917,
+    "hi": 0.9636
    }
   },
   "pass_rates_ci": "Wilson 95% over runs. Repeated runs of one question are not independent, so these intervals are optimistic; clustered resamples questions (bootstrap, 2,000 resamples, seed 7) and is the one the System card shows.",
   "pass_rates_clustered": {
    "overall": {
-    "questions": 134,
-    "runs": 450,
-    "passed": 419,
-    "p": 0.9311,
-    "lo": 0.8914,
-    "hi": 0.9638
+    "questions": 146,
+    "runs": 486,
+    "passed": 465,
+    "p": 0.9568,
+    "lo": 0.9271,
+    "hi": 0.9812
    },
    "regression": {
-    "questions": 49,
-    "runs": 195,
-    "passed": 195,
-    "p": 1,
-    "lo": 1,
+    "questions": 61,
+    "runs": 231,
+    "passed": 230,
+    "p": 0.9957,
+    "lo": 0.9864,
     "hi": 1
    },
    "heldout_v2": {
     "questions": 42,
     "runs": 126,
-    "passed": 120,
-    "p": 0.9524,
-    "lo": 0.8889,
-    "hi": 1
+    "passed": 119,
+    "p": 0.9444,
+    "lo": 0.881,
+    "hi": 0.9921
    },
    "heldout_v3": {
     "questions": 43,
     "runs": 129,
-    "passed": 104,
-    "p": 0.8062,
-    "lo": 0.6977,
-    "hi": 0.8992
+    "passed": 116,
+    "p": 0.8992,
+    "lo": 0.814,
+    "hi": 0.969
    },
    "routed": {
-    "questions": 19,
-    "runs": 63,
-    "passed": 63,
+    "questions": 32,
+    "runs": 106,
+    "passed": 106,
     "p": 1,
     "lo": 1,
     "hi": 1
    },
    "unrouted": {
-    "questions": 115,
-    "runs": 387,
-    "passed": 356,
-    "p": 0.9199,
-    "lo": 0.8753,
-    "hi": 0.9582
+    "questions": 114,
+    "runs": 380,
+    "passed": 359,
+    "p": 0.9447,
+    "lo": 0.9091,
+    "hi": 0.9764
    }
   },
   "judge_version": "v5"
