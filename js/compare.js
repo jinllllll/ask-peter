@@ -107,13 +107,14 @@ export async function renderCompare() {
   all = slices(index);
   if (all.length < 2) { el.innerHTML = html`<p>There aren't two eval runs to compare yet.</p>`; return; }
   const d = defaultPair(index) || { a: all[1].key, b: all[0].key };
+  // The controls first, then what they do.
   el.innerHTML = html`
-    <p class="ab-note">Both runs must use the same question set: runs of different sets are never paired, and when a set gained or lost questions between runs, only the questions both have are compared.</p>
     <div class="ab-pick">
       <label class="ab-field"><span>Run A (before)</span><select id="ab-a">${options(d.a)}</select></label>
       <label class="ab-field"><span>Run B (after)</span><select id="ab-b">${options(d.b)}</select></label>
       <button type="button" class="btn soft sm ab-swap" id="ab-swap">Swap A and B</button>
     </div>
+    <p class="ab-note">See which questions flipped between two runs of the same question set and how the judge's scores moved. From the committed run logs; nothing runs live. Runs of different sets are never paired, and when a set gained or lost questions between runs, only the questions both have are compared. <a href="#/system-card">Back to the System card</a></p>
     <div id="ab-out" class="ab-out" aria-live="polite">${skeleton('Loading the two runs', 4)}</div>`;
   el.dataset.done = '1';
   $('#ab-a').addEventListener('change', update);

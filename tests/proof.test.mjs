@@ -60,6 +60,13 @@ test('five short lines, each with evidence, from committed data only', () => {
   for (const f of ['js/proof.js', 'js/proof-lines.js']) assert.doesNotMatch(text(f), /\/api\/|fetch\(|calibration/, `${f} calls no API`);
 });
 
+test("the System card's copy leaves out the judge gate line, which would repeat its headline", () => {
+  const ids = h => [...String(h).matchAll(/data-proof="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids(proofHtml(card.proof)), ['judge', 'incidents', 'leak-guard', 'ci', 'uptime']);
+  assert.deepEqual(ids(proofHtml(card.proof, { skip: ['judge'] })), ['incidents', 'leak-guard', 'ci', 'uptime']);
+  assert.match(text('js/system-card.js'), /renderProof\(\$\('#sc-proof'\), sc, \{ skip: \['judge'\] \}\)/);
+});
+
 test('the leak guard line names no counts, secrets or specifics', () => {
   const l = proofLines(card.proof).find(x => x.id === 'leak-guard');
   const all = [l.text, ...l.links.map(x => `${x.label} ${x.href}`)].join(' ');

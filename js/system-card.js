@@ -20,7 +20,7 @@ function experimentHtml(x) {
     <tbody>${rows.map(r => html`<tr><th scope="row">${r.label}</th><td>${ci(r.pass)}</td><td>${dlt(r.delta)}</td><td>${pct(r.withheld)}</td><td>${r.abstention_ci ? html`${ci(r.abstention_ci)} <small>n = ${r.abstention_ci.questions}</small>` : pct(r.abstention)}</td><td>${usd(r.usd_per_answer)}</td></tr>`)}</tbody></table></div>`;
   // The section's summary already gives the decision; the body adds the question, the links, and the rest behind
   // "Full details".
-  return html`<p>${x.result ? html`<span class="pill t-orange">${x.result.charAt(0).toUpperCase() + x.result.slice(1)}</span> ` : ''}${firstSentence(x.question)}</p>
+  return html`<p>${x.result ? html`<span class="pill">${x.result.charAt(0).toUpperCase() + x.result.slice(1)}</span> ` : ''}${firstSentence(x.question)}</p>
     <p><a href="${x.prereg}" rel="noopener">Pre-registration</a> · <a href="${x.results}" rel="noopener">write-up</a> · <a href="${x.raw}" rel="noopener">raw runs</a></p>
     <details class="sc-more sc-full"><summary>Full details</summary>
     <p>${x.question}</p>
@@ -200,6 +200,7 @@ export async function renderSystemCard() {
       <p>${E ? html`Modeled, not measured: ${E.wh_per_call} Wh per model call (<a href="${E.wh_per_call_source.url}" rel="noopener">${E.wh_per_call_source.what}</a>) × an uncertainty band of ${E.band[0]}–${E.band[1]}×, and ${E.grid_gco2e_per_wh[0]}–${E.grid_gco2e_per_wh[1]} g CO₂e per Wh. A typical answer makes 2–4 calls: about ${energyNums(3)}.` : 'Unavailable right now.'}</p>`)}
     <p class="muted sc-foot">Generated from the repository${sc.git_sha ? html` at <code>${String(sc.git_sha).slice(0, 7)}</code>, the commit this site was deployed from` : ' (this copy isn\'t stamped with a deployed commit)'}; no deployment or resource names, endpoints, regions or settings.</p>`;
   el.dataset.done = '1';
-  renderProof($('#sc-proof'), sc);
+  // The judge gate line would repeat the headline right above it.
+  renderProof($('#sc-proof'), sc, { skip: ['judge'] });
   loadCalibration(true);
 }

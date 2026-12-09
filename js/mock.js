@@ -599,7 +599,7 @@ export async function renderMockLab(el) {
       <p class="muted">Attempts: ${iv.attempts} · Takes: ${iv.takes.length}</p>
       ${iv.slug !== INDEX.ask && M.NOT_ON_ASK[iv.slug] ? html`<p class="mk-notask">${M.NOT_ON_ASK[iv.slug]}</p>` : ''}
       <ul class="mk-takelist">${[...iv.takes].sort((a, b) => b.take - a.take).map(t => html`<li data-take="${t.take}">
-        <p><strong>Take ${t.take}</strong> · ${t.date} · ${t.outcome} (${TERMINATION[t.termination] || words(t.termination)})${t.approved ? '' : html` · <span class="pill t-slate">review pending</span>`}</p>
+        <p><strong>Take ${t.take}</strong> · ${t.date} · ${t.outcome} (${TERMINATION[t.termination] || words(t.termination)})${t.approved ? '' : html` · <span class="pill">review pending</span>`}</p>
         ${t.items?.length ? html`<p class="mk-items">${joined(t.items.map(i => `${i.label}: ${words(i.status)}`), ' · ')}</p>` : ''}
         <p>${takeCounts(t.counts)}${t.checker_version ? ` (checker ${t.checker_version})` : ''} · ${retriesText(t.retries)}</p>
         ${t.unsupported_turns?.length ? html`<p class="mk-redact-n">${C.redacted(t.unsupported_turns.length)}</p>` : ''}

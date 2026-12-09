@@ -92,7 +92,7 @@ export function renderFit() {
       <label class="fit-label" for="fit-jd">Job description</label>
       <textarea id="fit-jd" name="jd" rows="9" maxlength="${JD_MAX}" placeholder="Paste the role's job description here." aria-describedby="fit-hint"></textarea>
       <p class="fit-hint" id="fit-hint"><span class="fit-count"><span id="fit-n">0</span> / ${JD_MAX.toLocaleString('en-US')}</span> · Links, emails and phone numbers are removed. Nothing is stored. 1 live check an hour.</p>
-      <div class="fit-actions"><button type="submit" class="btn primary" id="fit-go">Check fit</button><a class="btn ghost sm" href="#/">Back to Ask</a></div>
+      <div class="fit-actions"><button type="submit" class="btn primary" id="fit-go">Check fit</button><a class="btn soft sm" href="#/">Back to Ask</a></div>
     </form>
     <ol class="fit-steps" id="fit-steps" hidden></ol>
     <div class="fit-out" id="fit-out" aria-live="polite"></div>
@@ -226,7 +226,7 @@ function shareOpen(btn) {
     <p class="share-h" id="fit-share-h" tabindex="-1">Share this fit check</p>
     <p class="share-consent">Publishes the rows, Honest gaps and judge stamp at a public link, never the job description.</p>
     <label class="share-days">Keep the link for <select class="share-ttl">${DAYS.map(d => html`<option value="${d}"${d === 30 ? ' selected' : ''}>${d} days</option>`)}</select></label>
-    <div class="share-actions"><button type="button" class="btn primary sm" data-fit="share-go">Confirm and publish</button><button type="button" class="btn ghost sm" data-fit="share-cancel">Cancel</button></div>
+    <div class="share-actions"><button type="button" class="btn primary sm" data-fit="share-go">Confirm and publish</button><button type="button" class="btn soft sm" data-fit="share-cancel">Cancel</button></div>
     <p class="share-status" role="status"></p></div>`;
   $('#fit-share-h').focus({ preventScroll: true });
 }

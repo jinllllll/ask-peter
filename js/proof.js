@@ -7,13 +7,16 @@ import { proofHtml } from './proof-lines.js';
 let cardP = null;
 const loadCard = () => (cardP ??= getJson('data/system_card.json').catch(e => { cardP = null; throw e; }));
 
-/** Renders the card into `el` (it has a .proof-body). `card` is data/system_card.json if the caller already has it. */
-export async function renderProof(el, card) {
+/**
+ * Renders the card into `el` (it has a .proof-body). `card` is data/system_card.json if the caller already has it; `skip`
+ * leaves lines out (the System card skips the judge gate line: its headline already says it).
+ */
+export async function renderProof(el, card, { skip = [] } = {}) {
   if (!el) return;
   const body = el.querySelector('.proof-body');
   let p;
   try { p = (card || await loadCard()).proof; } catch { p = null; }
-  body.innerHTML = p ? proofHtml(p) : html`<p class="muted">Couldn't load this right now.</p>`;
+  body.innerHTML = p ? proofHtml(p, { skip }) : html`<p class="muted">Couldn't load this right now.</p>`;
 }
 
 // A site link with a target (an incident in the Judge Lab's log) opens it once that page has rendered it.
