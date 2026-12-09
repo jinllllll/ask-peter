@@ -111,7 +111,8 @@ button, input { font: inherit; color: inherit; }
 }
 :is(.chip, .next-q, .msg-foot .cite, .fit-src, .cf-chip):hover { border-color: var(--text-2); }
 /* A chosen chip (the current question, the picked contact choice): near-black border on grey, like the current rail item. */
-:is(.chip[aria-current], .cf-chip[aria-checked="true"], .fb-kind input:checked + span) { border-color: var(--text); color: var(--text); font-weight: 600; background: var(--card-2); }
+/* selected: border and fill only, never a heavier weight (a wider label would reflow the row) */
+:is(.chip[aria-current], .cf-chip[aria-checked="true"], .fb-kind input:checked + span) { border-color: var(--text); color: var(--text); background: var(--card-2); }
 a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .linkish { border: 0; background: none; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 /* Phones: every link and button is a 44 px tall target. A link in running text gets there with vertical padding,
