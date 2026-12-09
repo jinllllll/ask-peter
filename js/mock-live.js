@@ -1,5 +1,6 @@
-// The live mock interview on Ask (design: PR T). The "▶ Mock interview" chip starts a live run, orchestrated here as
-// short requests (api/src/mock/live.js): POST /api/mock/start, then per turn POST /api/mock/next (the interviewer plans
+// The live agent eval on Ask (design: PR T). The "▶ Watch an AI agent interview my AI" card starts a live run,
+// orchestrated here as short requests (api/src/mock/live.js): POST /api/mock/start, then per turn POST /api/mock/next
+// (the interviewer plans
 // the question), POST /api/ask with the turn's signed token (the real agent, gate and stream), POST /api/mock/check (the
 // goal checker scores the turn), and the next turn starts by itself 1.5 s after the check lands. A slim "Interviewer
 // agent" panel beside the chat (above it on phones) shows the goal, the live checklist and the real current step.
@@ -13,7 +14,7 @@ import { srStatus, withheldHtml, countContactClick, mockTraceTurn, showMockTrace
 import { NEXT_COPY, contactPrefill } from './followups.js';
 import * as M from './mock-model.js';
 import * as L from './mock-live-model.js';
-import { loadIndex, playableTake, interviewOf, loadTake, reviewOverlay, answerHtml, detailsHtml, inChat, ROBOT, loadTitles, toLab, scrollToTop } from './mock.js';
+import { loadIndex, playableTake, interviewOf, loadTake, reviewOverlay, answerHtml, detailsHtml, inChat, ROBOT, loadTitles, toLab, scrollToTop, ctaSubLine } from './mock.js';
 
 const C = L.LIVE_COPY, MC = M.MOCK_COPY;
 // Read live, never cached: a visitor can switch reduced motion while a run plays.
@@ -24,7 +25,7 @@ const MAX_TURNS = 4;
 
 let current = null, seq = 0;
 
-/** The chip (and its "Ask next" twin): a running card comes back into view and plays on; otherwise a new run starts. */
+/** The Ask page's button card: a running card comes back into view and plays on; otherwise a new run starts. */
 export async function chipClicked(slug) {
   if (current && !current.ended && current.el?.isConnected) {
     current.expand();
@@ -83,6 +84,7 @@ class LiveRun {
       this.checklist = res.body.checklist?.length ? res.body.checklist : this.checklist;
       this.renderChecklist();
       this.setMode();
+      ctaSubLine();
       return this.liveTurn();
     }
     return this.playRecorded(L.fallbackLabel(res?.body, res?.status));
@@ -139,10 +141,10 @@ class LiveRun {
     el.className = 'mk mk-live';
     el.id = this.id;
     el.dataset.slug = this.slug;
-    el.setAttribute('aria-label', `${MC.title}: ${this.iv?.goal || ''}`);
+    el.setAttribute('aria-label', `${MC.titleLive}: ${this.iv?.goal || ''}`);
     el.innerHTML = html`
-      <div class="mk-bar" role="group" aria-label="${MC.title} controls">
-        <button type="button" class="mk-title" aria-expanded="true" aria-controls="${this.id}-body"><span class="mk-title-t">${MC.title}</span></button>
+      <div class="mk-bar" role="group" aria-label="${MC.titleLive} controls">
+        <button type="button" class="mk-title" aria-expanded="true" aria-controls="${this.id}-body"><span class="mk-title-t">${MC.titleLive}</span></button>
         <span class="mk-mode" data-mode="pending"></span>
         <span class="mk-prog"><span aria-hidden="true">0/${MAX_TURNS}</span><span class="sr-only">Turn 0 of ${MAX_TURNS}</span></span>
         <span class="mk-dot" aria-hidden="true">·</span>
@@ -226,6 +228,8 @@ class LiveRun {
   }
   applyItems(items) { for (const i of items || []) this.setItem(i.item, i.status === 'not_asked' ? (this.ended ? 'not_asked' : 'pending') : i.status); }
 
+  title() { return this.mode === 'recorded' ? MC.title : MC.titleLive; }
+
   setMode() {
     const live = this.mode === 'live';
     for (const m of [this.el.querySelector('.mk-mode'), this.panel?.querySelector('.mk-agent-mode')]) {
@@ -234,6 +238,11 @@ class LiveRun {
       m.textContent = live ? C.live : C.recorded;
     }
     this.el.dataset.mode = this.mode;
+    // A recorded take playing is a recorded agent eval, never a live one.
+    const title = this.title();
+    this.el.setAttribute('aria-label', `${title}: ${this.iv?.goal || ''}`);
+    this.el.querySelector('.mk-bar').setAttribute('aria-label', `${title} controls`);
+    this.el.querySelector('.mk-title-t').textContent = title;
     this.el.querySelector('.mk-sub').textContent = live ? C.sub : this.label;
     this.fit?.();
   }
@@ -493,6 +502,7 @@ class LiveRun {
   async playRecorded(label) {
     this.mode = 'recorded';
     this.label = label;
+    ctaSubLine(label);
     const meta = playableTake(this.slug);
     let loaded = null;
     try { loaded = meta ? await loadTake(meta) : null; } catch { loaded = null; }
@@ -582,7 +592,7 @@ class LiveRun {
     this.progress(this.turns.length);
     const box = this.el.querySelector('.mk-end');
     box.innerHTML = this.endHtml(e);
-    if (document.body.dataset.route === 'ask') srStatus.textContent = `${MC.title}: ${L.verdictHeadline(e)}.`;
+    if (document.body.dataset.route === 'ask') srStatus.textContent = `${this.title()}: ${L.verdictHeadline(e)}.`;
     this.reveal(box.firstElementChild);
     this.renderStats(box.querySelector('.mk-vs-body'));
   }
@@ -610,7 +620,7 @@ class LiveRun {
       ${list.length ? html`<ul class="mk-bullets">${list.map(b => b.kind === 'quote'
         ? html`<li><strong>${b.label}:</strong> “${b.quote}” <button type="button" class="linkish mk-goto" data-turn="${b.turn}">Turn ${b.turn}</button></li>`
         : html`<li><strong>${b.label}:</strong> ${b.topic}. ${MC.askPeter}</li>`)}</ul>` : ''}
-      <p class="mk-actions"><button type="button" class="btn primary sm mk-talk" data-open="contact" data-prefill="${contactPrefill(MC.topic)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button><button type="button" class="btn soft sm mk-own">${MC.askOwn}</button></p>
+      <p class="mk-actions"><button type="button" class="btn primary sm mk-talk" data-open="contact" data-prefill="${contactPrefill(this.mode === 'recorded' ? MC.topic : MC.topicLive)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button><button type="button" class="btn soft sm mk-own">${MC.askOwn}</button></p>
       <p class="mk-endfoot"><button type="button" class="linkish mk-copy">${MC.copy}</button> <span aria-hidden="true">·</span> <a class="mk-how" href="#/lab">${MC.howItWorks}</a></p>
       <p class="sr-only mk-copy-status" role="status"></p>
       <section class="mk-vs" aria-labelledby="${this.id}-vs"><h5 id="${this.id}-vs">${C.vs}</h5><div class="mk-vs-body"><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span></div></div></section>
@@ -653,7 +663,7 @@ function statsHtml(s) {
   return html`<ul class="mk-vs-list">${lines.map(l => html`<li data-key="${l.key}"><span class="mk-eval-k">${l.label}</span> ${l.value}${l.note ? html` <span class="muted">(${l.note})</span>` : ''}</li>`)}</ul>`;
 }
 
-/** The Judge Lab's "Live mock interviews" card: the method, every live run's aggregates and the last 20 runs (no text). */
+/** The Judge Lab's "Live agent evals" card: the method, every live run's aggregates and the last 20 runs (no text). */
 export async function renderLiveLab(el) {
   if (!el || el.dataset.done) return;
   let goals = {};
@@ -662,9 +672,9 @@ export async function renderLiveLab(el) {
   const last = (s?.last || []).map(L.runLine);
   el.innerHTML = html`<div class="mk-lab mk-live-lab">
     <ul class="mk-method">
-      <li>The "▶ Mock interview" chip on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
+      <li>The "▶ Watch an AI agent interview my AI" button on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
       <li>My AI answers through the same agent, judge and release gate as a typed question; then the goal checker scores that turn, with code verifying every quote.</li>
-      <li>Each run keeps only its outcome here, with no text. Live runs are capped (one an hour per visitor, a small daily budget); past a cap the chip plays the recorded take, labeled.</li>
+      <li>Each run keeps only its outcome here, with no text. Live runs are capped (one an hour per visitor, a small daily budget); past a cap the button plays the recorded take, labeled.</li>
     </ul>
     ${statsHtml(s)}
     ${s ? html`<p class="mk-lab-h">Last ${last.length || ''} live runs</p>${last.length ? html`<table class="mk-runs"><thead><tr><th scope="col">Date</th><th scope="col">Goal</th><th scope="col">Outcome</th><th scope="col">Turns</th></tr></thead>

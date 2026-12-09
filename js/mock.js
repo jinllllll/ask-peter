@@ -1,6 +1,7 @@
-// The recorded mock interview player (design §3 and §12): a recorded take of an AI recruiter questioning my AI, played
+// The recorded agent eval player (design §3 and §12): a recorded take of an AI recruiter questioning my AI, played
 // in the Ask chat as one collapsible group card from its permalinks (#/mock/<slug>, opened paused) and the Judge Lab,
-// with its end card and the Lab's "Mock interviews" card. The pinned chip that starts an interview runs it live
+// with its end card and the Lab's "Recorded agent evals" card. The Ask page's button card ("▶ Watch an AI agent
+// interview my AI") runs the interview live
 // (js/mock-live.js, which falls back to the recorded take through its own UI when live runs are capped or off). The
 // player makes no network call beyond static files and the anonymous "Talk to Peter about this" click count.
 // The pure parts (pacing, the review overlay, the end card's text, Copy summary) are in js/mock-model.js.
@@ -73,65 +74,63 @@ let titlesP = null;
 export const loadTitles = () => (titlesP ??= getJson('data/resume.json').then(r => { S.resume ??= r; return Object.fromEntries(r.entries.map(e => [e.id, e.title])); })
   .catch(() => { titlesP = null; return {}; }));
 
-// Session flags (played, offered in "Ask next"): booleans only, in sessionStorage; memory when storage is off.
-const FLAGS = 'pj-mock';
-let memFlags = {};
-const flags = () => { try { return JSON.parse(sessionStorage.getItem(FLAGS)) || memFlags; } catch { return memFlags; } };
-export function setFlag(k) {
-  memFlags = { ...flags(), [k]: true };
-  try { sessionStorage.setItem(FLAGS, JSON.stringify(memFlags)); } catch { /* memory only */ }
-}
-
-/* ---------------- the chip, its "Ask next" twin and the busy state ---------------- */
+/* ---------------- the Ask page's button card ("▶ Watch an AI agent interview my AI") and its busy state ---------------- */
 
 let liveBusy = false;
 const TIP_ID = 'mock-busy-tip';
+const ctaEl = () => document.getElementById('eval-cta');
 function applyBusy(b) {
   if (!document.getElementById(TIP_ID)) document.body.insertAdjacentHTML('beforeend', html`<span id="${TIP_ID}" class="sr-only">${C.chipBusy}</span>`);
-  if (liveBusy) { b.setAttribute('aria-disabled', 'true'); b.title = C.chipBusy; b.setAttribute('aria-describedby', TIP_ID); }
-  else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); b.removeAttribute('aria-describedby'); }
+  // The card's sub-line is its description; while busy, "Ready after this answer." is added to it.
+  const own = b.querySelector('.eval-cta-sub')?.id;
+  if (liveBusy) { b.setAttribute('aria-disabled', 'true'); b.title = C.chipBusy; b.setAttribute('aria-describedby', own ? `${TIP_ID} ${own}` : TIP_ID); }
+  else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); if (own) b.setAttribute('aria-describedby', own); else b.removeAttribute('aria-describedby'); }
 }
 // js/ask.js says when the visitor's own (live) answer starts and stops streaming.
 document.addEventListener('ask:live', e => {
   liveBusy = e.detail === true;
-  document.querySelectorAll('.mock-chip, .next-mock').forEach(applyBusy);
+  const b = ctaEl();
+  if (b) applyBusy(b);
 });
 
-// The interview the Ask chip plays, from data/mock/index.json ("ask", written by tools/mock_index.mjs); the others
-// open only from their permalinks and the Judge Lab.
+// The interview the card plays, from data/mock/index.json ("ask", written by tools/mock_index.mjs); the others open
+// only from their permalinks and the Judge Lab.
 const askSlug = () => (typeof INDEX?.ask === 'string' ? INDEX.ask : null);
-/** The "▶ Mock interview" chip for the Ask page's chip row (first, pinned), or null when no take may show. */
-export function chipButton() {
+let ctaSub = null;
+/**
+ * Readies the Ask page's button card (index.html #eval-cta, drawn with the page so nothing moves; its title is its
+ * accessible name, its sub-line its description): it plays the Ask interview, or hides when no take may show. Returns
+ * whether it shows.
+ */
+export function setupCta() {
+  const b = ctaEl();
+  if (!b) return false;
   const t = askSlug() && playableTake(askSlug());
-  if (!t) return null;
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'mock-chip';
+  b.hidden = !t;
+  if (!t) return false;
   b.dataset.slug = askSlug();
-  b.setAttribute('aria-label', C.chipLabel);
-  b.innerHTML = html`<span class="mock-chip-ic" aria-hidden="true">▶</span><span>${C.chip.replace(/^▶ /, '')}</span>`;
+  ctaSub ??= b.querySelector('.eval-cta-sub')?.innerHTML ?? null;
   applyBusy(b);
-  return b;
+  return true;
 }
-/** Markup for the first "Ask next" chip, once per session and only until the interview has been played; else null. */
-export function nextOffer() {
-  const t = askSlug() && playableTake(askSlug()), f = flags();
-  if (!t || f.played || f.offered) return null;
-  setFlag('offered');
-  return html`<button type="button" class="next-mock" aria-label="${C.chipLabel}"${liveBusy ? html` aria-disabled="true" title="${C.chipBusy}" aria-describedby="${TIP_ID}"` : ''}>${C.chip}</button>`;
+/** The card's sub-line: its own copy, or the recorded fallback's label once live runs are capped or off (js/mock-live.js). */
+export function ctaSubLine(text = null) {
+  const s = ctaEl()?.querySelector('.eval-cta-sub');
+  if (!s) return;
+  if (text) s.textContent = text;
+  else if (ctaSub != null) s.innerHTML = ctaSub;
 }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('.mock-chip, .next-mock');
+  const b = e.target.closest('#eval-cta');
   if (b) {
-    // aria-disabled keeps the chip focusable; the click is blocked here.
+    // aria-disabled keeps the card focusable; the click is blocked here.
     if (b.getAttribute('aria-disabled') === 'true') { e.preventDefault(); srStatus.textContent = C.chipBusy; return; }
     const slug = askSlug();
     if (!slug) return;
-    // The chip runs the interview live (js/mock-live.js), or its recorded take through the same UI when live runs
+    // The card runs the interview live (js/mock-live.js), or its recorded take through the same UI when live runs
     // are capped or switched off. A recorded card playing from a permalink stops first.
     active?.stop();
-    setFlag('played');
     import('./mock-live.js').then(m => m.chipClicked(slug), () => openMock(slug, { autoplay: true }));
     return;
   }
@@ -297,7 +296,6 @@ class Player {
     this.expand();
     this.el.querySelector('.mk-start').hidden = true;
     this.status('');
-    setFlag('played');
     this.setState('playing');
     // Reduced motion: no auto-advance; each turn shows whole, and "Next turn" (or ▶) shows the next.
     if (reduced()) { this.next(false); return; }
@@ -563,7 +561,7 @@ function goIncident(n) {
   });
 }
 
-/* ---------------- Judge Lab: "Mock interviews" ---------------- */
+/* ---------------- Judge Lab: "Recorded agent evals" ---------------- */
 
 const TERMINATION = {
   max_turns: 'stopped at the 4-question limit',
@@ -583,7 +581,7 @@ function retriesText(r) {
 
 export async function renderMockLab(el) {
   if (!el || el.dataset.done) return;
-  try { await loadIndex(); } catch { el.innerHTML = html`<p>Couldn't load the mock interviews right now.</p>`; return; }
+  try { await loadIndex(); } catch { el.innerHTML = html`<p>Couldn't load the recorded agent evals right now.</p>`; return; }
   const pv = preview();
   const sets = INDEX.checker?.sets || [];
   const ran = new Set(sets.map(s => s.name));

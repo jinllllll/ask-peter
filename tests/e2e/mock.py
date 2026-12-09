@@ -1,18 +1,18 @@
 """E2E: the recorded mock interview (js/mock.js), against the site served with the production CSP; /api is mocked, so
-no model call. The chip itself now runs the interview live (js/mock-live.js, tested in tests/e2e/mock_live.py, with the
-recorded fallback); here it is checked as the entry point, and the recorded player is opened from its permalinks. Expectations come from the served data (data/mock/index.json, review.json and the takes), so they hold
+no model call. The Ask page's button card ("▶ Watch an AI agent interview my AI") runs the interview live (js/mock-live.js,
+tested in tests/e2e/mock_live.py, with the recorded fallback); here it is checked as the entry point, and the recorded player is opened from its permalinks. Expectations come from the served data (data/mock/index.json, review.json and the takes), so they hold
 as takes are re-recorded and reviewed. One pass adds a review-redacted third judge-wrong take from
 tests/fixtures/mock/judge-wrong-take3.json by intercepting data/mock/index.json, review.json and take3.json.
 
 At 1440, 390 and 360 px:
-- the "▶ Mock interview · live" chip is first in the chip row, outlined, with its aria-label, and is for the Ask interview
-  (index.json "ask": judge-wrong), never hero; in the desktop one-row chips it stays pinned at the left (sticky, opaque;
-  on phones it leads the row and scrolls with it) and the
-  chosen chip scrolls to just after it
+- the "▶ Watch an AI agent interview my AI" button card sits below the Ask box and above the "Try one" chips, full width
+  of the ask column, outlined, ≥ 44 px tall, named by its title and described by its sub-line (at most 2 lines on
+  phones), and is for the Ask interview (index.json "ask": judge-wrong), never hero; the chip row holds only the
+  suggested questions, and the card stays above it once the chips shrink to one row
 - while the visitor's own live answer streams it is aria-disabled with "Ready after this answer.", stays focusable, and a
   click starts nothing
-- the first "Ask next" chip after the first answer is the mock interview, once per session
-- the card: sticky row "Mock interview · n/N · ⏸ ⏭ · ✋ Your turn" (44 px targets, ≤ 48 px tall, no overflow-hidden ancestor,
+- "Ask next" never offers the interview (the card is always on Ask)
+- the card: sticky row "Recorded agent eval · n/N · ⏸ ⏭ · ✋ Your turn" (44 px targets, ≤ 48 px tall, no overflow-hidden ancestor,
   stays at the top while the card scrolls), the sub-line and take line, the bubbles, "checking…", "Passed release checks",
   details ▸, one screen-reader line per turn; ⏸, ⏭, ▶, "✋ Your turn"; timers stop on a route change, a hidden tab,
   collapsing and another chip click
@@ -22,7 +22,8 @@ At 1440, 390 and 360 px:
 Plus: permalinks (#/mock/hero opens hero's default take paused, with its take line; ?take=N; hero's review-redacted turn
 shows "Unsupported claim", no pass pill, and the marker muted), the redacted fixture take (tag, tooltip, no pill, marker
 style, nothing quoted from it or copied), "default": false, unapproved and stale reviews, reduced motion, keyboard only,
-and the Judge Lab card (every take newest first with its reviewed items, permalink and redaction count; hero's
+no visitor-visible "mock interview" on Ask, the Lab and the System card (the frozen selection rule aside), and
+the Judge Lab card (every take newest first with its reviewed items, permalink and redaction count; hero's
 "Not on Ask yet" line).
 
     SITE_DIR=<built site> python tests/e2e/mock.py
@@ -125,15 +126,26 @@ STICKY = """() => {
 }"""
 SCROLL_CARD = """px => { if (matchMedia('(min-width: 900px)').matches) document.querySelector('#messages').scrollTop += px; else window.scrollBy(0, px); }"""
 OVERFLOW = """() => { const vw = document.documentElement.clientWidth;
-  const bad = [...document.querySelectorAll('.mk, .mk *, .mock-chip, .next-mock')].filter(e => e.getClientRects().length && !e.closest('.chips'))
+  const bad = [...document.querySelectorAll('.mk, .mk *, #eval-cta, #eval-cta *')].filter(e => e.getClientRects().length && !e.closest('.chips'))
     .filter(e => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; }).map(e => e.className).slice(0, 5);
   const bar = document.querySelector('.mk-bar');
   return { wide: document.documentElement.scrollWidth > vw + 1, bad, bar: bar ? bar.scrollWidth - bar.clientWidth : 0 }; }"""
 TARGETS = """() => [...document.querySelectorAll('.mk-bar button')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; })"""
-PINNED = """() => { const row = document.querySelector('#chips'), pin = row.querySelector('.mock-chip');
-  const r = row.getBoundingClientRect(), p = pin.getBoundingClientRect(), cs = getComputedStyle(pin);
-  return { left: p.left - r.left, pos: cs.position, bg: cs.backgroundColor, scroll: row.scrollLeft, max: row.scrollWidth - row.clientWidth,
-           first: row.firstElementChild === pin, after: getComputedStyle(pin, '::after').backgroundImage }; }"""
+# The Ask page's button card: where it sits against the Ask box and the chips, its size, its sub-line's lines (and
+# whether the phone clamp cut it), its accessible description, and what the chip row holds.
+CTA = '#eval-cta'
+CTA_TITLE = 'Watch an AI agent interview my AI'
+CTA_SUB = 'Live multi-turn eval: an AI recruiter drives the conversation, and a judge scores every answer · about 1 min'
+CARD = """() => { const c = document.getElementById('eval-cta'), s = c.querySelector('.eval-cta-sub'), r = c.getBoundingClientRect();
+  const form = document.getElementById('ask').getBoundingClientRect(), fine = document.getElementById('fine-note').getBoundingClientRect(), tr = document.querySelector('.try').getBoundingClientRect();
+  const col = document.querySelector('.ask-top'), cs = getComputedStyle(col), inner = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const lh = parseFloat(getComputedStyle(s).lineHeight);
+  return { top: r.top, bottom: r.bottom, h: r.height, w: r.width, inner, formBottom: form.bottom, fineBottom: fine.bottom, tryTop: tr.top,
+    lines: Math.round(s.getBoundingClientRect().height / lh), clamped: s.scrollHeight > s.clientHeight + 1,
+    title: c.querySelector('.eval-cta-title').textContent, sub: s.textContent.replace(/\\s+/g, ' ').trim(),
+    desc: (c.getAttribute('aria-describedby') || '').split(' ').map(id => document.getElementById(id)?.textContent.replace(/\\s+/g, ' ').trim()),
+    border: getComputedStyle(c).borderTopWidth, tag: c.tagName, inChips: !!c.closest('#chips'), hidden: c.hidden,
+    rowKids: [...document.querySelectorAll('#chips > *')].map(e => e.className).filter(k => k !== 'chip' && !k.startsWith('chip ')) }; }"""
 # A redacted turn: its tag, the tag's tooltip, whether a pass pill shows, and the marker's text and style.
 REDACTED = """n => { const li = [...document.querySelectorAll('.mk-turn')].find(l => l.id.endsWith('-t' + n)); if (!li) return null;
   const tag = li.querySelector('.mk-unsupported'), mk = li.querySelector('.mk-redacted');
@@ -187,46 +199,48 @@ def main_pass(b, base, name, vw, vh):
     pg = ctx.new_page()
     clicks, asks, hold = [], [], []
     setup(pg, clicks, asks, hold)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    chip = pg.locator('.mock-chip')
-    label = '▶ Mock interview · live'
-    first = pg.evaluate("() => { const c = document.querySelector('#chips').firstElementChild; return [c.className, c.innerText.replace(/\\s+/g, ' ').trim(), c.getAttribute('aria-label')]; }")
-    check(first == ['mock-chip', label, 'Mock interview, live: an AI recruiter questions my AI while you watch'], f'{name}: the mock interview chip is first in the chip row with its label ({first})')
-    check(pg.locator('.mock-chip').count() == 1 and chip.get_attribute('data-slug') == ASK == 'judge-wrong', f'{name}: one mock chip, for the Ask interview ({ASK}); no hero chip')
-    check(pg.evaluate("getComputedStyle(document.querySelector('.mock-chip')).borderTopWidth") != '0px', f'{name}: the chip is outlined')
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]'); pg.wait_for_selector('#chips .chip')
+    chip = pg.locator(CTA)
+    c = pg.evaluate(CARD)
+    check(c['tag'] == 'BUTTON' and c['title'] == CTA_TITLE and c['sub'] == CTA_SUB and not c['hidden'], f'{name}: the card reads "▶ {CTA_TITLE}" with its sub-line ({c["title"]} / {c["sub"]})')
+    check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and c['desc'] == [CTA_SUB], f'{name}: one button named by its title and described by its sub-line ({c["desc"]})')
+    check(c['top'] >= c['fineBottom'] - 0.5 and c['top'] > c['formBottom'] and c['bottom'] <= c['tryTop'] + 0.5 and not c['inChips'],
+          f'{name}: the card sits below the Ask box and above the "Try one" chips ({c["formBottom"]:.0f} < {c["top"]:.0f}–{c["bottom"]:.0f} ≤ {c["tryTop"]:.0f})')
+    check(abs(c['w'] - c['inner']) <= 1 and c['h'] >= 44 and c['border'] != '0px', f'{name}: full width of the ask column ({c["w"]:.0f}/{c["inner"]:.0f} px), outlined, {c["h"]:.0f} px tall (≥ 44)')
+    check(c['lines'] <= 2, f'{name}: the sub-line takes {c["lines"]} line(s){" (clamped on this phone)" if c["clamped"] else ""}')
+    check(chip.get_attribute('data-slug') == ASK == 'judge-wrong' and not c['rowKids'], f'{name}: the card is for the Ask interview ({ASK}); no hero; the chip row holds only suggested questions ({c["rowKids"]})')
+    if vw in (1440, 390, 360):
+        if mobile: pg.evaluate("() => scrollTo(0, document.querySelector('.ask-top').getBoundingClientRect().top + scrollY - 8)")
+        shot(pg, f't1-ask-{vw}.png')
+        pg.evaluate('() => scrollTo(0, 0)')
 
     # Disabled while the visitor's own live answer streams: focusable, tooltip, a click starts nothing.
     pg.locator('#q').fill('What does Peter work on?'); pg.locator('#q').press('Enter')
-    pg.wait_for_function("() => document.querySelector('.mock-chip')?.getAttribute('aria-disabled') === 'true'", timeout=5000)
-    check(chip.get_attribute('title') == 'Ready after this answer.' and pg.evaluate("document.getElementById(document.querySelector('.mock-chip').getAttribute('aria-describedby'))?.textContent") == 'Ready after this answer.',
-          f'{name}: while the live answer streams the chip is aria-disabled with "Ready after this answer."')
+    pg.wait_for_function(f"() => document.querySelector('{CTA}')?.getAttribute('aria-disabled') === 'true'", timeout=5000)
+    desc = pg.evaluate(f"(document.querySelector('{CTA}').getAttribute('aria-describedby') || '').split(' ').map(id => document.getElementById(id)?.textContent)")
+    check(chip.get_attribute('title') == 'Ready after this answer.' and desc[0] == 'Ready after this answer.',
+          f'{name}: while the live answer streams the card is aria-disabled with "Ready after this answer." ({desc})')
     chip.focus()
-    check(pg.evaluate("document.activeElement.className") == 'mock-chip', f'{name}: the disabled chip stays focusable')
+    check(pg.evaluate("document.activeElement.id") == 'eval-cta', f'{name}: the disabled card stays focusable')
     chip.click(force=True); pg.wait_for_timeout(400)
     check(pg.locator('.mk').count() == 0 and pg.locator('#sr-status').text_content() == 'Ready after this answer.', f'{name}: clicking it while disabled starts nothing')
     hold.pop(0).fulfill(status=200, content_type='application/x-ndjson', body=live_stream())
-    pg.wait_for_function("() => !document.querySelector('.mock-chip').hasAttribute('aria-disabled')", timeout=10000)
-    check(not chip.get_attribute('title'), f'{name}: when the answer is done the chip works again')
+    pg.wait_for_function(f"() => !document.querySelector('{CTA}').hasAttribute('aria-disabled')", timeout=10000)
+    check(not chip.get_attribute('title') and pg.evaluate(f"document.querySelector('{CTA}').getAttribute('aria-describedby')") == 'eval-cta-sub', f'{name}: when the answer is done the card works again')
     pg.wait_for_selector('.msg.agent .next', timeout=10000)
     nxt = pg.locator('.msg.agent .next').first
-    check(nxt.locator('button').first.get_attribute('class') == 'next-mock' and nxt.locator('.next-mock').inner_text().strip() == label,
-          f'{name}: the first "Ask next" chip after the first answer is the mock interview')
+    check(nxt.locator('.next-mock').count() == 0 and CTA_TITLE not in nxt.inner_text() and 'agent eval' not in nxt.inner_text().lower(),
+          f'{name}: "Ask next" doesn\'t offer the interview (the card is always on Ask)')
     pg.wait_for_function("() => !document.body.classList.contains('is-busy')")
     pg.locator('#chips .chip').nth(0).click()
     pg.wait_for_selector('.msg.agent >> nth=1', timeout=10000); pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
     pg.wait_for_timeout(500)
-    check(pg.locator('.next-mock').count() == 1, f'{name}: and only once per session')
-
-    p = pg.evaluate(PINNED)
-    if mobile:
-        check(p['pos'] == 'static' and p['first'], f'{name}: on phones the mock chip leads the one-row chips and scrolls with them (a pinned chip would leave no other chip room) ({p})')
-    else:
-        check(p['pos'] == 'sticky' and p['first'] and p['bg'] not in ('rgba(0, 0, 0, 0)', 'transparent') and 'gradient' in p['after'], f'{name}: in the one-row chips the mock chip is sticky, opaque, with a right-edge fade ({p})')
-    if p['max'] > 0 and not mobile:
+    c2 = pg.evaluate(CARD)
+    check(c2['bottom'] <= c2['tryTop'] + 0.5 and c2['top'] > c2['formBottom'] and c2['h'] >= 44, f'{name}: once the chips shrink to one row the card stays between the Ask box and the chips ({c2["top"]:.0f}–{c2["bottom"]:.0f})')
+    if not mobile and pg.evaluate("() => { const r = document.querySelector('#chips'); return r.scrollWidth > r.clientWidth; }"):
         pg.locator('#chips .chip').last.click(); pg.wait_for_timeout(900)
-        p2 = pg.evaluate(PINNED)
-        gap = pg.evaluate("""() => { const pin = document.querySelector('.mock-chip').getBoundingClientRect(), c = document.querySelector('#chips .chip[aria-current]').getBoundingClientRect(); return c.left - pin.right; }""")
-        check(abs(p2['left']) < 3 and p2['scroll'] > 0 and gap >= -1, f'{name}: scrolled, it stays at the left and the chosen chip lands after it (left {p2["left"]:.1f}, gap {gap:.1f})')
+        gap = pg.evaluate("""() => { const r = document.querySelector('#chips').getBoundingClientRect(), c = document.querySelector('#chips .chip[aria-current]').getBoundingClientRect(); return c.left - r.left; }""")
+        check(-1 <= gap <= 8, f'{name}: the chosen chip scrolls to the row\'s start, whole ({gap:.1f})')
         pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
 
     # Play: the Ask interview's default take in one card, from its permalink (the chip runs it live: tests/e2e/mock_live.py).
@@ -238,7 +252,8 @@ def main_pass(b, base, name, vw, vh):
     check(pg.locator('#messages > .mk').count() == 1 and pg.locator('.mk .msg').count() == 0, f'{name}: in one group card in the chat, apart from visitor messages')
     n_turns = len(ASK_TAKE['turns'])
     bar = norm(pg.locator('.mk-bar').inner_text())
-    check(bar.startswith('Mock interview') and f'1/{n_turns}' in bar and '✋ Your turn' in bar and '⏸' in bar and '⏭' in bar, f'{name}: the sticky row reads "Mock interview · 1/{n_turns} · ⏸ ⏭ · ✋ Your turn" ({bar})')
+    check(bar.startswith('Recorded agent eval') and f'1/{n_turns}' in bar and '✋ Your turn' in bar and '⏸' in bar and '⏭' in bar, f'{name}: the sticky row reads "Recorded agent eval · 1/{n_turns} · ⏸ ⏭ · ✋ Your turn" ({bar})')
+    check(mk.get_attribute('aria-label') == f'Recorded agent eval: {iv_of(ASK)["goal"]}', f'{name}: the card is labeled a recorded agent eval, never live ({mk.get_attribute("aria-label")})')
     t = pg.evaluate(TARGETS)
     check(all(w >= 44 and h >= 44 for _, w, h in t), f'{name}: every control in the row is a 44 px target ({t})')
     check(pg.locator('.mk-sub').inner_text() == f'AI recruiter, AI answers · Take {ASK_T["take"]} · {ASK_TAKE["date"]} · no memory between turns', f'{name}: the sub-line')
@@ -317,7 +332,7 @@ def main_pass(b, base, name, vw, vh):
         check(re.search(r'-t\d+$', pg.evaluate("document.activeElement.id") or ''), f'{name}: a turn link goes to its turn')
     end.locator('.mk-talk').click()
     pg.wait_for_selector('#contact[open]')
-    check(pg.locator('#cf-message').input_value() == 'Re: Mock interview\n\n', f'{name}: "Talk to Peter about this" opens Email Peter with "Re: Mock interview"')
+    check(pg.locator('#cf-message').input_value() == 'Re: Recorded agent eval\n\n', f'{name}: "Talk to Peter about this" opens Email Peter with "Re: Recorded agent eval"')
     pg.wait_for_timeout(300)
     check(len(clicks) == 1 and json.loads(clicks[0]) == {'run': 'mock_judge_wrong', 'topic': None}, f'{name}: counted once by the existing counter, no visitor data ({clicks})')
     pg.keyboard.press('Escape')
@@ -374,7 +389,7 @@ def permalinks(b, base, name, vw, vh):
         check(pg.locator('.rail-item[aria-current="page"]').get_attribute('data-route') == 'ask' and pg.locator('#view-ask').is_visible(), f'{name}: {h}: the Ask rail item stays current')
         tl = take_line(slug, n)
         check((norm(pg.locator('.mk-takes').inner_text()) if pg.locator('.mk-takes').count() else None) == tl, f'{name}: {h}: take line "{tl}"')
-        check(pg.locator('.mock-chip').get_attribute('data-slug') == ASK, f'{name}: {h}: the Ask chip still plays {ASK}')
+        check(pg.locator(CTA).get_attribute('data-slug') == ASK, f'{name}: {h}: the Ask card still plays {ASK}')
         pg.locator('.mk-play').click(); pg.wait_for_selector('.mk-turn')
         check(playing(pg) and pg.locator('.mk-start').is_hidden(), f'{name}: {h}: Play starts it')
         skip_to_end(pg)
@@ -431,7 +446,7 @@ def fixture(b, base, name, vw, vh):
     entry = {'sha256': sha(t3), 'approved': True, 'unsupported_turns': [red], 'fixes': [{'incident': 5}]}
     idx, rv = data(entry)
     ctx, pg = page(idx, rv)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]')
     play_permalink(pg, 'judge-wrong'); pg.wait_for_selector('.mk-turn')
     check(pg.locator('.mk').get_attribute('data-take') == '3', f'{name}: the permalink plays the latest approved take (fixture Take 3)')
     check(norm(pg.locator('.mk-takes').inner_text()) == 'Take 3 of 3 · earlier attempts missed questions · ▶ Take 1 · ▶ Take 2', f'{name}: three takes: "Take 3 of 3 · earlier attempts missed questions · ▶ Take 1 · ▶ Take 2"')
@@ -460,7 +475,7 @@ def fixture(b, base, name, vw, vh):
     # "default": false: Take 2 plays by default and offers the others; ?take=3 still opens Take 3.
     idx, rv = data({**entry, 'default': False})
     ctx, pg = page(idx, rv)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]')
     play_permalink(pg, 'judge-wrong'); pg.wait_for_selector('.mk-turn')
     check(pg.locator('.mk').get_attribute('data-take') == '2' and norm(pg.locator('.mk-takes').inner_text()) == 'Take 2 of 3 · ▶ Take 1 · ▶ Take 3',
           f'{name}: "default": false keeps Take 3 from playing by default; Take 2 offers the others')
@@ -476,7 +491,8 @@ def fixture(b, base, name, vw, vh):
     idx, rv = data(entry, all_approved=False)
     ctx, pg = page(idx, rv)
     pg.goto(base + f'#/mock/{ASK}'); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(1500)
-    check(pg.locator('.mock-chip').count() == 0 and pg.locator('.mk').count() == 0, f'{name}: unapproved takes show nowhere: no chip, the permalink opens nothing')
+    pg.wait_for_function("() => document.getElementById('eval-cta').hidden", timeout=5000)
+    check(pg.locator(CTA).is_hidden() and pg.locator('.mk').count() == 0, f'{name}: unapproved takes show nowhere: no card, the permalink opens nothing')
     pg.goto(base + f'?mock=preview#/mock/{ASK}'); pg.wait_for_selector('.mk .mk-play')
     check(pg.locator('.mk-banner').inner_text() == 'Preview: not approved', f'{name}: ?mock=preview shows them under "Preview: not approved"')
     ctx.close()
@@ -485,7 +501,7 @@ def reduced(b, base, name, vw, vh):
     errs.clear()
     ctx = b.new_context(viewport={'width': vw, 'height': vh}, reduced_motion='reduce')
     pg = ctx.new_page(); setup(pg)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]')
     play_permalink(pg, ASK)
     pg.wait_for_selector('.mk-a .mk-foot')
     check(turns(pg) == 1 and pg.locator('.mk-a .thinking').count() == 0 and pg.locator('.mk-step-b').is_visible() and pg.locator('.mk-step-b').inner_text() == 'Next turn',
@@ -501,7 +517,7 @@ def reduced(b, base, name, vw, vh):
     ctx.close()
     ctx = b.new_context(viewport={'width': vw, 'height': vh})
     pg = ctx.new_page(); setup(pg)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]')
     play_permalink(pg, ASK); pg.wait_for_selector('.mk-turn')
     pg.emulate_media(reduced_motion='reduce'); pg.wait_for_timeout(300)
     n = turns(pg)
@@ -515,14 +531,17 @@ def keyboard(b, base, name, vw, vh):
     errs.clear()
     ctx = b.new_context(viewport={'width': vw, 'height': vh})
     pg = ctx.new_page(); setup(pg)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]')
     pg.locator('#q').focus()
     def tab_to(sel, limit=40):
         for _ in range(limit):
             pg.keyboard.press('Tab')
             if pg.evaluate(f"!!document.activeElement.closest('{sel}')"): return True
         return False
-    check(tab_to('.mock-chip'), f'{name}: Tab reaches the mock interview chip')
+    check(tab_to(CTA), f'{name}: Tab reaches the agent eval card')
+    ring = pg.evaluate("() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.matches(':focus-visible'), s.outlineStyle, s.outlineWidth]; }")
+    check(ring[0] and ring[1] == 'solid' and ring[2] == '2px', f'{name}: with a visible focus ring ({ring})')
+    if vw == 1440: shot(pg, 't1-focus-1440.png')
     pg.evaluate(f"location.hash = '#/mock/{ASK}'"); pg.wait_for_selector('.mk .mk-play')
     pg.wait_for_function("() => document.activeElement?.classList.contains('mk-play')")
     pg.keyboard.press('Enter')
@@ -550,7 +569,7 @@ def lab(b, base, name, vw, vh, wide=False):
     if wide: wide_fonts(pg)
     pg.goto(base + '#/lab'); pg.wait_for_selector('#mock-lab .mk-lab')
     t = pg.locator('#mock-lab').inner_text()
-    check(pg.locator('#mock-lab-h').inner_text().lower() == 'mock interviews', f'{name}: the Lab has a "Mock interviews" card')
+    check(pg.locator('#mock-lab-h').text_content() == 'Recorded agent evals' and pg.locator('#mock-live-lab-h').text_content() == 'Live agent evals', f'{name}: the Lab has the "Live agent evals" and "Recorded agent evals" cards')
     check(read('data', 'mock', 'freeze.json')['selection_rule'] == pg.locator('.mk-rule').inner_text(), f'{name}: the selection rule, verbatim')
     check('Prior art: τ-bench (Sierra).' in t, f'{name}: prior art credited')
     for iv in INDEX['interviews']:
@@ -608,8 +627,8 @@ def wide_font(b, base, name, vw, vh):
         t = pg.evaluate(TARGETS)
         check(all(w >= 44 and h >= 44 for _, w, h in t), f'{name}: {when}: every control is still a 44 px target ({t})')
         bar = pg.locator('.mk-bar')
-        names = [bar.get_by_role('button', name='✋ Your turn', exact=True).count(), bar.get_by_role('button', name='Mock interview', exact=True).count()]
-        check(names == [1, 1], f'{name}: {when}: "✋ Your turn" and "Mock interview" keep their names ({names})')
+        names = [bar.get_by_role('button', name='✋ Your turn', exact=True).count(), bar.get_by_role('button', name='Recorded agent eval', exact=True).count()]
+        check(names == [1, 1], f'{name}: {when}: "✋ Your turn" and "Recorded agent eval" keep their names ({names})')
     fits('paused at the start')
     pg.locator('.mk-play').click(); pg.wait_for_selector('.mk-a .mk-foot', timeout=10000)
     fits('playing')
@@ -618,6 +637,36 @@ def wide_font(b, base, name, vw, vh):
     o = pg.evaluate(OVERFLOW)
     check(not o['wide'] and not o['bad'] and o['bar'] <= 0, f'{name}: nothing runs past the screen edge ({o})')
     check(not errs, f'{name}: wide font: no page errors or CSP violations {errs[:3]}')
+    ctx.close()
+
+def old_name(b, base, name, vw, vh):
+    """No visitor-visible "mock interview" (text, sr-only text, aria-labels, titles, prefills) on Ask, the Judge Lab
+    (with its incident log), the System card, or a recorded take's card; the selection rule is quoted verbatim as frozen
+    before recording, so it alone keeps its words."""
+    errs.clear()
+    ctx = b.new_context(viewport={'width': vw, 'height': vh})
+    pg = ctx.new_page(); setup(pg)
+    found = {}
+    def scan(where):
+        found[where] = pg.evaluate("""() => { const c = document.body.cloneNode(true); c.querySelectorAll('.mk-rule, script, style, template').forEach(e => e.remove());
+          const attrs = [...c.querySelectorAll('*')].flatMap(e => ['aria-label', 'title', 'alt', 'placeholder', 'data-prefill'].map(a => e.getAttribute(a) || ''));
+          const text = [c.textContent, ...attrs, document.title].join('\\n');
+          return [...text.matchAll(/.{0,40}mock interview.{0,40}/gi)].map(m => m[0].replace(/\\s+/g, ' ')); }""")
+    pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]'); pg.wait_for_selector('#chips .chip')
+    scan('Ask')
+    pg.evaluate("location.hash = '#/lab'")
+    pg.wait_for_selector('#mock-lab .mk-lab'); pg.wait_for_selector('#mock-live-lab .mk-live-lab'); pg.wait_for_selector('.inc-chip[data-cls="mock"]', state='attached')
+    cls = norm(pg.locator('.inc-chip[data-cls="mock"]').text_content())
+    check(cls.startswith('Agent eval '), f'{name}: the incident class reads "Agent eval" ({cls})')
+    scan('Judge Lab')
+    pg.evaluate("location.hash = '#/system-card'"); pg.wait_for_selector('#system-card .sc-headline')
+    scan('System card')
+    play_permalink(pg, ASK); skip_to_end(pg); pg.wait_for_selector('.mk-endcard')
+    check(norm(pg.locator('.mk-title').inner_text()) == 'Recorded agent eval', f'{name}: a recorded take\'s card is a "Recorded agent eval"')
+    scan('Recorded agent eval card')
+    for where, hits in found.items():
+        check(not hits, f'{name}: {where}: no "mock interview" anywhere a visitor (or a screen reader) meets it ({hits[:3]})')
+    check(not errs, f'{name}: no page errors or CSP violations {errs[:3]}')
     ctx.close()
 
 srv, base = serve() if not os.environ.get('BASE') else (None, os.environ['BASE'])
@@ -634,6 +683,7 @@ with sync_playwright() as p:
     run(reduced, '390 reduced', 390, 844)
     run(keyboard, '1440 keyboard', 1440, 900)
     run(lab, '1440 lab', 1440, 900)
+    run(old_name, '1440 old name', 1440, 900)
     for name, vw, vh in [('1440 wide font', 1440, 900), ('390 wide font', 390, 844), ('360 wide font', 360, 740), ('320 wide font', 320, 640)]:
         run(wide_font, name, vw, vh)
     run(lab, '1440 lab wide font', 1440, 900, wide=True)

@@ -5,11 +5,12 @@ import { withheldNotice } from './verdict.js';
 
 // Every visitor-facing string of the player, in one place (design §12.5).
 export const MOCK_COPY = {
-  chip: '▶ Mock interview · live',
   play: s => `▶ Play · ${s} s`,
-  chipLabel: 'Mock interview, live: an AI recruiter questions my AI while you watch',
+  // The Ask page's button card (index.html #eval-cta, its copy there) waits with this while the visitor's answer streams.
   chipBusy: 'Ready after this answer.',
-  title: 'Mock interview',
+  // A live run's card is a live agent eval; a recorded take (the fallback, a permalink, the Lab) is never called live.
+  titleLive: 'Live agent eval',
+  title: 'Recorded agent eval',
   recruiter: 'AI recruiter · mock',
   agent: "Peter's AI",
   yourTurn: '✋ Your turn',
@@ -38,7 +39,8 @@ export const MOCK_COPY = {
   unsupported: 'Unsupported claim',
   unsupportedTip: "Review found a claim the knowledge base doesn't support; it was removed from this recording.",
   redacted: n => `${n} turn${n === 1 ? '' : 's'} redacted in review`,
-  topic: 'Mock interview',
+  topic: 'Recorded agent eval',
+  topicLive: 'Live agent eval',
   site: 'peterjin.dev',
 };
 

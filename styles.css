@@ -1276,32 +1276,36 @@ table.exp small { color: var(--muted); }
   body[data-route="fit"] .fp { display: block; }
 }
 
-/* ---------- mock interview (js/mock.js): the pinned chip, the player card, its end card and the Lab card ---------- */
-.mock-chip {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 14px 4px 5px; border-radius: 999px; cursor: pointer;
-  background: var(--card); border: 1.5px solid var(--text); font: 600 13px var(--font); color: var(--text); text-align: left; white-space: nowrap;
-  box-shadow: var(--shadow-sm);
+/* ---------- the agent eval card on Ask (index.html #eval-cta, js/mock.js): one button above the chips, the whole card
+   clickable; it starts the live agent eval (js/mock-live.js) ---------- */
+.eval-cta {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 14px; padding: 10px 16px 10px 12px;
+  border-radius: var(--r-md); border: 1px solid var(--line-2); background: var(--card); color: var(--text); text-align: left; cursor: pointer;
+  box-shadow: var(--shadow-sm); transition: background .15s, border-color .15s, box-shadow .15s;
 }
-.mock-chip-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--primary); color: var(--primary-text); font-size: 10px; }
-.mock-chip:hover { box-shadow: var(--shadow); }
-/* aria-disabled while the visitor's own answer streams: still focusable, still opaque (it's pinned over other chips) */
-.mock-chip[aria-disabled="true"], .next-mock[aria-disabled="true"] { border-color: var(--line-2); color: var(--muted); cursor: default; box-shadow: none; }
-.mock-chip[aria-disabled="true"] .mock-chip-ic { background: var(--grey-bg); color: var(--muted); }
-/* In the desktop one-row chips it stays pinned at the left, opaque, with a fade on its right edge; the row's scroll
-   padding (--pin-w, set by js/ask.js) keeps the other chips from snapping under it. Not on phones: there the row is
-   300-330 px wide and a pinned 180 px chip would leave no chip room to show whole, so it scrolls with the row. */
-@media (min-width: 900px) {
-  .chips-compact .chips { scroll-padding-left: calc(var(--pin-w, 0px) + 2px); }
-  .chips-compact .mock-chip { position: sticky; left: 0; z-index: 2; scroll-snap-align: none; }
-  .chips-compact .mock-chip::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 100%; width: 18px; background: linear-gradient(to right, var(--card), transparent); pointer-events: none; }
+.eval-cta:hover { background: var(--card-2); border-color: var(--text-2); box-shadow: var(--shadow); }
+.eval-cta-ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--grey-bg); color: var(--text-2); }
+.eval-cta-ic svg { width: 16px; height: 16px; margin-left: 2px; }
+.eval-cta-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.eval-cta-title { font: 600 16px/1.3 var(--font); text-wrap: balance; }
+.eval-cta-sub { font-size: 13px; line-height: 1.4; color: var(--muted); text-wrap: balance; }
+/* "· about 1 min" stays whole: past two lines on phones, the clamp ends the sub-line at "every answer…" */
+.eval-cta-nb { white-space: nowrap; }
+.eval-cta + .try { margin-top: 12px; }
+/* aria-disabled while the visitor's own answer streams: still focusable, a click does nothing */
+.eval-cta[aria-disabled="true"] { cursor: default; color: var(--muted); background: var(--card); border-color: var(--line-2); box-shadow: none; }
+.eval-cta[aria-disabled="true"] .eval-cta-ic { color: var(--muted); }
+/* On phones the play icon and the title share the first row and the sub-line takes the card's full width, at most two lines. */
+@media (max-width: 480px) {
+  .eval-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; margin-top: 12px; padding: 10px 12px; }
+  .eval-cta-t { display: contents; }
+  .eval-cta-ic { width: 28px; height: 28px; }
+  .eval-cta-title { align-self: center; }
+  .eval-cta-sub { grid-column: 1 / -1; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 }
-.chips-compact .mock-chip { flex: none; min-height: 32px; scroll-snap-align: start; }
-.next-mock {
-  max-width: 100%; min-height: 28px; padding: 3px 11px; border-radius: 14px; border: 1.5px solid var(--text); background: var(--card);
-  font: 600 12.5px/1.35 var(--font); color: var(--text); cursor: pointer;
-}
+@media (prefers-reduced-motion: reduce) { .eval-cta { transition: none; } }
 
-/* The card: no overflow clipping anywhere up its tree, or the sticky row stops sticking. */
+/* ---------- the agent eval player (js/mock.js, js/mock-live.js): the card, its end card and the Lab cards ---------- *//* The card: no overflow clipping anywhere up its tree, or the sticky row stops sticking. */
 .mk { position: relative; margin: 4px 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--card-2); scroll-margin-top: 12px; }
 .mk-bar {
   position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 2px; min-height: 44px; max-height: 48px; padding: 2px 6px;
@@ -1316,7 +1320,7 @@ table.exp small { color: var(--muted); }
 .mk-bar.is-measure > .mk-title { flex-shrink: 0; }
 .mk-title { min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font: 600 13.5px var(--font); color: var(--text); cursor: pointer; }
 .mk-title-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* the chevron is decoration (empty alt text), so the button's name stays "Mock interview" */
+/* the chevron is decoration (empty alt text), so the button's name stays its title ("Live agent eval") */
 .mk-title::after { content: "▾" / ""; flex: none; margin-left: 5px; font-size: 10px; color: var(--muted); }
 .mk-title[aria-expanded="false"]::after { content: "▸" / ""; }
 .mk-prog { font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 600; padding: 0 2px; }
@@ -1389,12 +1393,12 @@ table.exp small { color: var(--muted); }
   .mk-dot { padding: 0 1px; }
   .mk-you { padding: 0 4px; font-size: 12.5px; }
   .mk-body { padding: 10px 10px 12px; }
-  .mk-det > summary, .next-mock { min-height: 44px; }
+  .mk-det > summary { min-height: 44px; }
   /* short inline links in running text: a 44 px target without taller lines */
   .mk .linkish, .mk-endfoot a, .mk-miss a { display: inline-block; min-height: 0; padding: 12px 0; margin: -12px 0; }
   .mk-endfoot { line-height: 2.2; }
 }
-/* Judge Lab: "Mock interviews" */
+/* Judge Lab: "Live agent evals" and "Recorded agent evals" */
 .mock-lab { margin-top: 30px; }
 .mock-lab:focus { outline: none; }
 .mock-lab .lab-h3 { margin-top: 0; }

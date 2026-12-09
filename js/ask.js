@@ -605,12 +605,10 @@ function offerNext(agentMsg, run, cites, entries) {
   const topic = contactTopic(entries, cites);
   const step = contactLinkStep(readNextState(), { released: true, question: run.question, hasTopic: Boolean(topic) });
   saveNextState(step.state);
-  // Once a session, the recorded mock interview is the first "Ask next" chip, until it's been played (js/mock.js).
-  const mock = mockMod?.nextOffer() ?? null;
-  if (!qs.length && !step.show && !mock) return;
+  if (!qs.length && !step.show) return;
   const row = document.createElement('div');
   row.className = 'next';
-  row.innerHTML = html`${qs.length || mock ? html`<span class="next-h">${NEXT_COPY.label}</span>${mock}${qs.map(q => html`<button type="button" class="next-q" data-q="${q}">${q}</button>`)}` : ''}${
+  row.innerHTML = html`${qs.length ? html`<span class="next-h">${NEXT_COPY.label}</span>${qs.map(q => html`<button type="button" class="next-q" data-q="${q}">${q}</button>`)}` : ''}${
     step.show ? html`<button type="button" class="next-talk" data-open="contact" data-topic="${topic.id}" data-prefill="${contactPrefill(topic.topic)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button>` : ''}`;
   if (step.show) agentMsg.querySelector('.msg-mail')?.remove();   // one way to reach Peter per answer
   follow(messagesEl, () => agentMsg.appendChild(row));
@@ -904,7 +902,7 @@ export function attackOut(run, markup) {
   if (el) el.innerHTML = html`<span class="sr-only">${run.attack.title}: </span>${markup}`;
 }
 
-// The mock interview chip (js/mock.js) waits while the visitor's own live answer streams: it hears this event.
+// The agent eval card (js/mock.js) waits while the visitor's own live answer streams: it hears this event.
 let liveGen = 0;
 function liveSignal(gen) {
   liveGen = gen;
@@ -1014,8 +1012,8 @@ export function mockTraceTurn({ question, mode = 'live', turn, show = true }) {
   const run = { id: `mock_t${turn}_${String(++runSeq).padStart(2, '0')}`, question, mode, events: [], mock: true };
   const card = addRunCard(run, { mock: true });
   card.querySelector('.mode-note').textContent = mode === 'live'
-    ? `Mock interview, turn ${turn}: the AI recruiter's question, answered live by the real agent loop and judge.`
-    : `Mock interview, turn ${turn}: a recorded real run, replayed at its measured pace.`;
+    ? `Live agent eval, turn ${turn}: the AI recruiter's question, answered live by the real agent loop and judge.`
+    : `Recorded agent eval, turn ${turn}: a recorded real run, replayed at its measured pace.`;
   if (show) showMockTrace(run.id);
   let waiting = addWaiting(card, mode === 'live' ? MOCK_WAIT.start : MOCK_WAIT.replay);
   const wait = label => { waiting?.remove(); waiting = label ? addWaiting(card, label) : null; };
@@ -1342,8 +1340,6 @@ const CHIP = {
 
 // Recorded runs: a small index loads with the page; each run's full trace loads when it's played.
 const RUN_FILES = new Map();
-// js/mock.js (the recorded mock interview), once initChips has loaded it.
-let mockMod = null;
 const loadRun = id => {
   if (!RUN_FILES.has(id)) RUN_FILES.set(id, getJson(`data/traces/${id}.json`).catch(err => { RUN_FILES.delete(id); throw err; }));
   return RUN_FILES.get(id);
@@ -1352,16 +1348,15 @@ const loadRun = id => {
 // The suggested-question chips: one per recorded run in data/traces/index.json (app.js passes the index it started
 // loading with the page).
 export async function initChips(index) {
-  // The mock interview's index loads alongside the chips' (both small), so its chip is first from the start.
-  const mockP = import('./mock.js').then(m => m.loadIndex().then(() => m, () => null), () => null);
+  // The agent eval card above the chips (index.html #eval-cta) plays the Ask interview (js/mock.js); its small index
+  // loads alongside the chips', and the card hides when no take may show.
+  import('./mock.js').then(m => m.loadIndex().then(() => m.setupCta()), () => false)
+    .catch(() => false).then(shown => { if (!shown) $('#eval-cta')?.setAttribute('hidden', ''); });
   TRACES = await (index ?? getJson('data/traces/index.json'));
   showModels({ model: TRACES.runs[0]?.model });
 
   const chips = $('#chips');
   chips.querySelectorAll('.chip-skel').forEach(s => s.remove());
-  mockMod = await mockP;
-  const pin = mockMod?.chipButton();
-  if (pin) chips.appendChild(pin);
   for (const t of TRACES.runs) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1404,26 +1399,16 @@ function sizeTail(row) {
   const all = row.querySelectorAll('.chip'), last = all[all.length - 1];
   if (!last || !document.body.classList.contains('chips-compact')) { row.style.removeProperty('--chip-tail'); return; }
   const cs = getComputedStyle(row);
-  const room = row.clientWidth - last.offsetWidth - (parseFloat(cs.columnGap) || 0) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - pinWidth(row);
+  const room = row.clientWidth - last.offsetWidth - (parseFloat(cs.columnGap) || 0) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   row.style.setProperty('--chip-tail', `${Math.max(0, Math.ceil(room))}px`);
 }
 
-// The mock interview chip is pinned at the row's left in the desktop one-row chips (position: sticky; not on phones):
-// chips scroll to just after it, never under it. Its width (with the gap) is also the row's scroll padding (--pin-w).
-function pinWidth(row) {
-  const pin = row.querySelector('.mock-chip');
-  const pinned = pin && document.body.classList.contains('chips-compact') && getComputedStyle(pin).position === 'sticky';
-  const w = pinned ? pin.offsetWidth + (parseFloat(getComputedStyle(row).columnGap) || 0) : 0;
-  row.style.setProperty('--pin-w', `${w}px`);
-  return w;
-}
-
-// In a scrolling chip row, the chosen chip moves to the start of the row (after the pinned chip), so it's never clipped.
+// In a scrolling chip row, the chosen chip moves to the start of the row, so it's never clipped.
 function chipToStart(b) {
   const row = b?.parentElement;
   if (!row) return;
   sizeTail(row);
   if (row.scrollWidth <= row.clientWidth) return;
   const x = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
-  row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft) - pinWidth(row)), behavior: REDUCED ? 'auto' : 'smooth' });
+  row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft)), behavior: REDUCED ? 'auto' : 'smooth' });
 }
