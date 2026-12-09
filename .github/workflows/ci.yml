@@ -118,7 +118,7 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/challenge.py
-      - name: Recruiter path (direct email off and on, the one-page PDF résumé, every page before a 5 s API, side projects unlinked)
+      - name: Recruiter path (direct email off and on, the PDF résumé from data/resume_pdf.md, every page before a 5 s API, side projects unlinked)
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/recruiter.py

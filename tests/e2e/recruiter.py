@@ -4,10 +4,10 @@
   with DIRECT_EMAIL_LIVE as committed (false) "Email Peter" opens the message form as before; with it switched on
   (this test rewrites config.js on the way to the browser) "Email Peter" in the header and the footer opens a panel
   with the address, Copy, a mailto link and LinkedIn, and "or send a message here" opens the form, its AI note smaller.
-- The PDF résumé: the Résumé page links resume.pdf for download; the file is exactly one page and has the name, the
-  header's role line, each top project title from data/resume_view.json, "100+ contributors across many teams", the
-  AI quality hub leadership line, the Business Applications AI rollout numbers and the two
-  Skills lines, and the email only while DIRECT_EMAIL_LIVE is on.
+- The PDF résumé (tools/resume_pdf.py, from data/resume_pdf.md): the Résumé page links resume.pdf for download; the file
+  is at most 2 pages, holds every line of the source as real text (no ligature characters), links peterjin.dev,
+  LinkedIn and GitHub, carries the title and author and no file paths, and has the email (linked) only while
+  DIRECT_EMAIL_LIVE is on.
 - The outcome lines on Ask (js/resume.js, js/resume-facts.js), at 390, 360 and 1280 px with the API held: four lines quoted
   from data/resume.json, each with Peter's part from its entry's role, and a "Download résumé (PDF)" button, above the fold; on a phone a compact card under the
   approved role line; no footnote repeating the subtitle.
@@ -34,7 +34,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-from resume_pdf import page_count, pdf_text, render, squash  # noqa: E402
+from resume_pdf import LINKS as PDF_LINKS, expected as resume_lines, link_uris, page_count, parse as parse_resume, pdf_info, pdf_text, render, squash  # noqa: E402
 
 SITE = os.environ.get('SITE_DIR')
 SHOTS = os.environ.get('SHOTS')
@@ -58,9 +58,7 @@ turn_on = lambda js: js.replace('DIRECT_EMAIL_LIVE = false;', 'DIRECT_EMAIL_LIVE
 resume = json.loads(read(ROOT, 'data', 'resume.json'))
 view = json.loads(read(ROOT, 'data', 'resume_view.json'))
 by_id = {e['id']: e for e in resume['entries']}
-TOP = [by_id[i]['title'] for i in view['top']['ms-copilot-studio']]
 WORK = json.loads(read(ROOT, 'data', 'case_studies.json'))['studies']
-NAME = resume['person']['name']
 # The header's role line, as approved (index.html); the PDF prints the same line.
 ROLE = 'Senior Software Engineer · Tech lead, AI evaluation at Microsoft Copilot Studio (230,000+ organizations)'
 
@@ -79,22 +77,25 @@ if not os.path.isfile(pdf_path):
     check(False, 'resume.pdf is in the built site (python tools/resume_pdf.py <site>)')
 else:
     pdf = open(pdf_path, 'rb').read()
-    text = squash(pdf_text(pdf))
-    check(pdf.startswith(b'%PDF') and page_count(pdf) == 1, f'resume.pdf is a one-page PDF ({len(pdf) // 1024} KB)')
-    missing = [t for t in [NAME, *TOP] if squash(t) not in text]
-    check(len(TOP) == 5 and not missing, f'resume.pdf has the name and all 5 top projects {missing}')
-    check(all(squash(s) in text for s in ['peterjin.dev', 'linkedin.com/in/', 'github.com/jinllllll']), 'resume.pdf lists peterjin.dev, LinkedIn and GitHub')
-    check((squash(ADDR) in text) == LIVE_AS_COMMITTED, f'resume.pdf has the email only while DIRECT_EMAIL_LIVE is on ({LIVE_AS_COMMITTED})')
-    check(not re.search(r'agentdeck|runningpal|personal-agent-dashboard', text, re.I), 'resume.pdf leaves out side projects')
-    check(squash(ROLE) in text, 'resume.pdf has the header\'s role line')
-    skills = view['print']['skills']
-    check(len(skills) == 2 and all(squash(f"{s['label']}: {', '.join(s['terms'])}") in text for s in skills), 'resume.pdf has the two Skills lines')
-    check(squash('100+ contributors across many teams') in text, 'resume.pdf has "100+ contributors across many teams"')
-    check(squash('Tech lead · led 4-engineer core team') in text, 'resume.pdf names his leadership on the AI quality hub line')
-    check(all(squash(s) in text for s in ['Deployed to millions of customer environments', 'North America rollout cut from weeks to days']), 'resume.pdf has the Business Applications AI rollout lines')
+    text = squash(pdf_text(pdf)).lower()
+    pages = page_count(pdf)
+    check(pdf.startswith(b'%PDF') and 1 <= pages <= 2, f'resume.pdf is a PDF of at most 2 pages ({pages}, {len(pdf) // 1024} KB)')
+    head, sections = parse_resume(read(ROOT, 'data', 'resume_pdf.md'))
+    want = resume_lines(head, sections)
+    missing = [s[:50] for s in want if squash(s).lower() not in text]
+    check(len(want) > 40 and not missing, f'resume.pdf holds every line of data/resume_pdf.md as real text ({len(want)} lines) {missing[:2]}')
+    check(not re.search('[\ufb00-\ufb06]', pdf_text(pdf)), 'resume.pdf text has no ligature characters (ATS-friendly)')
+    check(head['Name'] == 'Peter Jin (Peng Jin)', 'resume.pdf is printed under "Peter Jin (Peng Jin)"')
+    check(set(PDF_LINKS.values()) <= set(link_uris(pdf)), f'resume.pdf links peterjin.dev, LinkedIn and GitHub {link_uris(pdf)}')
+    meta = pdf_info(pdf)
+    check(meta.get('Title') == 'Peter Jin (Peng Jin) – Résumé' and meta.get('Author') == 'Peter Jin', f'resume.pdf metadata: title and author {meta}')
+    check(not re.search(rb'file:|[A-Za-z]:\\\\|/home/|/tmp/|/Users/|runner', pdf), 'resume.pdf holds no file paths')
+    check((squash(ADDR).lower() in text) == LIVE_AS_COMMITTED, f'resume.pdf has the email only while DIRECT_EMAIL_LIVE is on ({LIVE_AS_COMMITTED})')
+    check(not re.search(r'agentdeck|personal-agent-dashboard', text, re.I), 'resume.pdf names only the approved side projects')
     if not LIVE_AS_COMMITTED:
         on_pdf, _ = render(SITE, overrides={'js/config.js': turn_on})
-        check(page_count(on_pdf) == 1 and squash(ADDR) in squash(pdf_text(on_pdf)), 'with DIRECT_EMAIL_LIVE on, the PDF résumé adds the email and stays one page')
+        check(page_count(on_pdf) <= 2 and squash(ADDR) in squash(pdf_text(on_pdf)) and f'mailto:{ADDR}' in link_uris(on_pdf),
+              'with DIRECT_EMAIL_LIVE on, the PDF résumé adds the email (linked) to the contact line and stays within 2 pages')
 
 # ---------- the link-preview image ----------
 og_path = os.path.join(SITE, 'og.png')

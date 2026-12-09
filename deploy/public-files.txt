@@ -33,7 +33,7 @@ data/traces/
 images/
 fonts/
 .well-known/
-# The one-page PDF résumé: tools/resume_pdf.py renders it from the built site (deploy/deploy-swa.ps1, CI e2e).
+# The PDF résumé (at most 2 pages): tools/resume_pdf.py prints it from data/resume_pdf.md (deploy/deploy-swa.ps1, CI e2e).
 resume.pdf (generated)
 # The link-preview image (og:image, 1200×630): tools/og_image.py renders it from the built site, after resume.pdf.
 og.png (generated)

@@ -5,7 +5,7 @@
   Production never runs ahead of main: the working tree must be clean, on main, and equal to origin/main.
   The site folder comes from deploy/public-files.txt via tools/build_dist.mjs, which fails if anything
   index.html or the ES modules reference was left out. Assets are then versioned by tools/stamp_dist.mjs, and
-  tools/resume_pdf.py prints the one-page PDF resume (resume.pdf) from the built site, and tools/og_image.py renders the
+  tools/resume_pdf.py prints the PDF resume (resume.pdf, at most 2 pages) from data/resume_pdf.md, and tools/og_image.py renders the
   link-preview image (og.png, 1200x630) from it. tools/figures_guard.py then fails the deploy if a figure on the local
   denylist (FIGURES_DENYLIST, never committed) is in the site, the PDF or any file the repo tracks.
   After the upload it checks that the live page serves the new version and that /api/health answers 200 with the
