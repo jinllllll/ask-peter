@@ -191,6 +191,12 @@ def expected(head, sections):
     return out
 
 
+def name_html(name):
+    """The name in Bebas; a trailing (alternate name) in the body font, smaller and grey, on the same baseline."""
+    m = re.fullmatch(r'(.*?)\s*(\([^)]*\))', name)
+    return f'{html.escape(m.group(1))}<span class="alt">{html.escape(m.group(2))}</span>' if m else html.escape(name)
+
+
 def to_html(head, sections):
     contact = []
     for i, part in enumerate(head['Contact'].split(' · ')):
@@ -230,7 +236,8 @@ body {{ margin: 0; font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
         font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "dlig" 0; }}
 a {{ color: {ACCENT}; text-decoration: none; }}
 p {{ margin: 0; }}
-.name {{ font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 28pt; line-height: 1; letter-spacing: .02em; text-align: center; margin: 0 0 4pt; color: #111; }}
+.name {{ font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 27pt; line-height: 1; letter-spacing: .07em; text-align: center; margin: 0 0 4pt; color: #1a1a1a; }}
+.name .alt {{ font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size: 11pt; letter-spacing: 0; color: #6b6b6b; margin-left: .25em; }}
 .contact {{ text-align: center; font-size: 10pt; margin-bottom: 6pt; }}
 .title {{ text-align: center; font-weight: 700; font-size: 11pt; margin-bottom: 5pt; }}
 h2 {{ font-variant: small-caps; font-size: 12.5pt; font-weight: 700; letter-spacing: .05em; color: {ACCENT}; border-bottom: .75pt solid {ACCENT};
@@ -247,7 +254,7 @@ li.dated {{ list-style: none; margin-left: -13pt; }}
 li.dated .row span:first-child {{ font-weight: 400; }}
 .more {{ color: #333; }}
 </style></head><body>
-<header><h1 class="name">{html.escape(head['Name'])}</h1>
+<header><h1 class="name">{name_html(head['Name'])}</h1>
 <p class="contact">{' · '.join(contact)}</p>
 <p class="title">{inline(head['Title'])}</p>
 <p class="summary">{inline(head['Summary'])}</p></header>

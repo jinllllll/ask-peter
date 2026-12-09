@@ -36,7 +36,7 @@ Designer / Design & Technology Lead
 - Design and technology lead on landmark projects; built real-time parametric design software that let clients change a design live while visualization, cost estimates, fabrication and construction plans updated instantly.
 - **One Embarcadero Center lobby:** 2020 AIA San Francisco Interior Architecture Merit Award, Interior Design Best of Year 2020, cover of _Architectural Record_. Also led the 100 Stockton facade design, now built.
 
-## SIDE PROJECT
+## SIDE PROJECTS
 - **peterjin.dev (2026):** this site, an AI agent that answers questions about my work, gated by an LLM judge; versioned judges with pre-registered promotion, live multi-turn agent evals with a simulated user, public incident log.
 - **runningPal (2026, personal, in progress):** agentic AI running coach that remembers injuries and adapts training and recovery plans.
 
