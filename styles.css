@@ -129,7 +129,9 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .skip:focus { top: 12px; }
 .app { height: 100vh; padding: 16px; }
 .frame {
-  height: 100%; display: grid; grid-template-columns: 100px minmax(0, 1fr);
+  /* position: the containing block for absolutely placed bits inside (the .sr-only labels), so the frame's overflow
+     clips them instead of their static positions deep in a scrolled view stretching the document */
+  position: relative; height: 100%; display: grid; grid-template-columns: 100px minmax(0, 1fr);
   background: var(--frame); border-radius: var(--r-xl); box-shadow: var(--shadow-lg);
   border: 1px solid color-mix(in srgb, var(--card) 70%, transparent); overflow: hidden; overflow: clip;
 }

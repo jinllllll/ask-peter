@@ -113,6 +113,9 @@ with sync_playwright() as p:
             check(not m['overlaps'], f'{tag}: no header button covers the logo or the name {m["overlaps"]}')
             check(m['buttons'] >= 1 and not m['off'], f'{tag}: {m["buttons"]} header buttons, all on screen {m["off"]}')
             check(m['wide'] <= w, f'{tag}: no sideways scroll ({m["wide"]} px)')
+            if w >= 900:
+                tall = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
+                check(tall <= 0, f'{tag}: the page itself never scrolls on desktop, only its view inside the frame ({tall} px over)')
         pg.goto(BASE + '#/'); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
         sep = pg.evaluate(SEP)
         check(sep['ok'], f'{w}px: the "·" between the Trace tab\'s two links shows only while they share a line {sep}')
