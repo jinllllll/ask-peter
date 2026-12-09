@@ -482,7 +482,9 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   }
   .rail .logo { display: none; }
   .rail-items { flex-direction: row; margin: 0; gap: 0; width: 100%; max-width: 420px; }
-  .rail-item { width: auto; flex: 1 1 0; min-width: 0; }
+  /* each slot sized by its label, the spare width shared out, so a long label ("System card") gets the room it needs
+     and never breaks */
+  .rail-item { width: auto; flex: 1 1 auto; min-width: 52px; padding-inline: 4px; white-space: nowrap; }
   .rail-item[aria-current="page"] { background: var(--card-2); color: var(--text); box-shadow: inset 0 -3px 0 var(--text); }
   html { scroll-padding-bottom: 84px; }
   /* One compact header on every page: the logo, the name on one line and Email Peter beside it (GitHub and LinkedIn

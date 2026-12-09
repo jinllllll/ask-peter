@@ -123,6 +123,10 @@ with sync_playwright() as p:
             pads = pg.evaluate(RAIL_PADS)
             check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')
         if w < 900:
+            lines = pg.evaluate("""() => [...document.querySelectorAll('.rail-item')].filter(e => e.offsetParent).map(e => {
+              const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? 1 : 3 }); const t = w.nextNode(), r = document.createRange();
+              r.selectNodeContents(t); return [t.textContent.trim(), new Set([...r.getClientRects()].map(x => Math.round(x.top))).size]; })""")
+            check(len(lines) == 5 and all(n == 1 for _, n in lines), f'{w}px: each bottom-nav label sits on one line {lines}')
             check(len(set(heads.values())) == 1 and max(heads.values()) <= 64, f'{w}px: one compact header on every route {heads}')
             for h in TAP_ROUTES:
                 pg.goto(BASE + h); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(1200)
