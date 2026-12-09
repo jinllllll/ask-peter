@@ -128,7 +128,7 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .skip:focus { top: 12px; }
 .app { height: 100vh; padding: 16px; }
 .frame {
-  height: 100%; display: grid; grid-template-columns: 88px minmax(0, 1fr);
+  height: 100%; display: grid; grid-template-columns: 100px minmax(0, 1fr);
   background: var(--frame); border-radius: var(--r-xl); box-shadow: var(--shadow-lg);
   border: 1px solid color-mix(in srgb, var(--card) 70%, transparent); overflow: hidden; overflow: clip;
 }
@@ -137,7 +137,7 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .logo svg { width: 100%; height: 100%; display: block; }
 .rail-items { display: flex; flex-direction: column; gap: 6px; margin-top: 40px; }
 .rail-item {
-  width: 72px; padding: 8px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  width: 88px; box-sizing: border-box; padding: 8px 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px;
   border-radius: 14px; color: var(--text-2); text-decoration: none; font-size: var(--fs-1); font-weight: 500;
 }
 .rail-item svg { width: 20px; height: 20px; }
@@ -773,6 +773,8 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 .about-line { margin: -6px 0 14px; font-size: var(--fs-3); color: var(--text-2); flex: none; }
 .ask-more { margin: 14px 0 0; font-size: var(--fs-2); color: var(--muted); }
 .ask-more a { color: var(--blue-ink); text-underline-offset: 3px; }
+/* js/ask.js: once the second link wraps under the first, the separator hides (visibility, so the line doesn't re-flow) */
+.ask-more.wrapped > span[aria-hidden="true"] { visibility: hidden; }
 .how p { margin: 0 0 10px; font-size: var(--fs-3); }
 .bot-stats { font-size: var(--fs-2); color: var(--muted); }
 .bot-stats a { color: var(--blue-ink); }

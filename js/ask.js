@@ -1409,3 +1409,11 @@ function chipToStart(b) {
   const x = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
   row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft)), behavior: REDUCED ? 'auto' : 'smooth' });
 }
+
+// The empty Trace tab's two links ("Try to make my AI lie about me · How it's built and checked"): when the second
+// wraps under the first, the "·" between them hides (styles.css .ask-more.wrapped).
+const askMore = document.querySelector('.ask-more');
+if (askMore && window.ResizeObserver) {
+  const [first, second] = askMore.querySelectorAll('a');
+  if (first && second) new ResizeObserver(() => askMore.classList.toggle('wrapped', second.offsetTop > first.offsetTop + 2)).observe(askMore);
+}

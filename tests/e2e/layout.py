@@ -78,6 +78,22 @@ CHIPS = """() => {
            fade: row.classList.contains('fade-r') || row.classList.contains('fade-l') };
 }"""
 
+# The rail's labels on desktop: the room between each label and its item's edge, left and right (px).
+RAIL_PADS = """() => [...document.querySelectorAll('.rail-item')].filter(e => e.offsetParent).map(e => {
+  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+  const t = w.nextNode(), r = document.createRange(); r.selectNodeContents(t);
+  const tb = r.getBoundingClientRect(), eb = e.getBoundingClientRect();
+  return { label: t.textContent.trim(), left: Math.round(tb.left - eb.left), right: Math.round(eb.right - tb.right) };
+})"""
+# The empty Trace tab's two links: the "·" between them shows on one line and hides once the second wraps.
+SEP = """() => {
+  const p = document.querySelector('.ask-more');
+  if (!p || !p.offsetParent) return { ok: false, missing: true };
+  const [a, b] = p.querySelectorAll('a'), s = p.querySelector('span[aria-hidden="true"]');
+  const wrapped = b.getBoundingClientRect().top > a.getBoundingClientRect().top + 2, v = getComputedStyle(s).visibility;
+  return { ok: wrapped ? v === 'hidden' : v === 'visible', wrapped, visibility: v };
+}"""
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w in [390, 360, 1280]:
@@ -97,6 +113,12 @@ with sync_playwright() as p:
             check(not m['overlaps'], f'{tag}: no header button covers the logo or the name {m["overlaps"]}')
             check(m['buttons'] >= 1 and not m['off'], f'{tag}: {m["buttons"]} header buttons, all on screen {m["off"]}')
             check(m['wide'] <= w, f'{tag}: no sideways scroll ({m["wide"]} px)')
+        pg.goto(BASE + '#/'); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
+        sep = pg.evaluate(SEP)
+        check(sep['ok'], f'{w}px: the "·" between the Trace tab\'s two links shows only while they share a line {sep}')
+        if w >= 900:
+            pads = pg.evaluate(RAIL_PADS)
+            check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')
         if w < 900:
             check(len(set(heads.values())) == 1 and max(heads.values()) <= 64, f'{w}px: one compact header on every route {heads}')
             for h in TAP_ROUTES:
