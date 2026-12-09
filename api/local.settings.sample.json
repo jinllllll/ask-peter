@@ -16,6 +16,9 @@
     "RATE_SALT": "<long-random-value>",
     "MAX_IN_FLIGHT": "4",
     "LABEL_TABLE": "labelsdev",
+    "MOCK_LIVE_ENABLED": "false",
+    "MOCK_TABLE": "mockrunsdev",
+    "MOCK_TRANSCRIPT_TABLE": "mocktranscriptsdev",
     "CLAIM_HMAC_KEY": "<random 32 bytes, base64; keys the claim hashes in eval logs (tools only)>"
   }
 }

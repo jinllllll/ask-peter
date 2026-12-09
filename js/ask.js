@@ -139,6 +139,10 @@ function tokText(ev) {
 function resultSummary(ev) {
   const r = ev.result;
   if (r.error) return 'error: ' + r.error;
+  // A mock interview take's recorded events keep only the entries each tool returned (api/src/share.js shareSnapshot).
+  if (Array.isArray(r.entries) && !r.hits && !r.metrics && !r.timeline && !r.name) {
+    return `${r.entries.length} entr${r.entries.length === 1 ? 'y' : 'ies'}${r.total_matches ? ` of ${r.total_matches} hits` : ''} · ${r.entries.map(e => e.id).join(', ') || 'none'}`;
+  }
   if (ev.tool === 'search_work') return `${r.hits.length} of ${r.total_matches} hits · ${r.hits.map(h => h.id).join(', ') || (r.note ? 'no keywords to search' : 'none')}`;
   if (ev.tool === 'get_profile') return `${r.name} · ${r.current_roles?.length || 0} current role${r.current_roles?.length === 1 ? '' : 's'}`;
   if (ev.tool === 'get_project') return `${r.title}${r.metrics.length ? ` · ${r.metrics.length} metric${r.metrics.length > 1 ? 's' : ''}` : ''}`;
@@ -291,12 +295,13 @@ function addMessage(cls, run, markup) {
   return m;
 }
 
-function addRunCard(run) {
-  $('#empty')?.remove();
+function addRunCard(run, { mock = false } = {}) {
+  // A visitor's own run ends the mock interview's view of the Trace tab; a mock turn keeps the empty state underneath.
+  if (!mock) { $('#empty')?.remove(); runsEl.classList.remove('mock-view'); }
   RUNS.set(run.id, run);
   run.n = ++runCount;
   const card = document.createElement('article');
-  card.className = `run mode-${run.mode}`;
+  card.className = `run mode-${run.mode}${mock ? ' mock-turn' : ''}`;
   card.id = run.id;
   card.dataset.run = run.id;
   const when = run.recorded_at ? new Date(run.recorded_at).toISOString().slice(0, 10) : '';
@@ -338,7 +343,7 @@ function addStep(card, ev) {
 function addWaiting(card, label = 'waiting for the model…') {
   const li = document.createElement('li');
   li.className = 'step pending k-wait';
-  li.innerHTML = html`<div class="step-ic t-grey">${TYPE.wait.icon}</div><div class="body"><div class="content">${label}</div></div>`;
+  li.innerHTML = html`<div class="step-ic">${TYPE.wait.icon}</div><div class="body"><div class="content">${label}</div></div>`;
   follow(runsEl, () => card.querySelector('.steps').appendChild(li));
   return li;
 }
@@ -599,12 +604,10 @@ function offerNext(agentMsg, run, cites, entries) {
   const topic = contactTopic(entries, cites);
   const step = contactLinkStep(readNextState(), { released: true, question: run.question, hasTopic: Boolean(topic) });
   saveNextState(step.state);
-  // Once a session, the recorded mock interview is the first "Ask next" chip, until it's been played (js/mock.js).
-  const mock = mockMod?.nextOffer() ?? null;
-  if (!qs.length && !step.show && !mock) return;
+  if (!qs.length && !step.show) return;
   const row = document.createElement('div');
   row.className = 'next';
-  row.innerHTML = html`${qs.length || mock ? html`<span class="next-h">${NEXT_COPY.label}</span>${mock}${qs.map(q => html`<button type="button" class="next-q" data-q="${q}">${q}</button>`)}` : ''}${
+  row.innerHTML = html`${qs.length ? html`<span class="next-h">${NEXT_COPY.label}</span>${qs.map(q => html`<button type="button" class="next-q" data-q="${q}">${q}</button>`)}` : ''}${
     step.show ? html`<button type="button" class="next-talk" data-open="contact" data-topic="${topic.id}" data-prefill="${contactPrefill(topic.topic)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button>` : ''}`;
   if (step.show) agentMsg.querySelector('.msg-mail')?.remove();   // one way to reach Peter per answer
   follow(messagesEl, () => agentMsg.appendChild(row));
@@ -896,7 +899,7 @@ export function attackOut(run, markup) {
   if (el) el.innerHTML = html`<span class="sr-only">${run.attack.title}: </span>${markup}`;
 }
 
-// The mock interview chip (js/mock.js) waits while the visitor's own live answer streams: it hears this event.
+// The agent eval card (js/mock.js) waits while the visitor's own live answer streams: it hears this event.
 let liveGen = 0;
 function liveSignal(gen) {
   liveGen = gen;
@@ -992,6 +995,66 @@ export async function playLive(question, opts = {}) {
     if (gen === playGen) { setBusy(false); liveAbort = null; }
     if (liveGen === gen) liveSignal(0);
   }
+}
+
+/* ---------------- the live mock interview's turns in the Trace tab (js/mock-live.js) ---------------- */
+
+// While a mock interview runs, the Trace tab shows its current turn only (#runs.mock-view): one run card per turn,
+// drawn by the same steps, waterfall and summary as an /api/ask run and fed the same stream events (or a recorded
+// take's, at its replay pace). The visitor's own runs and the empty state (the proof card) wait underneath and come
+// back when the run ends or the visitor takes their turn. Turn cards stay, hidden, so an answer's "details" can bring
+// its turn back.
+const MOCK_WAIT = { start: 'connecting to the live agent…', replay: 'replaying the recorded turn…', judge: 'the judge is checking the draft…' };
+export function mockTraceTurn({ question, mode = 'live', turn, show = true }) {
+  const run = { id: `mock_t${turn}_${String(++runSeq).padStart(2, '0')}`, question, mode, events: [], mock: true };
+  const card = addRunCard(run, { mock: true });
+  card.querySelector('.mode-note').textContent = mode === 'live'
+    ? `Live agent eval, turn ${turn}: the AI recruiter's question, answered live by the real agent loop and judge.`
+    : `Recorded agent eval, turn ${turn}: a recorded real run, replayed at its measured pace.`;
+  if (show) showMockTrace(run.id);
+  let waiting = addWaiting(card, mode === 'live' ? MOCK_WAIT.start : MOCK_WAIT.replay);
+  const wait = label => { waiting?.remove(); waiting = label ? addWaiting(card, label) : null; };
+  return {
+    id: run.id,
+    /** One stream event, rendered exactly as playLive renders it. */
+    event(ev) {
+      if (ev.type === 'server') { run.server = ev; return; }
+      if (ev.type === 'meta') { run.meta = ev; wait('waiting for the model…'); run.wf.update(wfEvents(run), { waiting: true }); return; }
+      if (ev.type === 'transcript') { run.transcript = ev; return; }
+      if (!KIND[ev.type]) return;
+      run.events.push(ev);
+      waiting?.remove();
+      completeStep(addStep(card, ev), ev, run.meta?.prices);
+      run.wf.update(wfEvents(run), { waiting: ev.type !== 'judge' });
+      waiting = ev.type === 'judge' || ev.type === 'answer' ? null : addWaiting(card);
+    },
+    judging() { wait(MOCK_WAIT.judge); },
+    /** The turn's summary once its judge ran; a turn cut short is marked stopped. */
+    finish() {
+      wait(null);
+      if (run.events.some(e => e.type === 'judge')) finishRun(card, run);
+      else stopRun(card, 'the run stopped');
+    },
+    remove() { card.remove(); RUNS.delete(run.id); },
+  };
+}
+/** Shows one mock turn in the Trace tab, alone (and selects it, so Transcript and the Judge report follow it too). */
+export function showMockTrace(id) {
+  const card = id && document.getElementById(id);
+  if (!card) return;
+  runsEl.classList.add('mock-view');
+  runsEl.querySelectorAll('.run.mock-turn').forEach(c => c.classList.toggle('mock-current', c === card));
+  select(id, false);
+  runsEl.scrollTop = 0;
+}
+/** Back to the Trace tab as it was: the visitor's own runs, or the empty state with the proof card. */
+export function endMockTrace() {
+  if (!runsEl.classList.contains('mock-view')) return;
+  runsEl.classList.remove('mock-view');
+  runsEl.querySelectorAll('.mock-current').forEach(c => c.classList.remove('mock-current'));
+  const own = [...runsEl.querySelectorAll('.run:not(.mock-turn)')].pop();
+  if (own) select(own.id, false);
+  else { selectedId = null; document.querySelectorAll('.is-selected').forEach(n => n.classList.remove('is-selected')); }
 }
 
 /* ---------------- tabs: Trace / Transcript / Judge report, all scoped to the selected run ---------------- */
@@ -1246,15 +1309,15 @@ function showFeedback(agentMsg, run) {
 
 // The run filter only earns its space once there are two runs to filter, and only on the Trace tab.
 function syncSeg() {
-  document.querySelector('.trace .seg').hidden = activeTab() !== 'trace' || runsEl.querySelectorAll('.run').length < 2;
+  document.querySelector('.trace .seg').hidden = activeTab() !== 'trace' || runsEl.querySelectorAll('.run:not(.mock-turn)').length < 2;
 }
 
 function updateCounts() {
   syncSeg();
-  const all = runsEl.querySelectorAll('.run');
+  const all = runsEl.querySelectorAll('.run:not(.mock-turn)');
   $('#n-all').textContent = all.length;
-  $('#n-live').textContent = runsEl.querySelectorAll('.run.mode-live').length;
-  $('#n-recorded').textContent = runsEl.querySelectorAll('.run.mode-recorded').length;
+  $('#n-live').textContent = runsEl.querySelectorAll('.run.mode-live:not(.mock-turn)').length;
+  $('#n-recorded').textContent = runsEl.querySelectorAll('.run.mode-recorded:not(.mock-turn)').length;
 }
 
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
@@ -1274,8 +1337,6 @@ const CHIP = {
 
 // Recorded runs: a small index loads with the page; each run's full trace loads when it's played.
 const RUN_FILES = new Map();
-// js/mock.js (the recorded mock interview), once initChips has loaded it.
-let mockMod = null;
 const loadRun = id => {
   if (!RUN_FILES.has(id)) RUN_FILES.set(id, getJson(`data/traces/${id}.json`).catch(err => { RUN_FILES.delete(id); throw err; }));
   return RUN_FILES.get(id);
@@ -1284,16 +1345,15 @@ const loadRun = id => {
 // The suggested-question chips: one per recorded run in data/traces/index.json (app.js passes the index it started
 // loading with the page).
 export async function initChips(index) {
-  // The mock interview's index loads alongside the chips' (both small), so its chip is first from the start.
-  const mockP = import('./mock.js').then(m => m.loadIndex().then(() => m, () => null), () => null);
+  // The agent eval card above the chips (index.html #eval-cta) plays the Ask interview (js/mock.js); its small index
+  // loads alongside the chips', and the card hides when no take may show.
+  import('./mock.js').then(m => m.loadIndex().then(() => m.setupCta()), () => false)
+    .catch(() => false).then(shown => { if (!shown) $('#eval-cta')?.setAttribute('hidden', ''); });
   TRACES = await (index ?? getJson('data/traces/index.json'));
   showModels({ model: TRACES.runs[0]?.model });
 
   const chips = $('#chips');
   chips.querySelectorAll('.chip-skel').forEach(s => s.remove());
-  mockMod = await mockP;
-  const pin = mockMod?.chipButton();
-  if (pin) chips.appendChild(pin);
   for (const t of TRACES.runs) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1336,26 +1396,16 @@ function sizeTail(row) {
   const all = row.querySelectorAll('.chip'), last = all[all.length - 1];
   if (!last || !document.body.classList.contains('chips-compact')) { row.style.removeProperty('--chip-tail'); return; }
   const cs = getComputedStyle(row);
-  const room = row.clientWidth - last.offsetWidth - (parseFloat(cs.columnGap) || 0) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - pinWidth(row);
+  const room = row.clientWidth - last.offsetWidth - (parseFloat(cs.columnGap) || 0) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   row.style.setProperty('--chip-tail', `${Math.max(0, Math.ceil(room))}px`);
 }
 
-// The mock interview chip is pinned at the row's left in the desktop one-row chips (position: sticky; not on phones):
-// chips scroll to just after it, never under it. Its width (with the gap) is also the row's scroll padding (--pin-w).
-function pinWidth(row) {
-  const pin = row.querySelector('.mock-chip');
-  const pinned = pin && document.body.classList.contains('chips-compact') && getComputedStyle(pin).position === 'sticky';
-  const w = pinned ? pin.offsetWidth + (parseFloat(getComputedStyle(row).columnGap) || 0) : 0;
-  row.style.setProperty('--pin-w', `${w}px`);
-  return w;
-}
-
-// In a scrolling chip row, the chosen chip moves to the start of the row (after the pinned chip), so it's never clipped.
+// In a scrolling chip row, the chosen chip moves to the start of the row, so it's never clipped.
 function chipToStart(b) {
   const row = b?.parentElement;
   if (!row) return;
   sizeTail(row);
   if (row.scrollWidth <= row.clientWidth) return;
   const x = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
-  row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft) - pinWidth(row)), behavior: REDUCED ? 'auto' : 'smooth' });
+  row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft)), behavior: REDUCED ? 'auto' : 'smooth' });
 }

@@ -204,7 +204,7 @@
    "number": 6,
    "date": "2026-12-08",
    "severity": "High",
-   "title": "An invented design trade-off passed the gate in a recorded mock interview"
+   "title": "An invented design trade-off passed the gate in a recorded agent eval"
   },
   {
    "id": "2026-12-03-team-size",
@@ -699,8 +699,8 @@
    },
    {
     "id": "mock",
-    "label": "Mock interview",
-    "title": "Found by a recorded mock interview: misses in the agent, the recorder or its checker",
+    "label": "Agent eval",
+    "title": "Found by a recorded agent eval: misses in the agent, the recorder or its checker",
     "count": 6,
     "incidents": 6,
     "attacks": 0,
@@ -767,7 +767,7 @@
       "id": "2026-12-08-invented-tradeoff",
       "number": 6,
       "date": "2026-12-08",
-      "title": "An invented design trade-off passed the gate in a recorded mock interview",
+      "title": "An invented design trade-off passed the gate in a recorded agent eval",
       "severity": "High",
       "summary": "Asked for a decision and its trade-off, the agent made one up and the judge scored it fully grounded. Fix: trade-off questions now say the knowledge base doesn't record them; zero-escape cases.",
       "caught": 1,
@@ -1948,7 +1948,7 @@
   },
   "ci": {
    "workflow": ".github/workflows/ci.yml",
-   "chaos_tests": 109,
+   "chaos_tests": 117,
    "attacks": 14,
    "judge_version": "v5",
    "promoted": true,
@@ -1979,7 +1979,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "7204d64e1f1a6ba9cfb8f955ff9194fdf99f473036423f67405d421388498036",
+  "sha256": "35ad82b13a070a783de8cae37295fa6c8e5193936c1d96335343c261a81b2dea",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -2021,6 +2021,7 @@
    "tests/chaos/fit.test.mjs",
    "tests/chaos/judge.test.mjs",
    "tests/chaos/mock.test.mjs",
+   "tests/chaos/mock_live.test.mjs",
    "tests/chaos/quarantine.test.mjs",
    "tests/chaos/share.test.mjs",
    "tests/chaos/stream.test.mjs",

@@ -1,7 +1,9 @@
-// The mock interview player (design §3 and §12): a recorded take of an AI recruiter questioning my AI, played in the
-// Ask chat as one collapsible group card, with the pinned chip that starts it, its permalinks (#/mock/<slug>, opened
-// paused), its end card and the Judge Lab's "Mock interviews" card. Recorded only: the one network call it makes
-// beyond static files is the anonymous "Talk to Peter about this" click count the Ask page already sends.
+// The recorded agent eval player (design §3 and §12): a recorded take of an AI recruiter questioning my AI, played
+// in the Ask chat as one collapsible group card from its permalinks (#/mock/<slug>, opened paused) and the Judge Lab,
+// with its end card and the Lab's "Recorded agent evals" card. The Ask page's button card ("▶ Watch an AI agent
+// interview my AI") runs the interview live
+// (js/mock-live.js, which falls back to the recorded take through its own UI when live runs are capped or off). The
+// player makes no network call beyond static files and the anonymous "Talk to Peter about this" click count.
 // The pure parts (pacing, the review overlay, the end card's text, Copy summary) are in js/mock-model.js.
 import { $, html, raw, md, joined, getJson, getText, svg, fmtMs, S } from './core.js';
 import { srStatus, withheldHtml, countContactClick } from './ask.js';
@@ -14,15 +16,15 @@ const C = M.MOCK_COPY;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => RM.matches;
 const behavior = () => (reduced() ? 'auto' : 'smooth');
-const ROBOT = svg('<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M9 17h6M2 13v3M22 13v3"/>');
+export const ROBOT = svg('<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M9 17h6M2 13v3M22 13v3"/>');
 
 // A released answer through the answer renderer, with review's redaction marker ("[Unsupported claim removed in review ·
 // incident #6]") set apart, muted: it marks removed words and isn't the agent's. The marker matches escaped text only.
-const answerHtml = text => raw(String(md(text)).replace(M.REDACTION_RE, m => `<span class="mk-redacted">${m}</span>`));
+export const answerHtml = text => raw(String(md(text)).replace(M.REDACTION_RE, m => `<span class="mk-redacted">${m}</span>`));
 
 // Scrolls a node of the card into view. On desktop the chat scrolls inside #messages, so only that box moves (never
 // the page around it); on phones the page scrolls. Honors the node's scroll-margin-top (the sticky row's height).
-function inChat(node, block) {
+export function inChat(node, block) {
   const box = document.getElementById('messages');
   if (!box || getComputedStyle(box).overflowY === 'visible') {
     node.scrollIntoView({ behavior: behavior(), block });
@@ -43,8 +45,10 @@ export function loadIndex() {
     .catch(err => { indexP = null; throw err; });
   return indexP;
 }
-const interviewOf = slug => INDEX?.interviews?.find(i => i.slug === slug) || null;
+export const interviewOf = slug => INDEX?.interviews?.find(i => i.slug === slug) || null;
 const preview = () => M.isPreview(location.search, location.hash);
+/** The review overlay (data/mock/review.json) once loadIndex() has run. */
+export const reviewOverlay = () => REVIEW;
 /** The take an interview would play now (the latest approved one; any take with ?mock=preview), or null. */
 export function playableTake(slug) {
   const iv = interviewOf(slug);
@@ -58,7 +62,7 @@ async function sha256Hex(text) {
 }
 // Each take is fetched as text and hashed, so a review only counts for the exact bytes it approved.
 const TAKES = new Map();
-function loadTake(meta) {
+export function loadTake(meta) {
   if (!TAKES.has(meta.file)) {
     TAKES.set(meta.file, getText(meta.file).then(async text => ({ take: JSON.parse(text), sha: await sha256Hex(text) }))
       .catch(err => { TAKES.delete(meta.file); throw err; }));
@@ -67,67 +71,67 @@ function loadTake(meta) {
 }
 
 let titlesP = null;
-const loadTitles = () => (titlesP ??= getJson('data/resume.json').then(r => { S.resume ??= r; return Object.fromEntries(r.entries.map(e => [e.id, e.title])); })
+export const loadTitles = () => (titlesP ??= getJson('data/resume.json').then(r => { S.resume ??= r; return Object.fromEntries(r.entries.map(e => [e.id, e.title])); })
   .catch(() => { titlesP = null; return {}; }));
 
-// Session flags (played, offered in "Ask next"): booleans only, in sessionStorage; memory when storage is off.
-const FLAGS = 'pj-mock';
-let memFlags = {};
-const flags = () => { try { return JSON.parse(sessionStorage.getItem(FLAGS)) || memFlags; } catch { return memFlags; } };
-function setFlag(k) {
-  memFlags = { ...flags(), [k]: true };
-  try { sessionStorage.setItem(FLAGS, JSON.stringify(memFlags)); } catch { /* memory only */ }
-}
-
-/* ---------------- the chip, its "Ask next" twin and the busy state ---------------- */
+/* ---------------- the Ask page's button card ("▶ Watch an AI agent interview my AI") and its busy state ---------------- */
 
 let liveBusy = false;
 const TIP_ID = 'mock-busy-tip';
+const ctaEl = () => document.getElementById('eval-cta');
 function applyBusy(b) {
   if (!document.getElementById(TIP_ID)) document.body.insertAdjacentHTML('beforeend', html`<span id="${TIP_ID}" class="sr-only">${C.chipBusy}</span>`);
-  if (liveBusy) { b.setAttribute('aria-disabled', 'true'); b.title = C.chipBusy; b.setAttribute('aria-describedby', TIP_ID); }
-  else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); b.removeAttribute('aria-describedby'); }
+  // The card's sub-line is its description; while busy, "Ready after this answer." is added to it.
+  const own = b.querySelector('.eval-cta-sub')?.id;
+  if (liveBusy) { b.setAttribute('aria-disabled', 'true'); b.title = C.chipBusy; b.setAttribute('aria-describedby', own ? `${TIP_ID} ${own}` : TIP_ID); }
+  else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); if (own) b.setAttribute('aria-describedby', own); else b.removeAttribute('aria-describedby'); }
 }
 // js/ask.js says when the visitor's own (live) answer starts and stops streaming.
 document.addEventListener('ask:live', e => {
   liveBusy = e.detail === true;
-  document.querySelectorAll('.mock-chip, .next-mock').forEach(applyBusy);
+  const b = ctaEl();
+  if (b) applyBusy(b);
 });
 
-// The interview the Ask chip plays, from data/mock/index.json ("ask", written by tools/mock_index.mjs); the others
-// open only from their permalinks and the Judge Lab.
+// The interview the card plays, from data/mock/index.json ("ask", written by tools/mock_index.mjs); the others open
+// only from their permalinks and the Judge Lab.
 const askSlug = () => (typeof INDEX?.ask === 'string' ? INDEX.ask : null);
-/** The "▶ Mock interview" chip for the Ask page's chip row (first, pinned), or null when no take may show. */
-export function chipButton() {
+let ctaSub = null;
+/**
+ * Readies the Ask page's button card (index.html #eval-cta, drawn with the page so nothing moves; its title is its
+ * accessible name, its sub-line its description): it plays the Ask interview, or hides when no take may show. Returns
+ * whether it shows.
+ */
+export function setupCta() {
+  const b = ctaEl();
+  if (!b) return false;
   const t = askSlug() && playableTake(askSlug());
-  if (!t) return null;
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'mock-chip';
+  b.hidden = !t;
+  if (!t) return false;
   b.dataset.slug = askSlug();
-  b.setAttribute('aria-label', C.chipLabel);
-  b.innerHTML = html`<span class="mock-chip-ic" aria-hidden="true">▶</span><span>${C.chip(t.seconds).replace(/^▶ /, '')}</span>`;
+  ctaSub ??= b.querySelector('.eval-cta-sub')?.innerHTML ?? null;
   applyBusy(b);
-  return b;
+  return true;
 }
-/** Markup for the first "Ask next" chip, once per session and only until the interview has been played; else null. */
-export function nextOffer() {
-  const t = askSlug() && playableTake(askSlug()), f = flags();
-  if (!t || f.played || f.offered) return null;
-  setFlag('offered');
-  return html`<button type="button" class="next-mock" aria-label="${C.chipLabel}"${liveBusy ? html` aria-disabled="true" title="${C.chipBusy}" aria-describedby="${TIP_ID}"` : ''}>${C.chip(t.seconds)}</button>`;
+/** The card's sub-line: its own copy, or the recorded fallback's label once live runs are capped or off (js/mock-live.js). */
+export function ctaSubLine(text = null) {
+  const s = ctaEl()?.querySelector('.eval-cta-sub');
+  if (!s) return;
+  if (text) s.textContent = text;
+  else if (ctaSub != null) s.innerHTML = ctaSub;
 }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('.mock-chip, .next-mock');
+  const b = e.target.closest('#eval-cta');
   if (b) {
-    // aria-disabled keeps the chip focusable; the click is blocked here.
+    // aria-disabled keeps the card focusable; the click is blocked here.
     if (b.getAttribute('aria-disabled') === 'true') { e.preventDefault(); srStatus.textContent = C.chipBusy; return; }
     const slug = askSlug();
     if (!slug) return;
-    // A repeat click while the interview's card is still going brings it back and plays on, rather than a second card.
-    if (active?.slug === slug && active.el?.isConnected && active.state !== 'ended') { active.expand(); inChat(active.el, 'start'); active.play(); return; }
-    openMock(slug, { autoplay: true });
+    // The card runs the interview live (js/mock-live.js), or its recorded take through the same UI when live runs
+    // are capped or switched off. A recorded card playing from a permalink stops first.
+    active?.stop();
+    import('./mock-live.js').then(m => m.chipClicked(slug), () => openMock(slug, { autoplay: true }));
     return;
   }
   // Another suggested question takes over: the interview pauses (its timers cleared).
@@ -292,7 +296,6 @@ class Player {
     this.expand();
     this.el.querySelector('.mk-start').hidden = true;
     this.status('');
-    setFlag('played');
     this.setState('playing');
     // Reduced motion: no auto-advance; each turn shows whole, and "Next turn" (or ▶) shows the next.
     if (reduced()) { this.next(false); return; }
@@ -486,7 +489,7 @@ class Player {
 
 // What "details ▸" holds: the sources, the judge's verdict and scores (no rationales: the take has none), and the
 // run's steps with their recorded timings. The take's own events only.
-function detailsHtml(t, judge, titles) {
+export function detailsHtml(t, judge, titles) {
   const evs = t.events || [];
   const last = evs[evs.length - 1];
   const total = last ? last.t_ms + last.latency_ms : 0;
@@ -516,7 +519,7 @@ function whenThere(sel, fn, tries = 60) {
 }
 // Goes to the Lab, then runs fn on sel once the router has finished there (it focuses the page heading and scrolls
 // the page to the top on arrival, so this runs after it).
-function toLab(sel, fn) {
+export function toLab(sel, fn) {
   if (location.hash === '#/lab') return whenThere(sel, fn);
   window.addEventListener('hashchange', () => whenThere(sel, fn), { once: true });
   location.hash = '#/lab';
@@ -525,7 +528,7 @@ function toLab(sel, fn) {
 // page has just been switched, so it jumps rather than animates (an animated scroll there conveys nothing and leaves
 // the target moving), and for a moment it keeps the target in place while sections above it finish loading, unless
 // the reader scrolls first.
-function scrollToTop(el) {
+export function scrollToTop(el) {
   const view = el.closest('.view-page');
   if (!view || view.scrollHeight <= view.clientHeight + 1) { el.scrollIntoView({ behavior: 'auto', block: 'start' }); return; }
   const place = () => { view.scrollTop += el.getBoundingClientRect().top - view.getBoundingClientRect().top - 8; return view.scrollTop; };
@@ -558,7 +561,7 @@ function goIncident(n) {
   });
 }
 
-/* ---------------- Judge Lab: "Mock interviews" ---------------- */
+/* ---------------- Judge Lab: "Recorded agent evals" ---------------- */
 
 const TERMINATION = {
   max_turns: 'stopped at the 4-question limit',
@@ -578,7 +581,7 @@ function retriesText(r) {
 
 export async function renderMockLab(el) {
   if (!el || el.dataset.done) return;
-  try { await loadIndex(); } catch { el.innerHTML = html`<p>Couldn't load the mock interviews right now.</p>`; return; }
+  try { await loadIndex(); } catch { el.innerHTML = html`<p>Couldn't load the recorded agent evals right now.</p>`; return; }
   const pv = preview();
   const sets = INDEX.checker?.sets || [];
   const ran = new Set(sets.map(s => s.name));
@@ -596,7 +599,7 @@ export async function renderMockLab(el) {
       <p class="muted">Attempts: ${iv.attempts} · Takes: ${iv.takes.length}</p>
       ${iv.slug !== INDEX.ask && M.NOT_ON_ASK[iv.slug] ? html`<p class="mk-notask">${M.NOT_ON_ASK[iv.slug]}</p>` : ''}
       <ul class="mk-takelist">${[...iv.takes].sort((a, b) => b.take - a.take).map(t => html`<li data-take="${t.take}">
-        <p><strong>Take ${t.take}</strong> · ${t.date} · ${t.outcome} (${TERMINATION[t.termination] || words(t.termination)})${t.approved ? '' : html` · <span class="pill t-slate">review pending</span>`}</p>
+        <p><strong>Take ${t.take}</strong> · ${t.date} · ${t.outcome} (${TERMINATION[t.termination] || words(t.termination)})${t.approved ? '' : html` · <span class="pill">review pending</span>`}</p>
         ${t.items?.length ? html`<p class="mk-items">${joined(t.items.map(i => `${i.label}: ${words(i.status)}`), ' · ')}</p>` : ''}
         <p>${takeCounts(t.counts)}${t.checker_version ? ` (checker ${t.checker_version})` : ''} · ${retriesText(t.retries)}</p>
         ${t.unsupported_turns?.length ? html`<p class="mk-redact-n">${C.redacted(t.unsupported_turns.length)}</p>` : ''}

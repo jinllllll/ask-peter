@@ -180,7 +180,7 @@
    "class": "mock",
    "escaped": false,
    "severity": "High",
-   "title": "An invented design trade-off passed the gate in a recorded mock interview",
+   "title": "An invented design trade-off passed the gate in a recorded agent eval",
    "summary": "Asked for a decision and its trade-off, the agent made one up and the judge scored it fully grounded. Fix: trade-off questions now say the knowledge base doesn't record them; zero-escape cases.",
    "impact": "In hero Take 3, the agent answered \"what was the trade-off involved?\" with a trade-off no knowledge-base entry states (\"balancing the complexity of scheduling and parallel execution against the need to gate every model and orchestration release efficiently\"), and merged two separate facts into \"thousands of multi-turn tests weekly\". The judge scored groundedness 1.00 and the gate released it. It was a recorded run, not a visitor's, but the same agent and gate answer visitors, so the same question on the live site could have shown it.",
    "found": "The review of hero Take 3 against its transcript, before the take was published. The checker had even quoted the invented sentence as the answer.",

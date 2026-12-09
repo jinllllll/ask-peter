@@ -211,7 +211,8 @@ export async function renderLab() {
   renderBtj();
   renderIncidents();
   renderChallenge();
-  import('./mock.js').then(m => m.renderMockLab($('#mock-lab-body')), () => { $('#mock-lab-body').innerHTML = html`<p>Couldn't load the mock interviews right now.</p>`; });
+  import('./mock.js').then(m => m.renderMockLab($('#mock-lab-body')), () => { $('#mock-lab-body').innerHTML = html`<p>Couldn't load the recorded agent evals right now.</p>`; });
+  import('./mock-live.js').then(m => m.renderLiveLab($('#mock-live-lab-body')), () => { $('#mock-live-lab-body').innerHTML = html`<p>Couldn't load the live agent evals right now.</p>`; });
   const list = $('#attacks');
   if (!list.dataset.done) {
     try { ATTACKS ??= (await getJson('data/attacks.json')).attacks; } catch { list.innerHTML = html`<li>Couldn't load the attacks right now.</li>`; return; }

@@ -101,6 +101,12 @@ if (MOCKS_AVAILABLE) {
       tableClient: () => memoryTable,
       countShare: async () => ({ ok: true }),
       countShareRead: async () => ({ ok: true }),
+      // The live mock interview (api/src/mock/live.js; tests/chaos/mock_live.test.mjs drives these through storage.mockLimits).
+      MOCK_LIMITS: { perVisitorPerHour: 1, ipPerHour: 3, dailyUsd: 0.25 },
+      checkAndCountMock: async () => storage.mockLimits?.check?.() ?? { ok: true },
+      checkAndCountMockQuestion: async () => { storage.counted.push('mock-question'); return storage.mockLimits?.question?.() ?? { ok: true, visitorRemaining: 0 }; },
+      reserveMockCall: async (usd, at) => storage.mockLimits?.reserve ? storage.mockLimits.reserve(usd, at) : true,
+      settleMockCall: async (cost, usd, at) => storage.mockLimits?.settle?.(cost, usd, at),
     },
   });
   mock.module(new URL('src/labels.js', api).href, {
@@ -131,6 +137,13 @@ export async function loadFitHandler() {
   await import(new URL('src/functions/fit.js', api).href);
   assert.equal(typeof handlers.fit, 'function', 'fit handler registered');
   return handlers.fit;
+}
+
+/** The live mock interview's handlers (POST /api/mock/start|next|check, GET /api/mock/stats), registered by the real functions module. */
+export async function loadMockHandlers() {
+  await import(new URL('src/functions/mock.js', api).href);
+  assert.equal(typeof handlers['mock-next'], 'function', 'mock handlers registered');
+  return { start: handlers['mock-start'], next: handlers['mock-next'], check: handlers['mock-check'], stats: handlers['mock-stats'] };
 }
 
 // ---- scripted completions ----
