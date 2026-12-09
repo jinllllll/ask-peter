@@ -326,7 +326,11 @@ def proof(b, base, w):
             except Exception: pass
             check(ok, f'{tag}: "{l["href"]}" opens #{goal} on screen')
             if l['target']:
-                check(pg.evaluate('document.scrollingElement.scrollTop') == 0, f'{tag}: "{l["href"]}" scrolls only the page\'s own view, not the frame around it')
+                sc = pg.evaluate("""() => { const d = document.scrollingElement, f = document.querySelector('.frame').getBoundingClientRect();
+                  const over = [...document.querySelectorAll('body *')].filter(e => { const b = e.getBoundingClientRect(); return b.height > 0 && b.bottom > innerHeight + 0.5 && (!e.closest('.frame') || e === document.querySelector('.frame')); })
+                    .slice(0, 6).map(e => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}#${e.id}:${Math.round(e.getBoundingClientRect().bottom)}`);
+                  return { top: d.scrollTop, height: d.scrollHeight, view: d.clientHeight, frame: [Math.round(f.top), Math.round(f.bottom)], over }; }""")
+                check(sc['top'] == 0, f'{tag}: "{l["href"]}" scrolls only the page\'s own view, not the frame around it {sc if sc["top"] else ""}')
     check(not errors, f'{tag}: no page errors or CSP violations {errors[:2]}')
     pg.close()
 
