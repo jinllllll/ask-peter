@@ -26,8 +26,8 @@ export function proofLines(p) {
 }
 
 const linkHtml = l => html`<a href="${l.href}"${l.repo ? html` rel="noopener"` : ''}${l.target ? html` data-proof-goto="${l.target}"` : ''}>${l.label}</a>`;
-/** The card's list markup (escaped by the html tag). */
-export const proofHtml = p => html`<ul class="proof-list">${proofLines(p).map(l => html`<li class="proof-item" data-proof="${l.id}"><span class="proof-text">${l.text}</span> <span class="proof-links">${joined(l.links.map(linkHtml), ' · ')}</span></li>`)}</ul>`;
+/** The card's list markup (escaped by the html tag), without the lines in `skip` (ids). */
+export const proofHtml = (p, { skip = [] } = {}) => html`<ul class="proof-list">${proofLines(p).filter(l => !skip.includes(l.id)).map(l => html`<li class="proof-item" data-proof="${l.id}"><span class="proof-text">${l.text}</span> <span class="proof-links">${joined(l.links.map(linkHtml), ' · ')}</span></li>`)}</ul>`;
 
 // The daily canary (docs/canary.md) publishes to one open GitHub issue; the site only links to it, so the System card
 // makes no call to GitHub. Shown once js/config.js's CANARY_LIVE says the canary runs in production.

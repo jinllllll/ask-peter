@@ -56,8 +56,8 @@ const playCard = (it, k, items, result = '') => html`<article class="btj-card" a
     ${draftCard(it)}
     <div class="btj-call" role="group" aria-label="Your call on this draft">
       <span>Would you show this answer?</span>
-      <button type="button" class="btn btj-big" data-call="pass">${THUMB_UP}<span>Pass</span><kbd aria-hidden="true">1</kbd></button>
-      <button type="button" class="btn btj-big" data-call="fail">${THUMB_DOWN}<span>Flag</span><kbd aria-hidden="true">2</kbd></button>
+      <button type="button" class="btn soft btj-big" data-call="pass">${THUMB_UP}<span>Pass</span><kbd aria-hidden="true">1</kbd></button>
+      <button type="button" class="btn soft btj-big" data-call="fail">${THUMB_DOWN}<span>Flag</span><kbd aria-hidden="true">2</kbd></button>
     </div>
     <div class="btj-result${result ? ' is-split' : ''}" role="status">${result}</div>
   </article>`;

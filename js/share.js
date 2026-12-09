@@ -68,7 +68,7 @@ export function offerShare(agentMsg, run) {
         <label class="share-days">Keep the link for <select class="share-ttl">${DAYS.map(d => html`<option value="${d}"${d === days ? ' selected' : ''}>${d} days</option>`)}</select></label>
         <div class="share-actions">
           <button type="button" class="btn primary sm share-confirm">Confirm and publish</button>
-          <button type="button" class="btn ghost sm share-cancel">Cancel</button>
+          <button type="button" class="btn soft sm share-cancel">Cancel</button>
         </div>
         <p class="share-status" role="status"></p>
       </div>`;

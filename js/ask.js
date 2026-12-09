@@ -92,14 +92,14 @@ try { if (localStorage.getItem('pj-conf') === '1') queueMicrotask(() => setConf(
 const KIND_HELP = { llm: 'scored by an LLM judge', code: 'deterministic code check', platform: 'platform guardrail' };
 const KIND = { plan: 'plan', tool_call: 'tool call', tool_result: 'result', answer: 'answer', judge: 'judge' };
 
-// Visual identity per step type: a tone (pill + icon badge) and a small stroke icon.
+// Each step type's label and small stroke icon (both neutral: color is kept for pass, fail and withheld).
 const TYPE = {
-  plan: { tone: 'purple', label: 'Plan', icon: svg('<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>') },
-  tool_call: { tone: 'blue', label: 'Tool call', icon: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') },
-  tool_result: { tone: 'green', label: 'Result', icon: svg('<path d="M20 6 9 17l-5-5"/>') },
-  answer: { tone: 'indigo', label: 'Answer', icon: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
-  judge: { tone: 'orange', label: 'Judge', icon: svg('<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>') },
-  wait: { tone: 'grey', label: 'Waiting', icon: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') },
+  plan: { label: 'Plan', icon: svg('<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>') },
+  tool_call: { label: 'Tool call', icon: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>') },
+  tool_result: { label: 'Result', icon: svg('<path d="M20 6 9 17l-5-5"/>') },
+  answer: { label: 'Answer', icon: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
+  judge: { label: 'Judge', icon: svg('<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>') },
+  wait: { label: 'Waiting', icon: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') },
 };
 
 // Estimated cost of one LLM call: its real token counts x the list price of its model.
@@ -186,7 +186,7 @@ function claimsHtml(ev) {
   if (!list.length) return '';
   const live = list.filter(c => c.status !== 'disputed').length;
   return html`<details class="unsupported"><summary>${list.length} claim${list.length > 1 ? 's' : ''} flagged${live < list.length ? ` · ${list.length - live} disputed` : ''}</summary><ul>${list.map(c =>
-    html`<li>${c.quote}${c.reason ? html` <span class="muted">— ${c.reason}</span>` : ''} <span class="pill ${c.status === 'disputed' ? 't-slate' : 't-orange'}">${c.source === 'code' ? 'code check · ' : ''}${CLAIM_STATUS[c.status] || c.status}</span></li>`)}</ul></details>`;
+    html`<li>${c.quote}${c.reason ? html` <span class="muted">— ${c.reason}</span>` : ''} <span class="pill${c.status === 'disputed' ? '' : ' t-orange'}">${c.source === 'code' ? 'code check · ' : ''}${CLAIM_STATUS[c.status] || c.status}</span></li>`)}</ul></details>`;
 }
 
 /* ---------------- DOM ---------------- */
@@ -306,8 +306,8 @@ function addRunCard(run) {
     : `Recorded real run${when ? ` from ${when}` : ''}${run.selected_from > 1 ? `, the judge's pick of ${run.selected_from} runs` : ''}, replayed at its measured latencies. Its answer is already shown.`;
   card.innerHTML = html`
     <header class="run-head">
-      <span class="run-id"><span class="pill ${recorded ? 't-slate' : 't-green'}"><span class="pdot"></span>${recorded ? 'recorded run · replayed' : html`Live<span class="sr-only"> run</span>`}</span> run ${String(run.n).padStart(2, '0')} · ${run.id}</span>
-      <span class="run-status pill t-blue">${recorded ? 'replaying…' : 'running…'}</span>
+      <span class="run-id"><span class="pill"><span class="pdot"></span>${recorded ? 'recorded run · replayed' : html`Live<span class="sr-only"> run</span>`}</span> run ${String(run.n).padStart(2, '0')} · ${run.id}</span>
+      <span class="run-status pill">${recorded ? 'replaying…' : 'running…'}</span>
       <h3 class="run-q"><button type="button" class="run-link" aria-expanded="true" aria-controls="${run.id}-steps">${run.question}</button></h3>
     </header>
     <p class="mode-note">${note}</p>
@@ -325,9 +325,9 @@ function addStep(card, ev) {
   const t = TYPE[ev.type];
   li.className = `step pending k-${ev.type}`;
   li.innerHTML = html`
-    <div class="step-ic t-${t.tone}">${t.icon}</div>
+    <div class="step-ic">${t.icon}</div>
     <div class="body">
-      <div class="meta"><span class="pill t-${t.tone}">${t.label}</span><span class="nm">${stepName(ev)}</span><span class="lat">…</span></div>
+      <div class="meta"><span class="pill">${t.label}</span><span class="nm">${stepName(ev)}</span><span class="lat">…</span></div>
       <div class="content">${PENDING[ev.type](ev)}</div>
     </div>`;
   follow(runsEl, () => card.querySelector('.steps').appendChild(li));
@@ -397,7 +397,6 @@ function finishRun(card, run) {
 
   const status = card.querySelector('.run-status');
   status.textContent = `Done · ${fmtMs(total)}`;
-  status.classList.replace('t-blue', 't-green');
 
   const stat = (k, v, cls = '') => html`<div class="stat ${cls}"><span>${k}</span><strong>${v}</strong></div>`;
 
@@ -745,8 +744,6 @@ function stopRun(card, reason) {
   card.classList.remove('is-selected');
   const st = card.querySelector('.run-status');
   st.textContent = 'Stopped';
-  st.classList.remove('t-blue', 't-green');
-  st.classList.add('t-grey');
   card.querySelector('.mode-note').textContent = `Stopped before it finished (${reason}).`;
   const run = RUNS.get(card.dataset.run);
   if (run?.events.length) run.wf?.finish(wfEvents(run));
@@ -983,7 +980,7 @@ export async function playLive(question, opts = {}) {
     agentMsg.querySelector('.who-tag').textContent = 'notice';
     // A rate limit or the daily spend cap is a defense too: say which one stopped the run.
     const limit = !started && err.status === 429 ? defenseLabel(err.info?.limit === 'budget' ? 'spend_cap' : 'rate_limit') : null;
-    const limitHtml = limit ? html`<p class="defenses"><span class="def-label">Defense that fired:</span> <span class="pill t-red">${limit}</span></p>` : '';
+    const limitHtml = limit ? html`<p class="defenses"><span class="def-label">Defense that fired:</span> <span class="pill">${limit}</span></p>` : '';
     agentMsg.querySelector('.body').innerHTML = html`<p>⚠ ${text}</p>${limitHtml}`;
     agentMsg.querySelector('.msg-foot')?.remove();
     document.querySelector('.chips')?.classList.add('nudge');
@@ -1027,10 +1024,10 @@ TABS.forEach((t, i) => {
 });
 
 const ROLE = {
-  system: { tone: 'slate', label: 'System' },
-  user: { tone: 'blue', label: 'User' },
-  assistant: { tone: 'indigo', label: 'Assistant' },
-  tool: { tone: 'green', label: 'Tool' },
+  system: { label: 'System' },
+  user: { label: 'User' },
+  assistant: { label: 'Assistant' },
+  tool: { label: 'Tool' },
 };
 const LONG = 600;
 
@@ -1045,12 +1042,12 @@ function prettyContent(c) {
 const judgeOf = run => run.events.find(e => e.type === 'judge') || run.recorded?.find(e => e.type === 'judge');
 
 function txMessage(m, judge) {
-  const r = ROLE[m.role] || { tone: 'grey', label: m.role };
-  const tone = m.discarded ? 'orange' : r.tone;
+  const r = ROLE[m.role] || { label: m.role };
+  const tone = m.discarded ? ' t-orange' : '';
   const fin = m.final && finalMessageView(judge, m.content);
   const label = m.discarded ? 'Assistant (discarded)' : fin ? fin.label : r.label;
   const meta = [
-    html`<span class="pill t-${tone}">${label}</span>`,
+    html`<span class="pill${tone}">${label}</span>`,
     m.name ? html`<span class="nm">${m.name}</span>` : '',
     m.tool_call_id ? html`<span class="muted mono">${m.tool_call_id}</span>` : '',
     m.tokens ? html`<span class="muted">${fmtN(m.tokens.in)} in · ${fmtN(m.tokens.out)} out</span>` : '',
@@ -1089,7 +1086,7 @@ function renderTranscript() {
     <article class="run tx">
       <header class="tx-head">
         <div class="tx-title">
-          <span class="run-id"><span class="pill ${run.mode === 'live' ? 't-green' : 't-slate'}"><span class="pdot"></span>${run.mode === 'live' ? 'Live' : 'Recorded'}</span> ${run.id}</span>
+          <span class="run-id"><span class="pill"><span class="pdot"></span>${run.mode === 'live' ? 'Live' : 'Recorded'}</span> ${run.id}</span>
           <h3 class="run-q">${run.question}</h3>
         </div>
         <div class="tx-actions">
@@ -1098,9 +1095,9 @@ function renderTranscript() {
         </div>
       </header>
       <p class="mode-note">${AI_BADGE} The exact messages exchanged with the models in this run, shown as plain text.${run.mode === 'live' ? ' Text the gate withheld or removed is replaced with a placeholder.' : ''} Long messages are collapsed. ${t.tools?.length ? html`The agent also had these tool definitions: ${joined(t.tools.map(x => html`<code>${x.name}</code>`), ', ')}.` : ''}</p>
-      <h4 class="tx-section"><span class="pill t-purple">Agent</span> ${t.model} <span class="muted">· temperature ${t.agent_params?.temperature ?? ''}, max ${t.agent_params?.max_tokens ?? ''} tokens per call</span></h4>
+      <h4 class="tx-section"><span class="pill">Agent</span> ${t.model} <span class="muted">· temperature ${t.agent_params?.temperature ?? ''}, max ${t.agent_params?.max_tokens ?? ''} tokens per call</span></h4>
       <ol class="tx-list">${(t.agent || []).map(m => txMessage(m, judgeOf(run)))}</ol>
-      <h4 class="tx-section"><span class="pill t-orange">Judge</span> ${t.judge_model}</h4>
+      <h4 class="tx-section"><span class="pill">Judge</span> ${t.judge_model}</h4>
       <ol class="tx-list">${t.judge?.length ? t.judge.map(m => txMessage(m)) : html`<li class="tx-msg muted">The judge model wasn't called for this run.</li>`}</ol>
       <p class="tx-status sr-only" role="status"></p>
     </article>`;
@@ -1265,14 +1262,14 @@ document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click'
   runsEl.dataset.filter = b.dataset.filter;
 }));
 
-// One icon and tone per suggested question (keyed by recorded run id).
+// One icon per suggested question (keyed by recorded run id); every chip's icon circle is the same neutral grey.
 const CHIP = {
-  run_impact: { tone: 'green', icon: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>' },
-  run_eval_agents: { tone: 'orange', icon: '<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>' },
-  run_leadership: { tone: 'blue', icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>' },
-  run_built_zero: { tone: 'purple', icon: '<path d="M12 3v18M3 12h18"/>' },
-  run_building_now: { tone: 'indigo', icon: '<path d="m14 6 4 4M4 20l10-10M15 3l1.5 3L20 7.5 16.5 9 15 12l-1.5-3L10 7.5 13.5 6z"/>' },
-  default: { tone: 'slate', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+  run_impact: { icon: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>' },
+  run_eval_agents: { icon: '<path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>' },
+  run_leadership: { icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>' },
+  run_built_zero: { icon: '<path d="M12 3v18M3 12h18"/>' },
+  run_building_now: { icon: '<path d="m14 6 4 4M4 20l10-10M15 3l1.5 3L20 7.5 16.5 9 15 12l-1.5-3L10 7.5 13.5 6z"/>' },
+  default: { icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
 };
 
 // Recorded runs: a small index loads with the page; each run's full trace loads when it's played.
@@ -1302,7 +1299,7 @@ export async function initChips(index) {
     b.type = 'button';
     b.className = 'chip';
     const meta = CHIP[t.id] || CHIP.default;
-    b.innerHTML = html`<span class="chip-ic t-${meta.tone}">${svg(meta.icon)}</span><span>${t.label}</span>`;
+    b.innerHTML = html`<span class="chip-ic">${svg(meta.icon)}</span><span>${t.label}</span>`;
     b.addEventListener('mouseenter', () => loadRun(t.id).catch(() => {}), { once: true });
     b.addEventListener('pointerdown', () => loadRun(t.id).catch(() => {}), { once: true });
     b.addEventListener('click', () => {

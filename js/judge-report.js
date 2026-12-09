@@ -91,12 +91,12 @@ export function renderCalibration({ failed = false, announce = false } = {}) {
       <article class="run cal">
         <header class="tx-head">
           <div class="tx-title">
-            <span class="run-id"><span class="pill t-orange"><span class="pdot"></span>Judge</span> <span class="m-judge">${MODELS.judge}</span> vs. human calls</span>
+            <span class="run-id"><span class="pill"><span class="pdot"></span>Judge</span> <span class="m-judge">${MODELS.judge}</span> vs. human calls</span>
           </div>
           <div class="tx-actions"><button type="button" class="btn soft sm" data-act="refresh">Refresh</button></div>
         </header>
         <p class="mode-note">On <a href="#/lab">Beat the Judge</a>, visitors call real drafts (some the judge passed, some it flagged) before seeing the verdict. Treating those calls as the reference shows how far to trust the judge. One call per visitor per draft per day.</p>
-        <h4 class="tx-section"><span class="pill t-orange" aria-hidden="true">Visitors</span> Judge vs. visitor calls</h4>
+        <h4 class="tx-section"><span class="pill" aria-hidden="true">Visitors</span> Judge vs. visitor calls</h4>
         ${warn}
         ${r ? excludedHtml(r, all, c) : ''}
         ${c.n < 20 ? '' : html`<div class="stats cal-stats">
@@ -116,7 +116,7 @@ export function renderCalibration({ failed = false, announce = false } = {}) {
           </tbody>
         </table>`}
         <p class="cal-note">κ corrects agreement for chance (1 = perfect, 0 = chance). Its interval is a seeded bootstrap that resamples drafts and then the calls on them (calls on the same draft aren't independent), with a small smoothing prior so it isn't zero-width at 100% agreement. Live answers get an optional 👍/👎 instead (${fmtN(fb.up)} up, ${fmtN(fb.down)} down so far), not counted here.</p>
-        <h4 class="tx-section"><span class="pill t-slate" aria-hidden="true">Gold</span> Judge vs. gold labels${goldProvisional() ? html` <small>(stand-in labels)</small>` : ''}</h4>
+        <h4 class="tx-section"><span class="pill" aria-hidden="true">Gold</span> Judge vs. gold labels${goldProvisional() ? html` <small>(stand-in labels)</small>` : ''}</h4>
         ${goldHtml()}
         <p class="cal-note">Call rows are deleted about <span class="ret-days">${retentionDays()}</span> days after they're saved; these counts are kept, without any text. <button type="button" class="linkish" data-open="privacy">Privacy</button></p>
       </article>`;

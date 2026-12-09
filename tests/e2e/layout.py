@@ -5,6 +5,10 @@ Résumé, Timeline, the System card and Compare: "PETER JIN" is one line, no hea
 "(Peng Jin)", every header button is fully on screen, and the page doesn't scroll sideways. On phones every route has
 the same compact header (one row, no taller than 64 px).
 
+Tap targets (390 and 360 px): on every route, every visible link and button has a hit box at least 44 px tall (a link in
+running text gets there with vertical padding that doesn't change the line height). Nothing is exempt.
+On the header, "(Peng Jin)" stays on the name's line.
+
 Beat the Judge (1280, 390 and 360 px): the card keeps one height through a whole round (draft, verdict, next draft,
 end screen).
 
@@ -26,6 +30,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('BASE', 'http://localhost:4280/')
 ROUTES = ['#/', '#/lab', '#/resume', '#/timeline', '#/system-card', '#/compare']
+TAP_ROUTES = ROUTES + ['#/fit']
 failures = []
 
 def check(cond, msg):
@@ -45,6 +50,17 @@ MEASURE = """() => {
   const off = btns.filter(b => { const r = box(b); return r.l < 0 || r.r > innerWidth; }).map(b => b.textContent.trim().slice(0, 12));
   return { lines, overlaps, off, buttons: btns.length, wide: document.documentElement.scrollWidth, head: Math.round(document.querySelector('.head').getBoundingClientRect().height) };
 }"""
+
+# Every visible link and button whose hit box (its border box: padding counts, as it does for taps) is under 44 px tall.
+TAPS = """() => {
+  const vis = e => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[hidden], dialog:not([open])');
+  return [...document.querySelectorAll('a[href], button')].filter(vis)
+    .map(e => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height * 10) / 10, w: Math.round(r.width), what: `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)}"` }; })
+    .filter(x => x.w > 1 && x.h < 43.5);
+}"""
+# "(Peng Jin)" sits on the name's line: its top within a few px of the name's, not wrapped under it.
+AKA = """() => { const n = document.querySelector('.name-main').getBoundingClientRect(), a = document.querySelector('.name .aka').getBoundingClientRect();
+  return { same: a.top < n.bottom - 4 && a.left >= n.right - 1, n: Math.round(n.top), a: Math.round(a.top) }; }"""
 
 # The first chip in view (the leftmost one that shows at all) starts inside the screen and the row: none is cut off
 # on the left.
@@ -83,6 +99,12 @@ with sync_playwright() as p:
             check(m['wide'] <= w, f'{tag}: no sideways scroll ({m["wide"]} px)')
         if w < 900:
             check(len(set(heads.values())) == 1 and max(heads.values()) <= 64, f'{w}px: one compact header on every route {heads}')
+            for h in TAP_ROUTES:
+                pg.goto(BASE + h); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(1200)
+                small = pg.evaluate(TAPS)
+                check(not small, f'{w}px {h}: every visible link and button is a 44 px tall target ({len(small)} short: {small[:6]})')
+                a = pg.evaluate(AKA)
+                check(a['same'], f'{w}px {h}: "(Peng Jin)" stays on the name\'s line ({a})')
         if w == 390:
             pg.goto(BASE + '#/system-card'); pg.wait_for_selector('.sc-headline .sc-lead')
             # What sighted readers see: the tooltips' screen-reader words left out.

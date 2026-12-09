@@ -16,8 +16,8 @@
 - Selected work (data/case_studies.json): at 1280 and 390 px the Résumé opens with one card per case study, no
   Decisions list while the data has none, the covered projects not repeated below, nothing wider than the page; each
   "Ask my AI about this" (and a #/?q= deep link) opens Ask with the question in the box and never calls /api/ask.
-- "Built like production" (js/proof.js), at 390 and 1280 px: below the fold on Ask and right under the System card's
-  headline, 5 proof points, nothing past the card's edges; a skeleton while data/system_card.json loads, then the same
+- "Built like production" (js/proof.js), at 390 and 1280 px: below the fold on Ask with 5 proof points, and right under
+  the System card's headline with 4 (not the judge gate line, which would repeat the headline), nothing past the card's edges; a skeleton while data/system_card.json loads, then the same
   lines whether /api is held or down (the card calls no API); no ids, host or resource names, settings or spend on it;
   repo links name files in the repo (uptime: the workflow file only), and site links open their target.
 - Timeline labels the Copilot Studio start "on Copilot Studio since Dec 2024"; side projects (AgentDeck, runningPal)
@@ -291,13 +291,14 @@ def proof(b, base, w):
     pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('#proof .proof-item', state='attached', timeout=10000)
     check(pg.locator('#proof .proof-list').inner_text() == slow, f'{w}px Ask, /api down: the same card, word for word')
     check(not errors, f'{w}px Ask, /api down: no page errors or CSP violations {errors[:2]}')
-    # The System card: the same card right under its headline.
+    # The System card: the same card right under its headline, without the judge gate line (the headline says it).
     pg.goto(base + '#/system-card'); pg.wait_for_selector('#sc-proof .proof-item')
     s = pg.evaluate(PROOF_BOX, '#sc-proof')
     tag = f'{w}px System card'
-    check(s['items'] == 5 and pg.locator('#system-card > .sc-headline + #sc-proof').count() == 1, f'{tag}: the card sits right under the headline, with its 5 proof points')
+    check(s['items'] == 4 and pg.locator('#system-card > .sc-headline + #sc-proof').count() == 1 and pg.locator('#sc-proof [data-proof="judge"]').count() == 0,
+          f'{tag}: the card sits right under the headline, with its 4 proof points (no judge gate line repeating the headline)')
     check(not s['out'] and not s['scrolls'] and s['wide'] <= w, f'{tag}: nothing runs past the card or the page ({s["out"][:3]}, page {s["wide"]} px)')
-    check(s['links'] == links, f'{tag}: the same links as on Ask')
+    check(s['links'] == [l for l in links if l['href'] != '#/judge'], f'{tag}: the same links as on Ask, but the judge report\'s')
     if SHOTS:
         pg.locator('#sc-proof').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(SHOTS, f'proof-system-card-{w}.png'))
@@ -311,8 +312,10 @@ def proof(b, base, w):
     check(not bad, f'{tag}: no ids, host or resource names, settings or spend on the card {bad[:3]}')
     if w >= 900:
         for l in [l for l in links if l['href'].startswith('#')]:
-            pg.goto(base + '#/system-card'); pg.wait_for_selector('#sc-proof .proof-item')
-            pg.locator(f'#sc-proof a[href="{l["href"]}"]').click()
+            # The judge report link is on Ask's card only.
+            home, box = ('', '#proof') if l['href'] == '#/judge' else ('#/system-card', '#sc-proof')
+            pg.goto(base + home); pg.wait_for_selector(f'{box} .proof-item')
+            pg.locator(f'{box} a[href="{l["href"]}"]').click()
             goal = l['target'] or ('sc-judge' if l['href'] == '#/judge' else None)
             ok = False
             try:
