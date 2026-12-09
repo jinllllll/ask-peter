@@ -13,9 +13,9 @@ const PROJECTS_OF = { 'ms-copilot-studio': /^cs-/, 'ms-bizapps-ai': /^d365-/, 'm
 export const MS_TEAMS = ['ms-copilot-studio', 'ms-bizapps-ai', 'ms-azure-ad'];
 export const SCHOOLS = ['berkeley-march', 'tianjin-barch'];
 
-// What the Résumé page and its one-page print layout (the PDF) show: data/resume.json as data/resume_view.json presents
+// What the Résumé page and its one-page print layout show: data/resume.json as data/resume_view.json presents
 // it (plain-word copy, the top projects per role, hidden cards, hand-written titles lines). Both read from here, so
-// the PDF has the same top projects and wording as the page.
+// the print layout has the same top projects and wording as the page.
 export function resumeModel(resume, view) {
   const E = Object.fromEntries(resume.entries.filter(e => !view.hide.includes(e.id)).map(e => [e.id, { ...e, ...view.copy[e.id] }]));
   // Skip a bullet that only repeats its card's text (same wording, or the same numbers).
@@ -104,9 +104,9 @@ export async function renderProofStrip() {
   hosts.forEach(h => { h.innerHTML = list; });
 }
 
-// The one-page résumé: shown only when printing the Résumé page, and saved as resume.pdf at build time
-// (tools/resume_pdf.py). Name, the header's role line, contact, the roles with the Copilot Studio top projects and
-// their metrics (plus resume_view.json's print metrics), education and two Skills lines (resume_view.json print).
+// The one-page résumé: shown only when printing the Résumé page (the downloadable resume.pdf is printed from
+// data/resume_pdf.md by tools/resume_pdf.py). Name, the header's role line, contact, the roles with the Copilot
+// Studio top projects and their metrics (plus resume_view.json's print metrics), education and two Skills lines (resume_view.json print).
 const bare = u => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 function printLayout(M) {
   const { E, person } = M;
