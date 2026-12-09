@@ -87,10 +87,15 @@ export function mockStore({ runs, transcripts }) {
         } catch (e) { if (!missing(e)) failed++; }
       };
       const abandoned = async r => {
+        const cur = await self.getRun(r.rowKey);
+        if (!cur) return;
         let s;
-        try { s = pickState(JSON.parse(r.state)); } catch { return; }
+        try { s = pickState(cur.state); } catch { return; }
         if (s.status !== 'active' || s.recorded || !s.goal) return;
-        Object.assign(s, { status: 'stopped', stop_reason: 'expired', termination: 'stopped' });
+        Object.assign(s, { status: 'stopped', stop_reason: 'expired', termination: 'stopped', recorded: true });
+        // Claim the run before recording it: of two purges that read the same row, only the one whose ETag-checked
+        // write lands records it; the other writes nothing.
+        if (!(await self.putRun(r.rowKey, s, cur.etag))) return;
         await self.putOutcome(outcomeRecord(s, now), now);
         await self.putTranscript(r.rowKey, transcriptDoc(s), now);
       };

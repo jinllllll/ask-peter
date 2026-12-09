@@ -255,6 +255,9 @@ export const FIT_LIMITS = {
   perVisitorPerHour: Number(process.env.FIT_VISITOR_PER_HOUR) || 1,
   ipPerHour: Number(process.env.FIT_IP_PER_HOUR) || 4,
   dailyUsd: Number(process.env.FIT_DAILY_USD_CAP) || 0.15,
+  // A repeated job description is answered from the cache at no model cost; this cheap per-IP cap keeps it from being a
+  // free way to hammer the endpoint.
+  cacheHitsPerIpPerHour: Number(process.env.FIT_CACHE_HITS_PER_IP_PER_HOUR) || 30,
 };
 
 /** Counts one fit check for this visitor (per UTC hour, keyed like checkAndCount), after checking both spend caps. */
@@ -266,6 +269,13 @@ export async function checkAndCountFit(ip, at = new Date(), { visitorId = null, 
   if (await readMicro(t, `g-${day}`, 'fit-spend') >= Math.round(FIT_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   const v = await countVisitor(`f-${hour}`, ip, day, visitorId, FIT_LIMITS.perVisitorPerHour, FIT_LIMITS.ipPerHour, at, t, newVisitorId);
   return v.ok ? { ok: true, visitorRemaining: v.visitorRemaining } : { ok: false, limit: v.limit, retryAfter: v.retryAfter };
+}
+
+/** Counts one cached fit answer for this IP address (per UTC hour, under the daily IP hash): no spend, no visitor slot. */
+export async function checkAndCountFitCacheHit(ip, at = new Date(), { table: t = getTable() } = {}) {
+  const day = dayKey(at);
+  const n = await bump(`fc-${day}${at.toISOString().slice(11, 13)}`, `ip-${visitorHash(ip, day)}`, FIT_LIMITS.cacheHitsPerIpPerHour, t);
+  return n > FIT_LIMITS.cacheHitsPerIpPerHour ? { ok: false, limit: 'network', retryAfter: toHourEnd(at) } : { ok: true };
 }
 
 /** Reserves `usd` of the fit budget and of the site-wide budget; false, holding nothing, when either would pass its cap. */
@@ -466,11 +476,11 @@ export async function countQuarantine(visitor, at = new Date()) {
   return { ok: true };
 }
 
-/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, f-<hour>, m-<hour>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
+/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, f-<hour>, fc-<hour>, m-<hour>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
 export async function purgeCounters(cutoffDay, max = 500) {
   const t = getTable();
   let deleted = 0;
-  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-', 'f-', 'm-']) {
+  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-', 'f-', 'fc-', 'm-']) {
     const old = t.listEntities({ queryOptions: { filter: odata`PartitionKey ge ${prefix} and PartitionKey lt ${prefix + cutoffDay}`, select: ['PartitionKey', 'RowKey'] } });
     for await (const e of old) {
       await t.deleteEntity(e.partitionKey, e.rowKey).catch(err => { if (err.statusCode !== 404) throw err; });

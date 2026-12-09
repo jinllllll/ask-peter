@@ -10,7 +10,7 @@ import { JUDGE_VERSION } from '../judge.js';
 import { runLogLine, runOutcome } from '../telemetry.js';
 import { shareOffer } from '../share.js';
 import { isCanary, CANARY_HEADERS } from '../canary.js';
-import { visitorFromRequest, cookieHeaders } from '../visitor_cookie.js';
+import { visitorFromRequest, cookieHeaders, issueCookie } from '../visitor_cookie.js';
 import { MOCK, mockEnabled, mockTurnRequest, devReserve } from '../mock/live.js';
 
 app.setup({ enableHttpStream: true });
@@ -21,7 +21,7 @@ const API_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'no
 const json = (status, body, headers = {}) => ({
   status,
   jsonBody: body,
-  headers: { ...API_HEADERS, ...headers },
+  headers: { ...API_HEADERS, ...issueCookie(status, headers) },
 });
 // Covers the worst case under the code's limits (4 tool calls a step, the largest results, the judge at its input cap: about $0.032); each run is reconciled afterwards.
 const RESERVE_USD = 0.035;

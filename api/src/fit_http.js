@@ -4,12 +4,13 @@
 // line per run (api/src/telemetry.js fitLogLine). Its own limits: FIT_LIMITS in api/src/ratelimit.js (1 per visitor
 // per hour, keyed by the visitor cookie like /api/ask with 4 per IP address as a backstop; $0.15 a day by default; all
 // inside the site-wide daily cap). A repeated job description is answered from a per-instance cache: no model call,
-// no cost and no count against the hourly limit. Nothing about the job description is stored or logged; a result is
+// no cost and no count against the hourly limit, only a cheap per-IP cap on cache hits (FIT_LIMITS.cacheHitsPerIpPerHour);
+// a cached answer writes nothing: no attack tally, no share offer (the run that filled the cache offered one). Nothing about the job description is stored or logged; a result is
 // stored only if the visitor shares it (api/src/share.js).
 import { spendFor, MODEL, JUDGE_MODEL } from './agent.js';
 import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from './client.js';
-import { visitorFromRequest, cookieHeaders } from './visitor_cookie.js';
-import { checkAndCountFit, reserveFitRun, settleFitRun, secondsToUtcMidnight, FIT_LIMITS } from './ratelimit.js';
+import { visitorFromRequest, cookieHeaders, issueCookie } from './visitor_cookie.js';
+import { checkAndCountFit, checkAndCountFitCacheHit, reserveFitRun, settleFitRun, secondsToUtcMidnight, FIT_LIMITS } from './ratelimit.js';
 import { runFit, sanitizeJd, fitCacheKey, FitCache, FitError, fitAttackOutcome, fitShownText, JD_MIN, JD_MAX, FIT_MESSAGES } from './fit.js';
 import { FIT_ATTACKS } from './defenses.js';
 import { recordAttack } from './labels.js';
@@ -24,7 +25,7 @@ export const FIT_RESERVE_USD = 0.035;
 const MAX_BODY = 40000;   // bytes: JD_MAX characters with room for JSON escaping
 const MAX_IN_FLIGHT = Number(process.env.FIT_MAX_IN_FLIGHT) || 2;
 const API_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
-const json = (status, body, headers = {}) => ({ status, jsonBody: body, headers: { ...API_HEADERS, ...headers } });
+const json = (status, body, headers = {}) => ({ status, jsonBody: body, headers: { ...API_HEADERS, ...issueCookie(status, headers) } });
 const enc = new TextEncoder();
 export const FIT_CACHE = new FitCache();
 
@@ -33,11 +34,11 @@ const UNAVAILABLE = { error: 'unavailable', message: "The fit check isn't availa
 
 /**
  * The handler, with its limiter, cache, pipeline, share offer and attack tally injectable for tests. `limits.check(ip,
- * at, { visitorId })` resolves to { ok } or { ok: false, limit, retryAfter }; `limits.reserve(usd, day)` to a boolean;
- * `limits.settle(cost, usd, day)` settles the reservation.
+ * at, { visitorId })` resolves to { ok } or { ok: false, limit, retryAfter }, and `limits.cacheHit(ip, at)` likewise for a
+ * cached answer; `limits.reserve(usd, day)` to a boolean; `limits.settle(cost, usd, day)` settles the reservation.
  */
 export function fitHandlers({
-  limits = { check: checkAndCountFit, reserve: reserveFitRun, settle: settleFitRun },
+  limits = { check: checkAndCountFit, cacheHit: checkAndCountFitCacheHit, reserve: reserveFitRun, settle: settleFitRun },
   cache = FIT_CACHE, run = runFit, share = fitShareOffer, record = recordAttack, attacks = FIT_ATTACKS, enabled = fitEnabled,
 } = {}) {
   let inFlight = 0;
@@ -72,7 +73,19 @@ export function fitHandlers({
     const key = fitCacheKey(clean.text);
     const ip = clientIp(req).ip;
     const hit = cache.get(key);
-    if (hit) return stream({ cached: hit, attack, ip, key, logRun, issued });
+    if (hit) {
+      let rl;
+      try { rl = await (limits.cacheHit ?? checkAndCountFitCacheHit)(ip, new Date()); } catch {
+        ctx?.error?.('fit rate limiter unavailable');
+        logRun('error');
+        return json(503, UNAVAILABLE, issued);
+      }
+      if (!rl.ok) {
+        logRun('limited');
+        return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter }, { 'Retry-After': String(rl.retryAfter), ...issued });
+      }
+      return stream({ cached: hit, attack, ip, key, logRun, issued });
+    }
 
     if (inFlight >= MAX_IN_FLIGHT) { logRun('limited'); return json(503, { error: 'busy', message: 'The fit check is busy right now.' }, { 'Retry-After': '20', ...issued }); }
     inFlight++;
@@ -133,9 +146,10 @@ export function fitHandlers({
           send({ type: 'result', cached: Boolean(cached), result });
           if (attack) {
             const o = fitAttackOutcome(attack, result);
-            await record(o, fitShownText(result)).catch(() => console.warn('fit attack tally failed'));
+            // Only a fresh run is tallied: a cached answer is the same run again, and repeating it is free.
+            if (!cached) await record(o, fitShownText(result)).catch(() => console.warn('fit attack tally failed'));
             send({ type: 'attack', ...o });
-          } else if (open) {
+          } else if (open && !cached) {
             const offer = await share({ result, ip }).catch(() => { console.warn('fit share offer failed'); return null; });
             if (offer) send(offer);
           }

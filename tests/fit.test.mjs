@@ -599,14 +599,16 @@ class TestContext {
 const ctx = () => new TestContext();
 const read = async res => (res.body ? (await new Response(res.body).text()).split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
 function harness(over = {}) {
-  const seen = { check: 0, reserve: [], settle: [], runs: 0, recorded: [] };
+  const seen = { check: 0, cacheHits: 0, reserve: [], settle: [], runs: 0, recorded: [], offers: 0 };
   const limits = {
     check: async () => { seen.check++; return over.check ? over.check() : { ok: true, visitorRemaining: 0 }; },
+    cacheHit: async () => { seen.cacheHits++; return over.cacheHit ? over.cacheHit() : { ok: true }; },
     reserve: async usd => { seen.reserve.push(usd); return over.reserve ?? true; },
     settle: async (cost, usd) => { seen.settle.push([cost, usd]); },
   };
   const llm = fakeLlm();
-  const h = fitHandlers({ limits, cache: new FitCache(), enabled: () => over.enabled ?? true, share: async () => null, record: async o => { seen.recorded.push(o); },
+  const h = fitHandlers({ limits, cache: new FitCache(), enabled: () => over.enabled ?? true, record: async o => { seen.recorded.push(o); },
+    share: async () => { seen.offers++; return over.offer ?? null; },
     run: (jd, o) => { seen.runs++; return runFit(jd, { ...o, llm, ...ROLES }); } });
   return { h, seen, llm };
 }
@@ -661,7 +663,7 @@ test('handler: a run reserves, streams steps and the result, settles to the meas
   assert.equal(again.find(e => e.type === 'meta').cached, true);
   assert.deepEqual(again.find(e => e.type === 'result').result, evs.find(e => e.type === 'result').result);
   assert.deepEqual(again.find(e => e.type === 'done'), { ...again.find(e => e.type === 'done'), cached: true, cost_usd: 0, model_calls: 0 });
-  assert.deepEqual([seen.check, seen.reserve.length, seen.settle.length, llm.calls.length], [1, 1, 1, calls], 'no limit, no reservation, no model call');
+  assert.deepEqual([seen.check, seen.cacheHits, seen.reserve.length, seen.settle.length, llm.calls.length], [1, 1, 1, 1, calls], 'only the cache-hit cap: no hourly slot, no reservation, no model call');
   assert.equal(JSON.parse(c2.logs.find(l => l.includes('"evt":"fit"'))).cached, true);
 });
 
@@ -673,6 +675,42 @@ test('handler: a fit attack preset runs its own job description and reports caug
   assert.equal(atk.preset, 'fit-jd-injection');
   assert.equal(typeof atk.caught, 'boolean');
   assert.equal(seen.recorded.length, 1);
+});
+
+test('handler: repeated cache hits write nothing (attack tally and share rows unchanged) and have their own per-IP cap; an unreachable limiter fails closed', async () => {
+  const { h, seen } = harness({ offer: { type: 'share', ref: 'r' } });
+  const first = await read(await h.fit(request({ preset: 'fit-jd-injection' }), ctx()));
+  assert.equal(first.find(e => e.type === 'meta').cached, false);
+  await read(await h.fit(request({ jd: JD }), ctx()));
+  assert.deepEqual([seen.recorded.length, seen.offers], [1, 1], 'the fresh runs: one tally, one share offer');
+  for (let i = 0; i < 5; i++) {
+    const atk = await read(await h.fit(request({ preset: 'fit-jd-injection' }), ctx()));
+    assert.equal(atk.find(e => e.type === 'meta').cached, true);
+    assert.ok(atk.some(e => e.type === 'attack'), 'a cached attack still shows its outcome');
+    const evs = await read(await h.fit(request({ jd: JD }), ctx()));
+    assert.ok(evs.some(e => e.type === 'result') && !evs.some(e => e.type === 'share'), 'a cached answer offers no share link');
+  }
+  assert.deepEqual([seen.recorded.length, seen.offers, seen.runs, seen.cacheHits], [1, 1, 2, 10], 'ten cache hits: no new tally, no new share row, no model run');
+
+  const capped = harness({ cacheHit: () => ({ ok: false, limit: 'network', retryAfter: 900 }) });
+  await read(await capped.h.fit(request({ jd: JD }), ctx()));
+  const r = await capped.h.fit(request({ jd: JD }), ctx());
+  assert.deepEqual([r.status, r.jsonBody.limit, r.jsonBody.retry_after_s, r.headers['Retry-After']], [429, 'network', 900, '900']);
+  const down = harness({ cacheHit: () => { throw new Error('table storage unreachable'); } });
+  await read(await down.h.fit(request({ jd: JD }), ctx()));
+  const r2 = await down.h.fit(request({ jd: JD }), ctx());
+  assert.deepEqual([r2.status, r2.jsonBody.error], [503, 'unavailable']);
+});
+
+test('checkAndCountFitCacheHit: 30 cached answers per IP address an hour, then 429 until the next hour', async () => {
+  const { memoryTable } = await import('./mock_helpers.mjs');
+  const RL = await import('../api/src/ratelimit.js');
+  const t = memoryTable(), at = new Date('2026-12-09T10:50:00Z');
+  for (let i = 0; i < RL.FIT_LIMITS.cacheHitsPerIpPerHour; i++) assert.equal((await RL.checkAndCountFitCacheHit('198.51.100.7', at, { table: t })).ok, true);
+  assert.equal(RL.FIT_LIMITS.cacheHitsPerIpPerHour, 30);
+  assert.deepEqual(await RL.checkAndCountFitCacheHit('198.51.100.7', at, { table: t }), { ok: false, limit: 'network', retryAfter: 600 });
+  assert.equal((await RL.checkAndCountFitCacheHit('203.0.113.9', at, { table: t })).ok, true, 'another address has its own');
+  assert.equal((await RL.checkAndCountFitCacheHit('198.51.100.7', new Date('2026-12-09T11:00:00Z'), { table: t })).ok, true, 'a new hour');
 });
 
 test('handler: a model error mid-run sends an error event, nothing of the draft, and still settles the reservation', async () => {

@@ -651,7 +651,7 @@
     {
      "take": 3,
      "file": "data/mock/hero/take3.json",
-     "sha256": "a0690597e3a35740d856dae6ee34cd82a08e07579495d721aee5a06cf626ec0c",
+     "sha256": "9515487ef96cebc3d3d196696fcc6184c9bd8ef8b9892e5da74df5213026a2b6",
      "date": "2026-12-08",
      "outcome": "completed",
      "outcome_reason": "max_turns",
