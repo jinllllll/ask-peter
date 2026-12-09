@@ -57,12 +57,20 @@ def pdf_text(pdf):
     except ImportError:
         pass
     objs = {}
+    ints = {k: int(v) for k, v in re.findall(rb'(\d+) 0 obj\s*(\d+)\s*endobj', pdf)}
     for m in re.finditer(rb'(\d+) 0 obj(.*?)endobj', pdf, re.S):
         body = m.group(2)
-        s = re.search(rb'stream\r?\n(.*?)\r?\nendstream', body, re.S)
-        data = s.group(1) if s else b''
-        if s and b'/FlateDecode' in body[:s.start()]:
-            data = zlib.decompress(data)
+        s = re.search(rb'stream\r?\n', body)
+        data = b''
+        if s:
+            # The stream's bytes by its /Length (direct or an indirect integer), read from the file itself: binary
+            # data may hold "endstream"/"endobj"-like bytes or end in a CR.
+            ln = re.search(rb'/Length\s+(\d+)(\s+0\s+R)?', body[:s.start()])
+            n = (ints.get(ln.group(1)) if ln.group(2) else int(ln.group(1))) if ln else None
+            start = m.start(2) + s.end()
+            data = pdf[start:start + n] if n is not None else re.search(rb'(.*?)\r?\nendstream', pdf[start:], re.S).group(1)
+            if b'/FlateDecode' in body[:s.start()]:
+                data = zlib.decompressobj().decompress(data)
         objs[m.group(1).decode()] = (body[:s.start()] if s else body, data)
 
     def cmap(num):
