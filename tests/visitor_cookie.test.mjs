@@ -120,6 +120,36 @@ test('visitor cookie: signed random id, verified in constant shape, 24 hours', (
   assert.equal(verifyVisitor(mintVisitor(now, otherKey).value, now), null, 'signed with another key');
 });
 
+test('visitor cookie: issued only on a 2xx or a 429, never on a refused request (no free cookies)', async () => {
+  const { issueCookie } = await import('../api/src/visitor_cookie.js');
+  const h = { 'Set-Cookie': 'x', 'Retry-After': '9' };
+  for (const s of [200, 201, 429]) assert.deepEqual(issueCookie(s, h), h, `${s} keeps it`);
+  for (const s of [400, 403, 404, 413, 503]) assert.deepEqual(issueCookie(s, h), { 'Retry-After': '9' }, `${s} drops it`);
+  const { fitHandlers } = await import('../api/src/fit_http.js');
+  const { FitCache } = await import('../api/src/fit.js');
+  const fit = over => fitHandlers({ enabled: () => true, cache: new FitCache(), limits: { check: async () => over, cacheHit: async () => ({ ok: true }), reserve: async () => true, settle: async () => {} } });
+  const post = body => new Request('http://localhost/api/fit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.7' }, body: JSON.stringify(body) });
+  const ctx = { log() {}, error() {} };
+  const bad = await fit({ ok: true }).fit(post({ jd: 'too short' }), ctx);
+  assert.equal(bad.status, 400);
+  assert.ok(!('Set-Cookie' in bad.headers), 'a malformed request mints no cookie');
+  const limited = await fit({ ok: false, limit: 'visitor', retryAfter: 60 }).fit(post({ jd: 'Senior Software Engineer, AI Evaluation. Build offline evaluation platforms and LLM-as-a-judge evaluators for model launches.' }), ctx);
+  assert.equal(limited.status, 429);
+  assert.ok(limited.headers['Set-Cookie']?.startsWith(`${VISITOR_COOKIE}=`), 'a refused-for-rate 429 still issues it, so the visitor is counted as themselves next time');
+});
+
+test('visitor cookie: VISITOR_COOKIE_KEY, when set, signs it independently of RATE_SALT', () => {
+  const now = AT.getTime();
+  const before = mintVisitor(now).value;
+  process.env.VISITOR_COOKIE_KEY = 'rotate-me-independently';
+  try {
+    assert.equal(verifyVisitor(before, now), null, 'a cookie signed under the RATE_SALT-derived key is re-issued');
+    const { id, value } = mintVisitor(now);
+    assert.equal(verifyVisitor(value, now), id);
+  } finally { delete process.env.VISITOR_COOKIE_KEY; }
+  assert.ok(verifyVisitor(before, now), 'unset, the RATE_SALT-derived key is back');
+});
+
 test('visitorFromRequest: a valid cookie is used as is; a missing, forged or expired one gets a fresh cookie', () => {
   const now = AT.getTime();
   const { id, value } = mintVisitor(now);

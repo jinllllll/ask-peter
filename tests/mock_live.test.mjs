@@ -483,6 +483,23 @@ test('retention: expired runs are swept (an abandoned one recorded as stopped), 
   assert.equal([...w.runs.rows.values()].filter(x => x.partitionKey === 'outcome').length, 1, 'outcome records stay');
 });
 
+test('retention: two purges racing over the same abandoned run record it once', async () => {
+  const w = world();
+  const st = await call(w, 'start', {});
+  await call(w, 'next', { run_id: st.body.run_id });
+  const later = Date.now() + 2 * 3600000;
+  await Promise.all([w.store.purgeExpired(later), w.store.purgeExpired(later), w.store.purgeExpired(later)]);
+  assert.equal([...w.runs.rows.values()].filter(x => x.partitionKey === 'outcome').length, 1, 'one outcome record');
+  assert.equal(w.runs.row('run', st.body.run_id), undefined, 'the run row is gone');
+  assert.ok(w.transcripts.row('run', st.body.run_id));
+});
+
+test('retention: the calibration read sweeps share and mock rows at most every 10 minutes per instance', async () => {
+  const { sweepsDue } = await import('../api/src/labels.js');
+  const t = Date.parse('2030-01-01T00:00:00Z');
+  assert.deepEqual([sweepsDue(t), sweepsDue(t + 1000), sweepsDue(t + 9 * 60000), sweepsDue(t + 10 * 60000), sweepsDue(t + 10 * 60000 + 1)], [true, false, false, true, false]);
+});
+
 test('telemetry: one allowlisted line per mock request, never text or ids', async () => {
   const { mockLogLine } = await import('../api/src/telemetry.js');
   const line = JSON.parse(mockLogLine({ op: 'next', outcome: 'ok', turn: 2, regenerations: 1, costUsd: 0.0012345678, phases: { model: 812.4, total: 900 }, stopReason: 'budget', question: SENTINEL }));

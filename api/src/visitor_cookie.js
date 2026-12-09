@@ -9,7 +9,9 @@ export const VISITOR_COOKIE = '__Secure-vid';
 export const VISITOR_COOKIE_MAX_AGE = 86400;
 const SKEW_S = 300;   // a clock a little ahead of the issuing instance's
 
-const cookieKey = () => createHmac('sha256', salt()).update('visitor-cookie-v1').digest();
+// Its own key when VISITOR_COOKIE_KEY is set, so it can be rotated without touching RATE_SALT (rotating it only
+// re-issues cookies); otherwise derived from RATE_SALT.
+const cookieKey = () => createHmac('sha256', process.env.VISITOR_COOKIE_KEY || salt()).update('visitor-cookie-v1').digest();
 const mac = (key, id, issued) => createHmac('sha256', key).update(`v1|${id}|${issued}`).digest('base64url');
 
 /** A fresh signed value: `<id>.<issued, unix seconds base 36>.<signature>`. */
@@ -52,6 +54,16 @@ export function visitorFromRequest(req, now = Date.now(), key = cookieKey()) {
   // newId: the id the issued cookie will carry, so the request that mints it can be counted against it too
   // (api/src/ratelimit.js countVisitor); never sent back except inside the signed cookie.
   return { id: null, newId: minted.id, setCookie: setCookieHeader(minted.value) };
+}
+
+/**
+ * A response's headers with the cookie kept only on a 2xx or a 429: a request the endpoint refuses as malformed,
+ * cross-site, oversized or unavailable never mints one, so cookies can't be harvested for free.
+ */
+export function issueCookie(status, headers = {}) {
+  if ((status >= 200 && status < 300) || status === 429 || !('Set-Cookie' in headers)) return headers;
+  const { 'Set-Cookie': _, ...rest } = headers;
+  return rest;
 }
 
 /** Response headers that issue the cookie when the request had none. */

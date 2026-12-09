@@ -91,6 +91,7 @@ if (MOCKS_AVAILABLE) {
       settleCanaryRun: async () => { storage.counted.push('canary-settle'); },
       FIT_LIMITS: { perVisitorPerHour: 1, dailyUsd: 0.15 },
       checkAndCountFit: async () => { if (storage.rateLimiterDown) throw new Error('table storage unreachable'); storage.counted.push('fit'); return { ok: true, visitorRemaining: 0 }; },
+      checkAndCountFitCacheHit: async () => { if (storage.rateLimiterDown) throw new Error('table storage unreachable'); storage.counted.push('fit-cache'); return { ok: true }; },
       reserveFitRun: async () => { storage.counted.push('fit-reserve'); return true; },
       settleFitRun: async (cost, usd) => { storage.counted.push('fit-settle'); storage.fitSettled = [cost, usd]; },
       secondsToUtcMidnight: () => 3600,

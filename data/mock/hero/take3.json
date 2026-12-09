@@ -1009,7 +1009,7 @@
    "sentences": 2,
    "marker": "[Unsupported claim removed in review · incident #6]",
    "incident": 6,
-   "reason": "Review found two sentences the knowledge base doesn't support: an invented design trade-off and a merge of two separate facts. The original is kept in the private run log as evidence, never on the site.",
+   "reason": "Review found two sentences the knowledge base doesn't support: an invented design trade-off and a merge of two separate facts. The original is kept in the private run log and in the repo's pre-review history, never on the site.",
    "original_sha256": "85a72b2061eb4dc4e75d0c85d125ee3513b10634f5bee11a5afae6469ecd54ab"
   }
  ]

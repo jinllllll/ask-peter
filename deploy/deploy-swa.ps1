@@ -54,6 +54,9 @@ python (Join-Path $src 'tools/og_image.py') $dist; if ($LASTEXITCODE) { throw 'r
 node (Join-Path $src 'tools/build_dist.mjs') --verify $dist --src $src; if ($LASTEXITCODE) { throw 'the site folder is incomplete' }
 # Figures the owner asked to keep off the site: a local list (FIGURES_DENYLIST), never committed; the deploy requires it.
 python (Join-Path $src 'tools/figures_guard.py') $dist --tracked $repo --require; if ($LASTEXITCODE) { throw 'a figure on the local denylist is in the site, the PDF or a tracked file' }
+# Text review removed from a published take (tools/redaction_guard.mjs): hashes kept with the private run log
+# (REDACTION_HASHES), never committed; the deploy requires them.
+node (Join-Path $src 'tools/redaction_guard.mjs') check $dist --require; if ($LASTEXITCODE) { throw 'text review removed from a published take is in the site' }
 
 Move-Item (Join-Path $src 'api') $api
 Copy-Item (Join-Path $src 'data/attacks.json') (Join-Path $api 'data/attacks.json')

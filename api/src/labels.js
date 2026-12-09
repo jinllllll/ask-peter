@@ -309,6 +309,15 @@ export function maybePurge(log = () => {}, now = new Date()) {
   return purging;
 }
 
+// The calibration read also sweeps expired share and mock rows (api/src/functions/labels.js): on the same 10-minute
+// cadence per instance, so a public GET doesn't scan those tables every time.
+let nextSweeps = 0;
+export function sweepsDue(now = Date.now()) {
+  if (now < nextSweeps) return false;
+  nextSweeps = now + 10 * 60 * 1000;
+  return true;
+}
+
 /**
  * Runs a due purge pass, but holds the caller's response for at most `ms`; the pass keeps going in the background.
  * Resolves to 'ok', 'failed', 'not-due' (a pass ran recently) or 'running' (still going after `ms`).

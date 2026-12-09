@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { getClient, callJudge, runCost } from '../agent.js';
 import { JUDGE_VERSION } from '../judge.js';
 import { clientIp, crossSiteBlocked, foreignOrigin, readBody, BodyTooLarge } from '../client.js';
-import { visitorFromRequest, cookieHeaders } from '../visitor_cookie.js';
+import { visitorFromRequest, cookieHeaders, issueCookie } from '../visitor_cookie.js';
 import { checkAndCountMock, reserveMockCall, settleMockCall, MOCK_LIMITS } from '../ratelimit.js';
 import { mockLogLine } from '../telemetry.js';
 import * as C from './core.js';
@@ -66,7 +66,7 @@ const MAX_BODY = 512;
 const STATS_TTL_MS = 60000;
 
 const API_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
-const json = (status, body, headers = {}) => ({ status, jsonBody: body, headers: { ...API_HEADERS, ...headers } });
+const json = (status, body, headers = {}) => ({ status, jsonBody: body, headers: { ...API_HEADERS, ...issueCookie(status, headers) } });
 const DISABLED = { error: 'disabled', message: 'Live agent evals are switched off right now.' };
 const UNAVAILABLE = { error: 'unavailable', message: 'Live agent evals are unavailable right now.' };
 
