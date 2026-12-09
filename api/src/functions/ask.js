@@ -70,9 +70,9 @@ app.http('ask', {
     try {
       const body = JSON.parse(await readBody(req, MAX_BODY));
       if (body?.mock !== undefined && body?.preset === undefined) {
-        if (!mockEnabled()) return json(503, { error: 'disabled', message: 'Live mock interviews are switched off right now.' }, issued);
+        if (!mockEnabled()) return json(503, { error: 'disabled', message: 'Live agent evals are switched off right now.' }, issued);
         mock = mockTurnRequest(body.mock);
-        if (!mock) return json(403, { error: 'bad_token', message: 'This mock interview turn has expired.' }, issued);
+        if (!mock) return json(403, { error: 'bad_token', message: 'This live agent eval turn has expired.' }, issued);
         question = '(mock turn)';
       } else if (typeof body?.preset === 'string') {
         // Break the Gate: only the server's canned attack text runs, never free text sent with a preset.
@@ -116,7 +116,7 @@ app.http('ask', {
         }
         if (claim.error) {
           logRun('limited');
-          return json(claim.status, { error: claim.error, message: 'This mock interview turn was already asked, or the run has ended.' }, issued);
+          return json(claim.status, { error: claim.error, message: 'This live agent eval turn was already asked, or the run has ended.' }, issued);
         }
         question = claim.question;
       }

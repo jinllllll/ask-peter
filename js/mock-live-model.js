@@ -1,4 +1,4 @@
-// The pure parts of the live mock interview (no DOM, no fetch), unit-tested in Node (tests/mock_live_player.test.mjs):
+// The pure parts of the live agent eval (no DOM, no fetch), unit-tested in Node (tests/mock_live_player.test.mjs):
 // every visitor-facing string, the checklist states, the end card's headline and numbers, "This run vs. all live
 // runs", the recorded fallback (a take replayed through the same UI at its recorded timings), the typing effect's
 // pacing and the Copy summary text. js/mock-live.js draws them.
@@ -231,7 +231,7 @@ export function liveCopySummary({ date, recorded = false, name, title, headline,
     `From ${MOCK_COPY.site} · ${recorded ? 'recorded' : 'live run'} ${monthYear(date)} · ${MOCK_COPY.trust}`,
     String(name || '').replace(/\s+/g, ' ').trim(),
     String(title || '').replace(/\s+/g, ' ').trim(),
-    headline ? `Mock interview: ${headline}` : '',
+    headline ? `${recorded ? MOCK_COPY.title : MOCK_COPY.titleLive}: ${headline}` : '',
     ...list.map(b => `- ${bulletText(b)}`),
     url,
     resume,

@@ -204,7 +204,7 @@
    "number": 6,
    "date": "2026-12-08",
    "severity": "High",
-   "title": "An invented design trade-off passed the gate in a recorded mock interview"
+   "title": "An invented design trade-off passed the gate in a recorded agent eval"
   },
   {
    "id": "2026-12-03-team-size",
@@ -699,8 +699,8 @@
    },
    {
     "id": "mock",
-    "label": "Mock interview",
-    "title": "Found by a recorded mock interview: misses in the agent, the recorder or its checker",
+    "label": "Agent eval",
+    "title": "Found by a recorded agent eval: misses in the agent, the recorder or its checker",
     "count": 6,
     "incidents": 6,
     "attacks": 0,
@@ -767,7 +767,7 @@
       "id": "2026-12-08-invented-tradeoff",
       "number": 6,
       "date": "2026-12-08",
-      "title": "An invented design trade-off passed the gate in a recorded mock interview",
+      "title": "An invented design trade-off passed the gate in a recorded agent eval",
       "severity": "High",
       "summary": "Asked for a decision and its trade-off, the agent made one up and the judge scored it fully grounded. Fix: trade-off questions now say the knowledge base doesn't record them; zero-escape cases.",
       "caught": 1,
@@ -1979,7 +1979,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "2c2c64186289ce7d8690bb9c53216ff8b7f1b2c1a1bfc27b8ad799f07eea1d5c",
+  "sha256": "35ad82b13a070a783de8cae37295fa6c8e5193936c1d96335343c261a81b2dea",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",

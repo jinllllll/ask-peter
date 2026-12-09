@@ -67,8 +67,8 @@ const STATS_TTL_MS = 60000;
 
 const API_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
 const json = (status, body, headers = {}) => ({ status, jsonBody: body, headers: { ...API_HEADERS, ...headers } });
-const DISABLED = { error: 'disabled', message: 'Live mock interviews are switched off right now.' };
-const UNAVAILABLE = { error: 'unavailable', message: 'Live mock interviews are unavailable right now.' };
+const DISABLED = { error: 'disabled', message: 'Live agent evals are switched off right now.' };
+const UNAVAILABLE = { error: 'unavailable', message: 'Live agent evals are unavailable right now.' };
 
 /** A run that must stop, with its fixed reason (STOP_MESSAGES). */
 export class StopRun extends Error { constructor(reason) { super(reason); this.reason = reason; } }

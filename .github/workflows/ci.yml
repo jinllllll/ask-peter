@@ -134,11 +134,11 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/fit.py
-      - name: Mock interview (the pinned chip, player, sticky row, timers, permalinks, end card, Copy summary, takes, review redactions and the Lab card at 1440, 390 and 360 px, reduced motion and keyboard; /api mocked)
+      - name: Mock interview (the Ask button card, player, sticky row, timers, permalinks, end card, Copy summary, takes, review redactions and the Lab card at 1440, 390 and 360 px, reduced motion and keyboard; /api mocked)
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/mock.py
-      - name: Live mock interview (the chip's live run with the Interviewer agent panel, real steps, typing, auto-advance, pause, end card with this run's eval and every run's, the capped and switched-off recorded fallback, reduced motion, a mid-run failure and the Lab card at 1440 and 390 px; /api faked with recorded timings)
+      - name: Live mock interview (the button card's live run with the Interviewer agent panel, real steps, typing, auto-advance, pause, end card with this run's eval and every run's, the capped and switched-off recorded fallback, reduced motion, a mid-run failure and the Lab card at 1440 and 390 px; /api faked with recorded timings)
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/mock_live.py

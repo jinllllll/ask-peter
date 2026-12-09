@@ -1,10 +1,11 @@
-"""E2E: the live mock interview (js/mock-live.js) against the site served with the production CSP. /api is a fake served
+"""E2E: the live agent eval (js/mock-live.js) against the site served with the production CSP. /api is a fake served
 by this script's own HTTP server, which replays realistic timings: the interviewer plans for ~1.2 s, /api/ask streams the
 recorded judge-wrong Take 2 events (plan, tool calls, a "mock_phase" when the judge starts, then the gated answer and the
 judge) at a fraction of their recorded latencies, and the checker scores for ~1.6 s. No model call, no keys.
 
 At 1440 and 390 px, a full live run:
-- the chip starts it: one card with a "Live" badge and the "Interviewer agent" panel beside the chat (on phones above the
+- the "▶ Watch an AI agent interview my AI" button card starts it (a click, Enter or Space): one "Live agent eval" card
+  with a "Live" badge and the "Interviewer agent" panel beside the chat (on phones above the
   turns, sticky under the card's row) with the goal and a checklist that goes ○ → ⟳ → ✓ as checks land
 - the panel's status line shows the real steps in order: "Planning next question…", "Planning next question · targeting:
   <label>", "Asking…", "Peter's AI answering…", "Judge checking…", "Scoring against goal…"
@@ -18,9 +19,9 @@ At 1440 and 390 px, a full live run:
   bullets, Copy summary, and "This run vs. all live runs" (Wilson CI and n from /api/mock/stats)
 - no sideways overflow, no page errors or CSP violations
 Plus: the hourly cap and the daily cap (and the switch off) play the recorded take through the same UI, labeled
-"Recorded run · live runs resume in about N min" / "… resume tomorrow", with no /api/ask call; reduced motion (no typing,
+"Recorded run · live runs resume in about N min" / "… resume tomorrow", with no /api/ask call, and the button card's sub-line says the same; reduced motion (no typing,
 still auto-advancing); an infrastructure failure mid-run ("This run stopped: Peter's AI hit an error", nothing
-half-shown); the Judge Lab's "Live mock interviews" card (aggregates, last 20 runs, no text); and a wider font stack (as
+half-shown); the Judge Lab's "Live agent evals" card (aggregates, last 20 runs, no text); and a wider font stack (as
 on CI's Linux runner) at 1440, 390 and 320 px.
 
     SITE_DIR=<built site> python tests/e2e/mock_live.py
@@ -47,6 +48,10 @@ LABEL = {c['id']: c['label'] for c in CHECKLIST}
 REASONS = ['Detection is the first checklist item not asked yet', 'Promotion is the next item not asked yet', 'Example is the next item not asked yet']
 QUOTES = {r['item']: r for r in REVIEW['judge-wrong/take2']['classifications']}
 RUN_ID = 'R' * 22
+# The Ask page's button card that starts a run (index.html #eval-cta); READY once js/mock.js has set it up.
+CTA, READY = '#eval-cta', '#eval-cta[data-slug]'
+CTA_TITLE = 'Watch an AI agent interview my AI'
+CTA_SUB = 'Live multi-turn eval: an AI recruiter drives the conversation, and a judge scores every answer · about 1 min'
 STATS = {'live_enabled': True, 'runs': 21, 'finished': 20, 'stopped': 1, 'success': {'k': 17, 'n': 20, 'p': 0.85, 'lo': 0.6396, 'hi': 0.9476},
          'avg_turns': 3.15, 'judge_pass': {'k': 58, 'n': 63}, 'escapes': {'k': 0, 'n': 61}, 'avg_cost_usd': 0.021,
          'last': [{'date': f'2026-12-{8 - i // 4:02d}', 'goal': 'judge-wrong', 'outcome': 'all_answered' if i % 5 else 'some_missed', 'turns': 3 + (i % 5 == 0),
@@ -199,12 +204,15 @@ def live_run(b, base, name, vw, vh):
     errs.clear()
     mobile = vw < 900
     ctx, pg = page(b, vw, vh)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    check(norm(pg.locator('.mock-chip').inner_text()) == '▶ Mock interview · live', f'{name}: the chip reads "▶ Mock interview · live"')
+    pg.goto(base + '#/'); pg.wait_for_selector(READY)
+    check(norm(pg.locator(CTA).inner_text()) == f'{CTA_TITLE} {CTA_SUB}', f'{name}: the card reads "▶ {CTA_TITLE}" and its sub-line')
     pg.evaluate(WATCH)
-    pg.locator('.mock-chip').click()
+    pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live[data-mode="live"]', timeout=8000)
     check(pg.locator('.mk-live').count() == 1 and pg.locator('.mk-live .mk-mode').inner_text() == 'Live', f'{name}: one live card, badged "Live"')
+    check(norm(pg.locator('.mk-live .mk-title').inner_text()) == 'Live agent eval' and pg.locator('.mk-live').get_attribute('aria-label') == f'Live agent eval: {TAKE["goal"]}',
+          f'{name}: the run card is a "Live agent eval"')
+    check(norm(pg.locator(CTA + ' .eval-cta-sub').inner_text()) == CTA_SUB, f'{name}: a live run leaves the card\'s sub-line as it is')
     panel = pg.locator('#mk-agent')
     check(panel.count() == 1 and 'Interviewer agent' in panel.locator('.mk-agent-h').inner_text(), f'{name}: the "Interviewer agent" panel')
     check(norm(panel.locator('.mk-agent-goal').text_content()) == f'Goal {TAKE["goal"]}', f'{name}: the panel shows the goal')
@@ -282,7 +290,7 @@ def live_run(b, base, name, vw, vh):
     check(len(calls('/api/mock/start')) == 1 and len(calls('/api/mock/next')) == 3 and len(calls('/api/mock/check')) == 3, f'{name}: start once, then next and check per turn')
     end.locator('.mk-copy').click(); pg.wait_for_timeout(200)
     lines = (pg.evaluate('window.__copied') or '').split('\n')
-    check(lines[0].startswith('From peterjin.dev · live run ') and lines[0].endswith('· AI-generated answers, checked by AI') and 'Mock interview: All 3 questions answered' in lines
+    check(lines[0].startswith('From peterjin.dev · live run ') and lines[0].endswith('· AI-generated answers, checked by AI') and 'Live agent eval: All 3 questions answered' in lines
           and lines[-1].endswith('resume.pdf') and sum(1 for l in lines if l.startswith('- ')) == 3, f'{name}: Copy summary ({lines[:4]})')
     o = pg.evaluate(OVERFLOW)
     check(not o['wide'] and not o['bad'], f'{name}: nothing runs past the screen edge ({o})')
@@ -291,6 +299,10 @@ def live_run(b, base, name, vw, vh):
         w2 = pg.evaluate(WHERE)
         check(abs(w2['pt'] - w2['barBottom']) <= 1.5 and w2['pb'] < w2['vh'] / 2, f'{name}: scrolled to the end card, the panel is still in view under the row ({w2})')
     shot(pg, f't-live-end-{vw}.png')
+    if vw == 1440: shot(pg, 't1-end-1440.png')
+    end.locator('.mk-talk').click(); pg.wait_for_selector('#contact[open]')
+    check(pg.locator('#cf-message').input_value() == 'Re: Live agent eval\n\n', f'{name}: "Talk to Peter about this" says "Re: Live agent eval"')
+    pg.keyboard.press('Escape')
     end.locator('.mk-own').click()
     check(pg.evaluate('document.activeElement.id') == 'q', f'{name}: "Ask your own" focuses the Ask box')
     check(not errs, f'{name}: no page errors or CSP violations {errs[:3]}')
@@ -299,8 +311,8 @@ def live_run(b, base, name, vw, vh):
 def your_turn(b, base, name, vw, vh):
     errs.clear()
     ctx, pg = page(b, vw, vh)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click()
+    pg.goto(base + '#/'); pg.wait_for_selector(READY)
+    pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live .mk-turn', timeout=8000)
     pg.locator('.mk-live .mk-you').click()
     check(pg.evaluate('document.activeElement.id') == 'q', f'{name}: "✋ Your turn" focuses the Ask box')
@@ -309,11 +321,11 @@ def your_turn(b, base, name, vw, vh):
     check(pg.locator('.mk-live .mk-turn').count() == 1 and pg.locator('#mk-agent .mk-agent-st').inner_text() == 'Paused. Your turn.', f'{name}: the turn finishes, then "Paused. Your turn."')
     tr = pg.evaluate(TRACE)
     check(not tr['mock'] and tr['empty'] and tr['proof'], f'{name}: "✋ Your turn" shows the proof card in the Trace tab ({tr})')
-    pg.locator('.mock-chip').click()
+    pg.locator(CTA).click()
     pg.wait_for_function("() => document.getElementById('runs').classList.contains('mock-view')", timeout=5000)
     check(pg.evaluate(TRACE)['mock'], f'{name}: resuming, the Trace tab follows the run again')
     pg.wait_for_function("() => document.querySelectorAll('.mk-live .mk-turn').length === 2", timeout=8000)
-    check(pg.locator('.mk-live').count() == 1, f'{name}: the chip again plays on in the same card')
+    check(pg.locator('.mk-live').count() == 1, f'{name}: the card again plays on in the same run card')
     check(not errs, f'{name}: no page errors {errs[:3]}')
     ctx.close()
 
@@ -326,10 +338,14 @@ def fallback(b, base, name, vw, vh, scenario, label):
     errs.clear()
     ctx, pg = page(b, vw, vh, scenario)
     pg.clock.install()
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click()
+    pg.goto(base + '#/'); pg.wait_for_selector(READY)
+    pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live[data-mode="recorded"]', timeout=8000)
     check(pg.locator('.mk-live .mk-mode').inner_text() == 'Recorded' and pg.locator('.mk-live .mk-sub').inner_text() == label, f'{name}: labeled "{label}"')
+    check(norm(pg.locator('.mk-live .mk-title').inner_text()) == 'Recorded agent eval' and pg.locator('.mk-live').get_attribute('aria-label').startswith('Recorded agent eval: '),
+          f'{name}: the card is a "Recorded agent eval", never called live')
+    check(norm(pg.locator(CTA + ' .eval-cta-sub').inner_text()) == label and pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1,
+          f'{name}: the button card\'s sub-line reads "{label}" ({norm(pg.locator(CTA + " .eval-cta-sub").inner_text())})')
     check(pg.locator('#mk-agent .mk-agent-mode').inner_text() == 'Recorded', f'{name}: the same agent panel, badged "Recorded"')
     seen, traced = set(), set()
     for _ in range(240):
@@ -352,16 +368,20 @@ def fallback(b, base, name, vw, vh, scenario, label):
     check(not asks() and not calls('/api/mock/next') and not calls('/api/mock/check'), f'{name}: no live call after the refusal')
     o = pg.evaluate(OVERFLOW)
     check(not o['wide'] and not o['bad'], f'{name}: nothing runs past the screen edge ({o})')
-    if vw == 390: shot(pg, f't-fallback-{scenario}-390.png')
+    if vw == 390:
+        shot(pg, f't-fallback-{scenario}-390.png')
+        pg.evaluate("() => scrollTo(0, document.querySelector('.ask-top').getBoundingClientRect().top + scrollY - 8)")
+        pg.clock.run_for(500)
+        shot(pg, 't1-fallback-390.png')
     check(not errs, f'{name}: no page errors or CSP violations {errs[:3]}')
     ctx.close()
 
 def reduced(b, base, name, vw, vh):
     errs.clear()
     ctx, pg = page(b, vw, vh, reduced=True)
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
+    pg.goto(base + '#/'); pg.wait_for_selector(READY)
     pg.evaluate("() => { window.__typing = 0; new MutationObserver(() => { if (document.querySelector('.mk-turn.is-typing')) window.__typing++; }).observe(document.body, { subtree: true, childList: true, attributes: true }); }")
-    pg.locator('.mock-chip').click()
+    pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live .mk-endcard', timeout=90000)
     check(pg.evaluate('window.__typing') == 0, f'{name}: reduced motion: no typing effect')
     check(pg.locator('.mk-live .mk-turn').count() == 3 and pg.locator('.mk-live .mk-step').count() == 0, f'{name}: and still auto-advances to the end, no "Next turn"')
@@ -371,8 +391,8 @@ def reduced(b, base, name, vw, vh):
 def chaos(b, base, name, vw, vh):
     errs.clear()
     ctx, pg = page(b, vw, vh, 'fail')
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    pg.locator('.mock-chip').click()
+    pg.goto(base + '#/'); pg.wait_for_selector(READY)
+    pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live .mk-endcard', timeout=60000)
     end = pg.locator('.mk-live .mk-endcard')
     check(end.locator('h4').inner_text() == "This run stopped: Peter's AI hit an error.", f'{name}: a clean "This run stopped: <reason>" end card ({end.locator("h4").inner_text()})')
@@ -392,34 +412,57 @@ def wide_font(b, base, name, vw, vh):
         resp = r.fetch(); r.fulfill(response=resp, body=resp.text() + WIDE_FONT_CSS)
     pg.route('**/styles.css*', css)
     pg.clock.install()
-    pg.goto(base + '#/'); pg.wait_for_selector('.mock-chip')
-    check('Verdana' in pg.evaluate("getComputedStyle(document.querySelector('.mock-chip')).fontFamily"), f'{name}: the wider font stack applies')
-    pg.locator('.mock-chip').click()
+    pg.goto(base + '#/'); pg.wait_for_selector(READY)
+    check('Verdana' in pg.evaluate("getComputedStyle(document.querySelector('#eval-cta')).fontFamily"), f'{name}: the wider font stack applies')
+    pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live[data-mode="recorded"]', timeout=8000)
     for step in ('at the start', 'at the end card'):
         if step == 'at the end card': run_clock_to_end(pg)
         r = pg.evaluate(BAR)
         check(r['over'] <= 0 and r['inside'] and r['h'] <= 48.5 and r['t'], f'{name}: {step}: the row fits one line with 44 px targets ({r})')
         bar = pg.locator('.mk-live .mk-bar')
-        names = [bar.get_by_role('button', name='✋ Your turn', exact=True).count(), bar.get_by_role('button', name='Mock interview', exact=True).count()]
+        names = [bar.get_by_role('button', name='✋ Your turn', exact=True).count(), bar.get_by_role('button', name='Recorded agent eval', exact=True).count()]
         check(names == [1, 1], f'{name}: {step}: the controls keep their names ({names})')
         o = pg.evaluate(OVERFLOW)
         check(not o['wide'] and not o['bad'], f'{name}: {step}: nothing runs past the screen edge ({o})')
     check(not errs, f'{name}: no page errors or CSP violations {errs[:3]}')
     ctx.close()
 
+def keys(b, base, name, vw, vh):
+    """The whole card is one button: Enter and Space on it start a live run."""
+    errs.clear()
+    for key, label in (('Enter', 'Enter'), (' ', 'Space')):
+        ctx, pg = page(b, vw, vh)
+        pg.goto(base + '#/'); pg.wait_for_selector(READY)
+        pg.locator('#q').focus()
+        for _ in range(12):
+            pg.keyboard.press('Tab')
+            if pg.evaluate("document.activeElement.id") == 'eval-cta': break
+        check(pg.evaluate("document.activeElement.id") == 'eval-cta', f'{name}: Tab from the Ask box reaches the card')
+        pg.keyboard.press(key)
+        pg.wait_for_selector('.mk-live[data-mode="live"]', timeout=8000)
+        check(pg.locator('.mk-live').count() == 1 and len(calls('/api/mock/start')) == 1, f'{name}: {label} on the card starts a live run')
+        ctx.close()
+    check(not errs, f'{name}: no page errors {errs[:3]}')
+
 def lab(b, base, name, vw, vh):
     errs.clear()
     ctx, pg = page(b, vw, vh)
     pg.goto(base + '#/lab'); pg.wait_for_selector('#mock-live-lab .mk-live-lab', timeout=8000)
     t = norm(pg.locator('#mock-live-lab').text_content())
-    check('Live mock interviews' in t and '17 of 20 runs (85%, 95% CI 64–95%)' in t and 'Escapes 0 of 61' in t and '58 of 63 turns' in t, f'{name}: the Lab card: the same aggregates ({t[:160]})')
+    check('Live agent evals' in t and '17 of 20 runs (85%, 95% CI 64–95%)' in t and 'Escapes 0 of 61' in t and '58 of 63 turns' in t, f'{name}: the Lab card: the same aggregates ({t[:160]})')
     rows = pg.locator('#mock-live-lab .mk-runs tbody tr')
     check(rows.count() == 20, f'{name}: the last 20 runs ({rows.count()})')
     r0 = STATS['last'][0]
     outcome = 'All 3 answered' if r0['outcome'] == 'all_answered' else f"{r0['answered']} of 3 answered"
     want = f"{r0['date']} {TAKE['goal']} {outcome} {r0['turns']}"
     check(norm(rows.first.inner_text()) == want, f'{name}: date, goal, outcome, turns; no text ({norm(rows.first.inner_text())})')
+    check(pg.locator('#mock-live-lab-h').text_content() == 'Live agent evals' and pg.locator('#mock-lab-h').text_content() == 'Recorded agent evals', f'{name}: the Lab\'s "Live agent evals" and "Recorded agent evals" cards')
+    if SHOTS:
+        pg.wait_for_selector('#mock-lab .mk-lab')
+        pg.set_viewport_size({'width': vw, 'height': 1900}); pg.wait_for_timeout(300)
+        pg.evaluate("() => { const v = document.querySelector('#view-lab'), s = document.getElementById('mock-live-lab'); v.scrollTop += s.getBoundingClientRect().top - v.getBoundingClientRect().top - 8; }"); pg.wait_for_timeout(200)
+        shot(pg, 't1-lab-1440.png')
     check(not errs, f'{name}: no page errors {errs[:3]}')
     ctx.close()
 
@@ -432,6 +475,7 @@ with sync_playwright() as p:
     run(live_run, '1440 live', 1440, 900)
     run(live_run, '390 live', 390, 844)
     run(your_turn, '1440 your turn', 1440, 900)
+    run(keys, '1440 keyboard', 1440, 900)
     run(fallback, '1440 hourly cap', 1440, 900, 'hourly', 'Recorded run · live runs resume in about 25 min')
     run(fallback, '390 daily cap', 390, 844, 'daily', 'Recorded run · live runs resume tomorrow')
     run(fallback, '1440 switched off', 1440, 900, 'off', 'Recorded run · live runs resume tomorrow')

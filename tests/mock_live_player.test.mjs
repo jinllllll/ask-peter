@@ -71,8 +71,11 @@ test('Copy summary for a live run: live, the verdict, whole quoted sentences, th
   const list = L.liveBullets(end, turns, TAKE.checklist);
   assert.equal(list[0].quote, 'Peter detects judge errors with a second check.');
   const text = L.liveCopySummary({ date: '2026-12-08', name: 'Peter Jin', title: 'Engineer', headline: '1 answered · 1 not shown', list, url: 'https://peterjin.dev/#/', resume: 'https://peterjin.dev/resume.pdf' });
-  assert.deepEqual(text.split('\n'), ['From peterjin.dev · live run Dec 2026 · AI-generated answers, checked by AI', 'Peter Jin', 'Engineer', 'Mock interview: 1 answered · 1 not shown',
+  assert.deepEqual(text.split('\n'), ['From peterjin.dev · live run Dec 2026 · AI-generated answers, checked by AI', 'Peter Jin', 'Engineer', 'Live agent eval: 1 answered · 1 not shown',
     '- Detection: “Peter detects judge errors with a second check.”', `- Not shown by the agent: ${TAKE.checklist[1].text}. Ask Peter.`, 'https://peterjin.dev/#/', 'https://peterjin.dev/resume.pdf']);
+  // A recorded take playing (the fallback) is never called live.
+  const rec = L.liveCopySummary({ date: '2026-12-08', recorded: true, headline: 'All 3 questions answered', url: 'u', resume: 'r' }).split('\n');
+  assert.deepEqual(rec.slice(0, 2), ['From peterjin.dev · recorded Dec 2026 · AI-generated answers, checked by AI', 'Recorded agent eval: All 3 questions answered']);
 });
 
 test('sub-status: after 2.5 s without new output, the step in flight says what its own events show', () => {
