@@ -5,6 +5,7 @@
 //   node tools/run_mock_checker.mjs --eval-deployments                 # the 12 tuning cases
 //   node tools/run_mock_checker.mjs --eval-deployments --only <id>     # one tuning case
 //   node tools/run_mock_checker.mjs --eval-deployments --heldout --final   # the 8 held-out cases, once, at the end
+//   node tools/run_mock_checker.mjs --eval-deployments --split heldout2 --final   # the second held-out set (written 2026-12-09, for January)
 //   ... --lock <candidate lock> --out <file>    # a pre-registered candidate prompt, its results kept apart from the current one's
 //   ... --label "<purpose>"                     # recorded with the split's results (e.g. an informational baseline)
 // The held-out cases are frozen by hash (evals/mock_checker_heldout.sha256) and refused without --final. Every call
@@ -32,10 +33,12 @@ export function loadCases(root, split) {
   }));
 }
 /** The held-out cases' hash: their content and the interviews they use. */
-export function heldoutHash(root) {
+export function heldoutHash(root, split = 'heldout') {
   const doc = JSON.parse(readFileSync(join(root, CASES), 'utf8'));
-  return objectHash({ interviews: doc.interviews, cases: doc.cases.filter(c => c.split === 'heldout') });
+  return objectHash({ interviews: doc.interviews, cases: doc.cases.filter(c => c.split === split) });
 }
+/** A held-out split's hash file: evals/mock_checker_heldout.sha256, evals/mock_checker_heldout2.sha256, … */
+export const heldoutHashFile = split => (split === 'heldout' ? HELDOUT_HASH : `evals/mock_checker_${split}.sha256`);
 
 /** One case's report: per item the expected and final status, what the checker said and which code checks failed. */
 export function caseReport(c, checked) {
@@ -52,11 +55,13 @@ const noSiteAccounting = { reserve: async () => ({ at: new Date() }), settle: as
 async function main(argv) {
   const has = k => argv.includes(`--${k}`);
   const val = k => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : null);
-  const split = has('heldout') ? 'heldout' : 'tuning';
-  if (split === 'heldout') {
+  const split = val('split') ?? (has('heldout') ? 'heldout' : 'tuning');
+  if (!/^(?:tuning|heldout\d*)$/.test(split)) { console.log(`unknown split ${split}`); return 1; }
+  if (split.startsWith('heldout')) {
     if (!has('final')) { console.log('the held-out cases run once, at the end: add --final when the owner says so'); return 2; }
-    const want = existsSync(join(ROOT, HELDOUT_HASH)) ? readFileSync(join(ROOT, HELDOUT_HASH), 'utf8').trim() : null;
-    if (heldoutHash(ROOT) !== want) { console.log(`the held-out cases don't match ${HELDOUT_HASH}: they changed after they were frozen`); return 1; }
+    const hashFile = heldoutHashFile(split);
+    const want = existsSync(join(ROOT, hashFile)) ? readFileSync(join(ROOT, hashFile), 'utf8').trim() : null;
+    if (heldoutHash(ROOT, split) !== want) { console.log(`the held-out cases don't match ${hashFile}: they changed after they were frozen`); return 1; }
   }
   const { getClient, JUDGE_MODEL } = await import(pathToFileURL(join(ROOT, 'api', 'src', 'agent.js')).href);
   const lockPath = val('lock') ?? undefined;

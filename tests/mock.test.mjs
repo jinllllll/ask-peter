@@ -188,6 +188,15 @@ test('(a) a two-part item (a case and what he did) may be quoted by two consecut
   assert.deepEqual(input.checklist, [{ id: 'example', text: EX.text, two_parts: true }, { id: 'detect', text: 'how errors are detected' }], 'the checker is told which items have two parts');
 });
 
+test('(d) the owned rule takes a role verb as well as a role noun, still with a named system', () => {
+  const ok = q => M.ITEM_RULES[0].ok(q);
+  for (const q of ['Peter designed the release scheduler, the run layer of the evaluation platform.', 'Peter architected and shipped the vendor plugins service.',
+    'Peter led the build of the shadow replay service.', 'Peter founded the internal quality hub.', 'Peter owned the agent config control plane end to end.'])
+    assert.equal(ok(q), true, q);
+  for (const q of ['Peter architected it from the start.', 'It was designed by Peter.', 'Peter enjoys hard problems on the platform.', 'Peter built many things at Microsoft.'])
+    assert.equal(ok(q), false, q);
+});
+
 test('review fields: a rejected or demoted quote and the checker\'s own status stay in the run (private), never in what a visitor is sent', async () => {
   const S = await import('../api/src/mock/state.js');
   const [r] = M.scoreChecker([{ item: 'owned', status: 'answered', turn: 1, quote: 'It powers shadow experiments across multiple services.' }], { checklist: HERO.checklist.slice(0, 1), turns: TURNS });
@@ -257,16 +266,18 @@ test('outcome classes', () => {
 
 /* ---------------- the checker test set ---------------- */
 
-test('checker test set: 23 cases, 15 tuning and 8 held out (frozen by hash), every category covered, expectations reachable', () => {
+test('checker test set: 31 cases, 15 tuning, 8 held out and 8 more held out for January (each set frozen by hash), every category covered, expectations reachable', () => {
   const doc = JSON.parse(read(C.CASES));
-  assert.equal(doc.cases.length, 23);
+  assert.equal(doc.cases.length, 31);
   assert.equal(doc.cases.filter(c => c.split === 'tuning').length, 15);
   assert.equal(doc.cases.filter(c => c.split === 'heldout').length, 8);
   assert.equal(C.heldoutHash(ROOT), read(C.HELDOUT_HASH).trim(), 'held-out checker cases changed after they were frozen');
+  assert.equal(doc.cases.filter(c => c.split === 'heldout2').length, 8);
+  assert.equal(C.heldoutHash(ROOT, 'heldout2'), read(C.heldoutHashFile('heldout2')).trim(), 'the second held-out set changed after it was frozen');
   const covers = new Set(doc.cases.flatMap(c => c.covers));
   for (const k of ['answered', 'missed', 'not shown', 'negation', 'irrelevant quote', 'wrong-item attribution', 'generic refusal', 'partial coverage', 'truncated answer', 'injected instruction', 'empty answer']) assert.ok(covers.has(k), k);
   // Each expected status can be reached through the code checks (a status they'd always reject would test nothing).
-  for (const split of ['tuning', 'heldout']) for (const c of C.loadCases(ROOT, split)) {
+  for (const split of ['tuning', 'heldout', 'heldout2']) for (const c of C.loadCases(ROOT, split)) {
     const targets = M.turnTargets(c.turns);
     for (const { id, text } of c.checklist) {
       const at = c.turns.filter((t, i) => targets[i] === id);

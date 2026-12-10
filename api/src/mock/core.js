@@ -365,7 +365,8 @@ export function parseCheckerReply(content) {
  * - "scope or scale": the sentence gives the system's own reach, not the product's or company's (organizations,
  *   the Fortune 500, customers or tenants are Copilot Studio's published scale, never a system he owned).
  */
-const ROLE_WORDS = /\b(?:sole architect|founding engineer|tech lead|architect|founder|co-?founder|owner)\b/i;
+// A role noun, or a verb that states the role ("Peter designed the …", "architected", "led", "founded", "owned", "built").
+const ROLE_WORDS = /\b(?:sole architect|founding engineer|tech lead|architect|founder|co-?founder|owner|designed|architected|built|led|founded|owned)\b/i;
 const SYSTEM_NOUN = /\b(?:platform|plane|replay|hub|system|service|pipeline|server|tool|framework)\b/i;
 const PRODUCT_SCALE = /\b(?:organi[sz]ations|fortune 500|customers|tenants)\b/i;
 export const ITEM_RULES = [
