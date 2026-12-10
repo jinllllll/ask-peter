@@ -120,7 +120,7 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
    with a negative margin (--tap-pad assumes line-height 1.5). Links laid out as buttons or blocks set their own. */
 @media (max-width: 899px) {
   :root { --tap-pad: max(12px, calc(22.5px - .75em)); }
-  :where(a[href]):where(:not(.btn, .cs-ask, .ai-badge, .sp-home, .logo, .rail-item, .skip, .ask-more a)) { padding-block: calc(22.5px - .5em); }
+  :where(a[href]):where(:not(.btn, .cs-ask, .ai-badge, .sp-home, .logo, .rail-item, .skip, .sm-links a)) { padding-block: calc(22.5px - .5em); }
 }
 .card { background: var(--card); border-radius: var(--r-lg); box-shadow: var(--shadow); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 
@@ -316,7 +316,84 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .how { padding: 22px 10px; color: var(--text-2); }
 .how h3 { margin: 0 0 14px; font: 500 var(--fs-4) var(--display); color: var(--text); }
 .how-note { font-size: var(--fs-2); color: var(--muted); margin: 0; }
-.how-pick { font-size: var(--fs-3); }
+
+/* ---------- "How this site works" (js/site-map.js, data/site_map.json): You → Agent → Judge → Answer ----------
+   Quieter than the outcome cards: neutral boxes with a hairline border and near-black text, one 4-column grid with
+   the arrows in its gaps and each caption under its box. Color means what it means elsewhere: the Judge's ✓ is the
+   pass green, and its "gate" tag says the same in words. */
+.site-map { --sm-gap: 16px; }
+.site-map .sm-h { margin: 0 0 8px; font: 600 var(--fs-1) var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sm-flow { list-style: none; margin: 0; padding: 0 2px; display: grid; grid-template-columns: repeat(4, auto); grid-template-rows: auto auto; column-gap: var(--sm-gap); }
+.sm-node { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.sm-step { position: relative; display: grid; min-width: 0; }
+.sm-box {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px;
+  min-width: 0; min-height: 34px; padding: 4px 14px 4px 10px; border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  background: var(--card); color: var(--text); font: 600 var(--fs-2)/1.25 var(--font); text-align: center; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.sm-box:hover, .sm-box:focus-visible { border-color: var(--text-2); }
+.sm-label { white-space: nowrap; }
+.sm-mark { color: var(--pass-ink); }
+.sm-tag { padding: 0 7px; border-radius: 999px; background: var(--tag-bg); color: var(--tag-ink); font: 600 var(--fs-1)/1.5 var(--font); white-space: nowrap; }
+.sm-go { position: absolute; top: 3px; right: 4px; font: 400 var(--fs-1)/1 var(--font); color: var(--muted); }
+/* Narrow desktops: the ↗ marks crowd the labels; the hover/focus border and pointer carry the affordance there. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .sm-go { display: none; }
+  .sm-box { padding-inline: 10px; }
+}
+.sm-arrow { position: absolute; top: 0; bottom: 0; left: 100%; width: var(--sm-gap); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-4); line-height: 1; }
+.site-map .sm-cap { margin: 5px 0 0; font-size: var(--fs-1); line-height: 1.3; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.site-map .sm-job { margin: 10px 0 0; font-size: var(--fs-2); color: var(--text-2); }
+.site-map .sm-links { margin: 6px 0 0; font-size: var(--fs-2); color: var(--muted); }
+.sm-links a { color: var(--blue-ink); text-underline-offset: 3px; white-space: nowrap; }
+.sm-dot.is-wrapped { visibility: hidden; }
+.site-map .sm-around { margin: 10px 0 0; font-size: var(--fs-2); color: var(--text-2); }
+.site-map .sm-status { margin: 0; font-size: var(--fs-2); color: var(--muted); }
+.site-map .sm-status:not(:empty) { margin-top: 8px; }
+.sm-host .sm-fallback { margin: 0; font-size: var(--fs-3); }
+/* One soft pulse along the flow, once per session (js/site-map.js); none with reduced motion. */
+@keyframes sm-pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 45% { border-color: var(--text-2); box-shadow: 0 0 0 4px var(--line-2); } }
+.sm-flow.is-pulsing .sm-box { animation: sm-pulse .5s ease-in-out both; }
+.sm-flow.is-pulsing .sm-node:nth-child(2) .sm-box { animation-delay: .23s; }
+.sm-flow.is-pulsing .sm-node:nth-child(3) .sm-box { animation-delay: .46s; }
+.sm-flow.is-pulsing .sm-node:nth-child(4) .sm-box { animation-delay: .69s; }
+@media (prefers-reduced-motion: reduce) { .sm-flow.is-pulsing .sm-box { animation: none; } }
+/* The Answer box: the answer it points to, briefly outlined (js/ask.js spotlightAnswer). */
+@keyframes spotlit { 0%, 60% { outline-color: var(--blue-ink); } 100% { outline-color: transparent; } }
+.msg.is-spotlit { outline: 2px solid var(--blue-ink); outline-offset: 2px; animation: spotlit 2s ease-out both; }
+.msg:focus:not(:focus-visible) { outline: none; }
+.msg.is-spotlit:focus { outline: 2px solid var(--blue-ink); }
+@media (prefers-reduced-motion: reduce) { .msg.is-spotlit { animation: none; } }
+/* Under the outcome lines in the empty Trace tab. On a short desktop panel js/site-map.js gives way one step at a
+   time: tighter spacing, then no captions, then no links row, then no day-job line. */
+.how .sm-host { margin-top: 2px; }
+#empty.sm-fit-caps .sm-cap { display: none; }
+#empty.sm-fit-links .sm-links { display: none; }
+#empty.sm-fit-tight { padding: 12px 10px 0; }
+#empty.sm-fit-tight .pstrip { margin-bottom: 10px; }
+#empty.sm-fit-tight .sm-host { margin-top: 0; }
+#empty.sm-fit-tight .pstrip-h { margin-bottom: 6px; }
+#empty.sm-fit-tight .sm-h { margin-bottom: 4px; }
+#empty.sm-fit-tight .pstrip-items { gap: 8px; }
+#empty.sm-fit-tight .pstrip-items li { padding: 8px 12px; }
+#empty.sm-fit-tight .pstrip-foot { margin-top: 8px; }
+#runs:has(> #empty.sm-fit-tight) { padding-bottom: 4px; }
+.trace:has(#empty.sm-fit-tight) .pane-head { padding-block: 8px 6px; }
+#empty.sm-fit-job .sm-job { display: none; }
+/* The System card opens with the map and the line about what's around it. */
+.sc-map:not(:empty) { margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card-2); }
+@media (max-width: 899px) {
+  /* Phones: 44 px boxes with the ↗ in the room above the label, so four fit one row at 360 px even in a wide font. */
+  .site-map { --sm-gap: 12px; }
+  .how { padding-inline: 4px; }
+  .sm-box { min-height: var(--tap); padding: 10px 6px 4px; }
+  .sm-go { top: 2px; right: 3px; }
+  .sm-links a { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); }
+  .site-map .sm-links { margin-top: 0; }
+  .how .sm-host { margin-top: 0; }
+  .sc-map:not(:empty) { padding: 12px 12px 6px; }
+}
 
 /* ---------- outcome lines (js/resume.js renderProofStrip): four lines from data/resume.json, above the fold ---------- */
 .pstrip .pstrip-h { margin: 0 0 10px; font: 600 var(--fs-1) var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -776,10 +853,6 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 
 /* ---------- round 1: one line about Peter, gated answers, Beat the Judge, system card ---------- */
 .about-line { margin: -6px 0 14px; font-size: var(--fs-3); color: var(--text-2); flex: none; }
-.ask-more { margin: 14px 0 0; font-size: var(--fs-2); color: var(--muted); }
-.ask-more a { color: var(--blue-ink); text-underline-offset: 3px; }
-/* js/ask.js: once the second link wraps under the first, the separator hides (visibility, so the line doesn't re-flow) */
-.ask-more.wrapped > span[aria-hidden="true"] { visibility: hidden; }
 .how p { margin: 0 0 10px; font-size: var(--fs-3); }
 .bot-stats { font-size: var(--fs-2); color: var(--muted); }
 .bot-stats a { color: var(--blue-ink); }
@@ -929,10 +1002,10 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .sc-sec > summary::after { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 899px) {
-  .chip, .rail-item, .btn, .btn.sm, .fb-btn, .tabs [role="tab"], .seg button, .atk-prompt summary, .attacks-more > summary, .lab-incidents > summary, .tl-earlier summary, .ai-badge, .ask-more a, .linkish { min-height: 44px; }
+  .chip, .rail-item, .btn, .btn.sm, .fb-btn, .tabs [role="tab"], .seg button, .atk-prompt summary, .attacks-more > summary, .lab-incidents > summary, .tl-earlier summary, .ai-badge, .linkish { min-height: 44px; }
   .fb-btn { min-width: 44px; }
   .fb-keep-l { min-height: 44px; }
-  .ask-more a, .linkish, .ai-badge { display: inline-flex; align-items: center; }
+  .linkish, .ai-badge { display: inline-flex; align-items: center; }
 }
 
 .ask-h:focus { outline: none; }

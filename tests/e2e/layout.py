@@ -22,10 +22,16 @@ judge version and run date; the pass rate isn't repeated as a section verdict; a
 question-clustered interval, and a tap on a jargon term (κ) shows what it means without opening the section whose
 title holds it.
 
+"How this site works" (the map in the empty Trace tab), at 1440×900, 1280×720, 1024×768, 900×700, 899×700, 390×844 and
+360×740: its four boxes on one row inside the panel (no wrap at 360 px); on desktop the page never scrolls and the map
+fits the panel, giving way in order on a short one (tighter spacing, then no captions, then no links row, then no
+day-job line; a sweep of shorter panels at 1280 px exercises each step); on phones nothing is hidden and every map
+target is 44 px tall; a "·" in its links row shows only between links on one line.
+
     pip install playwright && python -m playwright install chromium
     BASE=http://127.0.0.1:4280/ python tests/e2e/layout.py
 """
-import os, sys
+import json, os, sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('BASE', 'http://localhost:4280/')
@@ -85,17 +91,80 @@ RAIL_PADS = """() => [...document.querySelectorAll('.rail-item')].filter(e => e.
   const tb = r.getBoundingClientRect(), eb = e.getBoundingClientRect();
   return { label: t.textContent.trim(), left: Math.round(tb.left - eb.left), right: Math.round(eb.right - tb.right) };
 })"""
-# The empty Trace tab's two links: the "·" between them shows on one line and hides once the second wraps.
+# The map's links row ("Fit check → · Incidents → · System card →"): a "·" shows only between links on one line.
 SEP = """() => {
-  const p = document.querySelector('.ask-more');
+  const p = document.querySelector('#site-map .sm-links');
   if (!p || !p.offsetParent) return { ok: false, missing: true };
-  const [a, b] = p.querySelectorAll('a'), s = p.querySelector('span[aria-hidden="true"]');
-  const wrapped = b.getBoundingClientRect().top > a.getBoundingClientRect().top + 2, v = getComputedStyle(s).visibility;
-  return { ok: wrapped ? v === 'hidden' : v === 'visible', wrapped, visibility: v };
+  const bad = [...p.querySelectorAll('.sm-dot')].filter(s => {
+    const wrapped = s.nextElementSibling.getBoundingClientRect().top > s.previousElementSibling.getBoundingClientRect().top + 2;
+    return (getComputedStyle(s).visibility === 'hidden') !== wrapped;
+  });
+  return { ok: !bad.length, bad: bad.length };
 }"""
+
+# The empty Trace tab's map ("How this site works", js/site-map.js): its four boxes on one row, nothing past the panel.
+# Desktop: the page never scrolls and the map fits the panel without scrolling it, giving way one step at a time on a
+# short panel (tighter spacing, then no captions, then no links row, then no day-job line), and only as far as it
+# must. Where even the outcome lines above it overflow the panel (900 × 700), every step is taken and the map is in
+# the panel's scroll. Phones: every map target is 44 px tall.
+FIT_STEPS = ['sm-fit-tight', 'sm-fit-caps', 'sm-fit-links', 'sm-fit-job']
+MAP = """() => {
+  const runs = document.getElementById('runs'), empty = document.getElementById('empty'), map = document.querySelector('#site-map .site-map');
+  if (!map) return null;
+  const rb = runs.getBoundingClientRect(), boxes = [...map.querySelectorAll('.sm-box')].map(b => b.getBoundingClientRect());
+  const shown = [...map.querySelectorAll('.sm-h, .sm-flow, .sm-cap, .sm-job, .sm-links')].filter(e => e.getClientRects().length);
+  const bottom = Math.max(...shown.map(e => e.getBoundingClientRect().bottom));
+  const targets = [...map.querySelectorAll('a[href], button')].map(e => Math.round(e.getBoundingClientRect().height * 10) / 10);
+  return { steps: FIT.filter(c => empty.classList.contains(c)), rows: new Set(boxes.map(b => Math.round(b.top))).size, n: boxes.length,
+           inside: boxes.every(b => b.left >= rb.left - 0.5 && b.right <= rb.right + 0.5), bottom: Math.round(bottom), panel: Math.round(rb.bottom),
+           fits: bottom <= rb.bottom + 0.5 && runs.scrollTop === 0, reach: runs.scrollHeight >= bottom - rb.top + runs.scrollTop - 0.5,
+           page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth, targets };
+}""".replace('FIT.', json.dumps(FIT_STEPS) + '.')
+
+def map_fit(b):
+    for w, h in [(1440, 900), (1280, 720), (1024, 768), (900, 700), (899, 700), (390, 844), (360, 740)]:
+        kw = dict(viewport={'width': w, 'height': h})
+        if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = b.new_page(**kw)
+        errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+        pg.goto(BASE + '#/'); pg.wait_for_selector('#site-map .sm-box'); pg.wait_for_selector('#empty .pstrip-items', state='attached')
+        pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(600)
+        m = pg.evaluate(MAP)
+        tag = f'{w}×{h} map'
+        check(m['n'] == 4 and m['rows'] == 1 and m['inside'] and m['wide'] <= w, f'{tag}: the four boxes on one row, inside the panel ({m["rows"]} rows, page {m["wide"]} px)')
+        if w >= 900:
+            check(m['page'] <= 0, f'{tag}: the page itself never scrolls ({m["page"]} px over)')
+            check(m['steps'] == FIT_STEPS[:len(m['steps'])], f'{tag}: the map gives way in order {m["steps"]}')
+            if h >= 720:
+                check(m['fits'], f'{tag}: the map fits the panel without scrolling it (bottom {m["bottom"]} px, panel {m["panel"]} px; {m["steps"]})')
+            else:
+                check(m['fits'] or (m['steps'] == FIT_STEPS and m['reach']), f'{tag}: the map fits, or with every step taken is in the panel\'s scroll ({m["steps"]})')
+            if w == 1440: check(m['steps'] == [], f'{tag}: a tall panel shows the whole map, captions and links ({m["steps"]})')
+        else:
+            check(m['steps'] == [] and min(m['targets']) >= 43.5, f'{tag}: nothing hidden on a phone, and every map target is 44 px tall {m["targets"]}')
+        if 'sm-fit-links' not in m['steps']:
+            sep = pg.evaluate(SEP)
+            check(sep['ok'], f'{tag}: a "·" in the links row shows only between links on one line {sep}')
+        if w == 1280:
+            # Shorter and shorter panels: captions go before the links row, and the map stays on screen until the outcome
+            # lines above it fill the panel.
+            seen, bad = [], []
+            for hh in range(720, 539, -10):
+                pg.set_viewport_size({'width': w, 'height': hh}); pg.wait_for_timeout(250)
+                m = pg.evaluate(MAP); seen.append((hh, len(m['steps'])))
+                if not (m['steps'] == FIT_STEPS[:len(m['steps'])] and m['page'] <= 0 and (m['fits'] or m['steps'] == FIT_STEPS)): bad.append((hh, m['steps'], m['bottom'], m['panel']))
+            check(not bad, f'1280 × 720 to 540 px: the map gives way in order and fits, or takes every step {bad}')
+            check(any(n >= 3 for _, n in seen) and any(n == 2 for _, n in seen), f'1280 px: on short panels the captions, then the links row, give way {seen}')
+            pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(300)
+            check(pg.evaluate(MAP)['steps'] == [], '1280×900 map: back to the whole map when the panel grows again')
+        check(not errors, f'{tag}: no page errors {errors[:2]}')
+        pg.close()
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    map_fit(b)
     for w in [390, 360, 1280]:
         kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
         if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -117,8 +186,6 @@ with sync_playwright() as p:
                 tall = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
                 check(tall <= 0, f'{tag}: the page itself never scrolls on desktop, only its view inside the frame ({tall} px over)')
         pg.goto(BASE + '#/'); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
-        sep = pg.evaluate(SEP)
-        check(sep['ok'], f'{w}px: the "·" between the Trace tab\'s two links shows only while they share a line {sep}')
         if w >= 900:
             pads = pg.evaluate(RAIL_PADS)
             check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')

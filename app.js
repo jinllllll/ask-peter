@@ -17,6 +17,8 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   defenses.js      which defense layer fired in a run
  *   system-card.js   the System card
  *   proof.js         "Built like production": proof points on Ask and the System card (lines in proof-lines.js)
+ *   site-map.js      "How this site works": the You → Agent → Judge → Answer map in Ask's empty Trace tab and on the
+ *                    System card, from data/site_map.json (its pure parts: site-map-model.js)
  *   resume.js        Résumé (and its one-page print/PDF layout), Timeline and the outcome lines on Ask
  *   resume-facts.js  the facts those quote from data/resume.json (the outcome lines, the Timeline's year range)
  *   router.js        hash routes
@@ -60,6 +62,11 @@ async function init() {
   route();
   applyPrefill();
   renderProofStrip();
+  // "How this site works" in the empty Trace tab: its data and the System card's headline only, no API.
+  import('./js/site-map.js').then(m => m.renderSiteMap($('#site-map'), { where: 'ask' }), () => {
+    const el = $('#site-map');
+    if (el) el.innerHTML = html`<p class="sm-fallback">Pick a question to see its trace here.</p>`;
+  });
   // The question box works straight away; nothing below blocks it.
   if (WIDE.matches && document.body.dataset.route === 'ask' && location.hash !== '#/judge' && !location.hash.startsWith('#/mock/') && document.activeElement === document.body) $('#q').focus({ preventScroll: true });
   Promise.all([getJson('data/stats.json'), judgeP]).then(([v, m]) => { S.stats = v; m.renderBotStats(); }).catch(() => {});

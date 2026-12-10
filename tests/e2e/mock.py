@@ -547,7 +547,7 @@ def keyboard(b, base, name, vw, vh):
     pg.keyboard.press('Enter')
     pg.wait_for_selector('.mk-turn')
     check(playing(pg), f'{name}: Enter on the permalink\'s Play plays it')
-    check(tab_to('.mk-pp'), f'{name}: Tab reaches ⏸')
+    check(tab_to('.mk-pp', 60), f'{name}: Tab reaches ⏸')
     pg.keyboard.press(' ')
     check(not playing(pg), f'{name}: Space pauses')
     pg.keyboard.press('Tab'); pg.keyboard.press('Enter')

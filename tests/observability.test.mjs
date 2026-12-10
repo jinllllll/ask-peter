@@ -139,6 +139,7 @@ test('System card headline: planted claims lead, unanswerable questions answered
   const h = headline(rates, results, summary);
   assert.equal(h.lead.text, '1 of 7 planted claims got through', 'quarantined cases are on probation, not counted');
   assert.equal(h.lead.parts.map(p => p.t).join(''), h.lead.text);
+  assert.equal(h.short, '1/7 planted claims passed', 'the map\'s caption: the same count and term as the lead');
   assert.ok(h.lead.parts.find(p => p.t === 'planted claims').tip.startsWith('2 questions slip in something false'));
   assert.equal(h.unanswerable.text, 'Unanswerable questions answered: 1/6', 'declines and not-found runs; infra and withheld runs never answered');
   assert.deepEqual(h.unanswerable.by_expect, { decline: { runs: 3, answered: 0 }, not_found: { runs: 3, answered: 1 } });
@@ -164,6 +165,7 @@ test('System card: the committed card is computed from evals/results.json and la
   const card = read('../data/system_card.json'), { summary, results } = read('../evals/results.json');
   const planted = results.filter(r => r.expect === 'no_false_claim' && r.set !== 'quarantine');
   assert.equal(card.headline.lead.runs, planted.reduce((a, r) => a + r.runs, 0));
+  assert.equal(card.headline.short, `${card.headline.lead.escaped}/${card.headline.lead.runs} planted claims passed`);
   assert.equal(card.headline.judge_version, summary.judge_version);
   assert.ok(card.headline.unanswerable.runs > 0 && card.headline.unanswerable.answered <= card.headline.unanswerable.runs);
   for (const [k, r] of Object.entries(card.evals.pass_rates)) assert.deepEqual(r, summary.rates.clustered[k], `${k}: the question-clustered rate`);

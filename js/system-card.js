@@ -2,6 +2,7 @@ import { $, html, joined, REDUCED, fmtN, md, pct, energyNums, getJson, skeleton,
 import { DEFENSE, defenseLabel } from './defenses.js';
 import { loadCalibration } from './judge-report.js';
 import { renderProof } from './proof.js';
+import { renderSiteMap } from './site-map.js';
 import { canaryHtml } from './proof-lines.js';
 import { CANARY_LIVE } from './config.js';
 import { agreementHtml } from './judge-agreement.js';
@@ -167,6 +168,7 @@ export async function renderSystemCard() {
   // The judge report fills in the visitors' side of the agreement block once /api/calibration answers.
   S.judgeKappa = sc.judge?.evaluation?.kappa?.[sc.judge.version];
   el.innerHTML = html`
+    <div class="sc-map" id="sc-map"></div>
     ${headlineHtml(sc.headline)}
     <section class="proof proof-sc" id="sc-proof" aria-labelledby="sc-proof-h"><h3 class="proof-h" id="sc-proof-h">Built like production</h3><div class="proof-body"></div></section>
     ${canaryHtml(CANARY_LIVE)}
@@ -200,6 +202,7 @@ export async function renderSystemCard() {
       <p>${E ? html`Modeled, not measured: ${E.wh_per_call} Wh per model call (<a href="${E.wh_per_call_source.url}" rel="noopener">${E.wh_per_call_source.what}</a>) × an uncertainty band of ${E.band[0]}–${E.band[1]}×, and ${E.grid_gco2e_per_wh[0]}–${E.grid_gco2e_per_wh[1]} g CO₂e per Wh. A typical answer makes 2–4 calls: about ${energyNums(3)}.` : 'Unavailable right now.'}</p>`)}
     <p class="muted sc-foot">Generated from the repository${sc.git_sha ? html` at <code>${String(sc.git_sha).slice(0, 7)}</code>, the commit this site was deployed from` : ' (this copy isn\'t stamped with a deployed commit)'}; no deployment or resource names, endpoints, regions or settings.</p>`;
   el.dataset.done = '1';
+  renderSiteMap($('#sc-map'), { where: 'system-card', card: sc });
   // The judge gate line would repeat the headline right above it.
   renderProof($('#sc-proof'), sc, { skip: ['judge'] });
   loadCalibration(true);

@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "title": "How this site works",
+ "nodes": [
+  { "id": "you", "label": "You", "caption": "Ask", "action": "focusAsk" },
+  { "id": "agent", "label": "Agent", "caption": "My record", "action": "openRunTab:trace" },
+  { "id": "judge", "label": "Judge", "mark": "✓", "tag": "gate", "caption": { "stat": "headline.short" }, "tip": { "stat": "headline.lead" }, "action": "openRunTab:calibration" },
+  { "id": "answer", "label": "Answer", "caption": "What you see", "action": "focusAnswer" }
+ ],
+ "day_job": "My day job in miniature: evaluate agents, gate what ships.",
+ "links": [
+  { "label": "Fit check", "action": "route:#/fit" },
+  { "label": "Incidents", "action": "route:#/lab", "target": "incident-log" },
+  { "label": "System card", "action": "route:#/system-card" }
+ ],
+ "around": "Fit check: job description → requirements → matched to my record → each row checked. Live agent eval: an AI interviewer asks, the same agent and gate answer, a goal checker scores each turn (up to 4). Daily canary. Incidents are written-up postmortems."
+}
