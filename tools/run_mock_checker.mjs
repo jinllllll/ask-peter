@@ -6,6 +6,7 @@
 //   node tools/run_mock_checker.mjs --eval-deployments --only <id>     # one tuning case
 //   node tools/run_mock_checker.mjs --eval-deployments --heldout --final   # the 8 held-out cases, once, at the end
 //   ... --lock <candidate lock> --out <file>    # a pre-registered candidate prompt, its results kept apart from the current one's
+//   ... --label "<purpose>"                     # recorded with the split's results (e.g. an informational baseline)
 // The held-out cases are frozen by hash (evals/mock_checker_heldout.sha256) and refused without --final. Every call
 // is reserved in the build ledger (data/mock/spend.json, the $2 ceiling) before it's made and settled after; these
 // are test calls on the eval-only deployments, not site traffic, so they don't touch the site's daily counters.
@@ -83,7 +84,7 @@ async function main(argv) {
   if (!only) {
     const file = join(ROOT, val('out') ?? RESULTS);
     const doc = readJson(file, { _help: 'Mock-interview checker test results (tools/run_mock_checker.mjs), case by case: per checklist item the status written before any run, the status after the checker and its code checks, what the checker said and which code checks failed. No reliability statistic.' });
-    doc[split] = { checker_version: lock.version, prompt_sha256: lock.sha256, model: lock.model, ran_at: ranAt, cases: reports.length, usd, results: reports };
+    doc[split] = { checker_version: lock.version, prompt_sha256: lock.sha256, model: lock.model, ...(val('label') ? { purpose: val('label') } : {}), ran_at: ranAt, cases: reports.length, usd, results: reports };
     writeJson(file, doc);
     console.log(`wrote ${val('out') ?? RESULTS} (${split})`);
   }
