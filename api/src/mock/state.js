@@ -33,8 +33,11 @@ const pickAnswer = a => (a && typeof a === 'object' ? {
   citations: Array.isArray(a.citations) ? a.citations.filter(id => KB_IDS.has(id)) : [],
   ...(a.error ? { error: word(a.error, ['agent_error', 'model_busy']) ?? 'agent_error' } : {}),
 } : null);
+// checker_status, demoted and rejected_quote are for review: kept in the run row and the private transcript, never
+// sent to a visitor (endSummary/itemStates pick their own fields).
 const pickResult = r => ({ item: str(r.item, 40), status: word(r.status, STATUSES) ?? 'unscored', turn: Number.isInteger(r.turn) ? r.turn : null,
-  quote: r.status === 'answered' ? str(r.quote, 600) : '', failed: Array.isArray(r.failed) ? r.failed.map(f => str(f, 40)) : [] });
+  quote: r.status === 'answered' ? str(r.quote, 1200) : '', failed: Array.isArray(r.failed) ? r.failed.map(f => str(f, 40)) : [],
+  checker_status: word(r.checker_status, STATUSES), demoted: r.demoted ? str(r.demoted, 60) : null, rejected_quote: r.rejected_quote ? str(r.rejected_quote, 1200) : '' });
 const pickTurn = t => ({
   turn: int(t.turn), question: str(t.question, 200), checklist_item: str(t.checklist_item, 40), reason: str(t.reason, 100), reason_source: t.reason_source === 'model' ? 'model' : 'code',
   regenerations: int(t.regenerations), reasons: Array.isArray(t.reasons) ? t.reasons.map(r => str(r, 40)).slice(0, 3) : [],

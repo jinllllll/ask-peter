@@ -50,7 +50,14 @@ $('#ask').addEventListener('submit', e => {
 });
 
 const privacyDlg = $('#privacy');
-document.addEventListener('click', e => { if (e.target.closest('[data-open="privacy"]')) privacyDlg.showModal(); });
+// data-privacy-item: open the dialog at that item (e.g. the test-case note under a 👎 links to its full detail).
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-open="privacy"]');
+  if (!t) return;
+  privacyDlg.showModal();
+  const item = t.dataset.privacyItem && document.getElementById(t.dataset.privacyItem);
+  if (item) item.scrollIntoView({ block: 'start' });
+});
 privacyDlg.addEventListener('click', e => {
   const r = privacyDlg.getBoundingClientRect();
   if (e.target === privacyDlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) privacyDlg.close();

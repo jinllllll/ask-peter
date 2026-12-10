@@ -1,5 +1,6 @@
 // The visitor cookie: a random id, HMAC-signed by the server, so visitors sharing one IP address (an office behind NAT)
-// each get their own hourly allowance (api/src/ratelimit.js). It carries no personal data and is used for nothing else:
+// each get their own hourly allowance (api/src/ratelimit.js), and so a rating or a dispute (api/src/feedback.js) counts
+// once per answer per visitor. It carries no personal data and is used for nothing else:
 // not tracking, not analytics. HttpOnly, Secure, SameSite=Lax, Path=/api, 24 hours. The server also refuses a signed
 // value older than that, so a copied cookie can't be replayed for longer than the browser keeps it.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';

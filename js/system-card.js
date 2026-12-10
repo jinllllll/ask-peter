@@ -167,6 +167,7 @@ export async function renderSystemCard() {
   const study = sc.confidence?.study;
   // The judge report fills in the visitors' side of the agreement block once /api/calibration answers.
   S.judgeKappa = sc.judge?.evaluation?.kappa?.[sc.judge.version];
+  S.feedbackAccepted = sc.feedback?.accepted;
   el.innerHTML = html`
     <div class="sc-map" id="sc-map"></div>
     ${headlineHtml(sc.headline)}
@@ -198,6 +199,9 @@ export async function renderSystemCard() {
     ${sc.judge ? section('sc-judge-version', 'Judge', judgeVerdict(sc.judge), judgeHtml(sc.judge)) : ''}
     ${section('sc-judge', 'Judge validation', "Live: the judge against site visitors' Pass/Flag calls and stand-in gold labels", html`
       <div id="judge-validation" class="judge-validation">${skeleton('Loading the judge report')}</div>`)}
+    ${section('sc-feedback', 'Visitor feedback', `👍/👎 and suggested test cases, counted live; ${fmtN(sc.feedback?.accepted ?? 0)} accepted into the evals`, html`
+      <div id="sc-feedback-counts" class="sc-feedback" aria-live="polite">${skeleton('Loading the feedback counts')}</div>
+      <p class="muted">Every released answer, on Ask and in a live agent eval, has a 👍/👎; a 👎 can name what went wrong and suggest the answer as a test case. Only counts are kept, never what you typed. A suggested Ask question is kept privately, scrubbed, until Peter writes his own reworded test from it with a gold label; nothing is added automatically. "Accepted" counts the cases in <a href="${REPO_BLOB}evals/cases.json" rel="noopener">evals/cases.json</a> that came from visitor suggestions.</p>`)}
     ${section('sc-energy', 'Energy and emissions', E ? `About ${energyNums(3)} per typical answer (modeled)` : 'Unavailable right now', html`
       <p>${E ? html`Modeled, not measured: ${E.wh_per_call} Wh per model call (<a href="${E.wh_per_call_source.url}" rel="noopener">${E.wh_per_call_source.what}</a>) × an uncertainty band of ${E.band[0]}–${E.band[1]}×, and ${E.grid_gco2e_per_wh[0]}–${E.grid_gco2e_per_wh[1]} g CO₂e per Wh. A typical answer makes 2–4 calls: about ${energyNums(3)}.` : 'Unavailable right now.'}</p>`)}
     <p class="muted sc-foot">Generated from the repository${sc.git_sha ? html` at <code>${String(sc.git_sha).slice(0, 7)}</code>, the commit this site was deployed from` : ' (this copy isn\'t stamped with a deployed commit)'}; no deployment or resource names, endpoints, regions or settings.</p>`;

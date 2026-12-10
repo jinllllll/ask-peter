@@ -9,7 +9,8 @@
 //   POST /api/mock/next  {run_id}      the interviewer plans the next question: {question, targeting, reason, token}
 //   POST /api/ask {mock: {run_id, turn, token}}   the agent answers the server's stored question (api/src/functions/ask.js)
 //   POST /api/mock/check {run_id, turn}           the checker scores the turn; {done, end} once the run is over
-//   GET  /api/mock/stats               public aggregates of every run's outcome record (no text)
+//   GET  /api/mock/stats               public aggregates of every run's outcome record (no text), and how many of their
+//                                      verdicts visitors disputed (POST /api/feedback, api/src/feedback.js)
 //
 // The run's state lives in Table Storage under its random 128-bit id and holds only what the server produced
 // (api/src/mock/state.js pickState): no request ever supplies a question, an answer or a transcript. Off unless
@@ -23,11 +24,24 @@ import { visitorFromRequest, cookieHeaders, issueCookie } from '../visitor_cooki
 import { checkAndCountMock, reserveMockCall, settleMockCall, MOCK_LIMITS } from '../ratelimit.js';
 import { mockLogLine } from '../telemetry.js';
 import * as C from './core.js';
-import { LIVE_GOALS, newRunState, pickState, answerFromVisible, endSummary, outcomeRecord, transcriptDoc, aggregates, itemStates, nextStep } from './state.js';
+import { LIVE_GOALS, newRunState, pickState, answerFromVisible, endSummary, outcomeRecord, transcriptDoc, aggregates, itemStates, nextStep, wilson } from './state.js';
 import { signTurnToken, verifyTurnToken, RUN_ID_RE } from './token.js';
 import { STORE, newRunId, RUN_TTL_MS } from './store.js';
 
 export const mockEnabled = () => process.env.MOCK_LIVE_ENABLED === 'true' && process.env.LIVE_AGENT_ENABLED !== 'false';
+
+const SCORED = ['answered', 'missed', 'not_shown'];
+const OUTCOMES = ['all_answered', 'some_missed', 'stopped'];
+/**
+ * "Visitors disagreed with the goal checker on k of n verdicts": k distinct verdicts disputed (readDisputes().verdicts),
+ * n every scored verdict (answered, missed or not shown) in the outcome records, with its Wilson 95% interval.
+ */
+export function disputeStats(d, records) {
+  const n = records.filter(r => r && typeof r === 'object' && OUTCOMES.includes(r.outcome))
+    .reduce((a, r) => a + SCORED.reduce((b, k) => b + (Number.isInteger(r[k]) && r[k] > 0 ? r[k] : 0), 0), 0);
+  const k = Math.min(n, Number.isInteger(d?.verdicts) && d.verdicts > 0 ? d.verdicts : 0);
+  return { k, n, ...wilson(k, n) };
+}
 
 const sha256 = t => createHash('sha256').update(t, 'utf8').digest('hex');
 const lf = t => String(t).replace(/\r\n/g, '\n').replace(/\n$/, '');
@@ -103,6 +117,7 @@ export function mockHandlers(over = {}) {
   const deps = {
     store: STORE, enabled: mockEnabled, llm: () => getClient(), now: () => Date.now(),
     limits: { check: checkAndCountMock, reserve: reserveMockCall, settle: settleMockCall },
+    disputes: async () => (await import('../labels.js')).readDisputes(),
     sleep: ms => new Promise(r => setTimeout(r, ms)),
     deployments: () => ({ interviewer: process.env.AZURE_OPENAI_DEPLOYMENT || 'gpt-4.1-mini', checker: process.env.AZURE_OPENAI_JUDGE_DEPLOYMENT }),
     ...over,
@@ -468,7 +483,13 @@ export function mockHandlers(over = {}) {
   async function stats(req, ctx) {
     if (foreignOrigin(req)) return json(403, { error: 'forbidden' });
     try {
-      if (!statsCache || deps.now() - statsCache.at > STATS_TTL_MS) statsCache = { at: deps.now(), body: aggregates(await deps.store.listOutcomes()) };
+      if (!statsCache || deps.now() - statsCache.at > STATS_TTL_MS) {
+        const records = await deps.store.listOutcomes();
+        // Visitors' disputes of the goal checker's verdicts, out of every scored verdict; left out if they can't be read.
+        let disputes = null;
+        try { disputes = disputeStats(await deps.disputes(), records); } catch { /* the run numbers still show */ }
+        statsCache = { at: deps.now(), body: { ...aggregates(records), disputes } };
+      }
       return json(200, { live_enabled: deps.enabled(), limits: { per_visitor_per_hour: MOCK_LIMITS.perVisitorPerHour, daily_usd: MOCK_LIMITS.dailyUsd }, ...statsCache.body });
     } catch {
       ctx?.error?.('mock stats unavailable');

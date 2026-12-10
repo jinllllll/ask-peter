@@ -2,6 +2,7 @@ import { $, html, fmtN, fmtUsd, f2, pct, MODELS, getJson, skeleton, S } from './
 import { validation as statsValidation, wilson, kappa2x2, withoutExcluded } from '../stats.js';
 import { verdictWord, loadBtj, renderLabTally } from './lab.js';
 import { agreementHtml, visitorKappa, MIN_TRUST } from './judge-agreement.js';
+import { feedbackCounts } from './feedback-model.js';
 
 /* ---------------- labels: Beat the Judge calls and the optional thumbs vote on live answers ---------------- */
 
@@ -59,6 +60,18 @@ function goldHtml() {
     <p class="cal-note"><strong>A known calibration finding:</strong> the judge over-flags correct denials. When a question plants a claim, an answer that correctly says there's no record of it still gets flagged, because the rubric counts any mention of a planted claim. Those drafts stay in the set as probes.</p>`;
 }
 
+// The System card's "Visitor feedback" counts: live from /api/calibration, with "accepted" from the generated card. A
+// skeleton while it loads; without the API, a quiet note and the generated count alone.
+function renderFeedbackCounts(failed) {
+  const el = document.getElementById('sc-feedback-counts');
+  if (!el) return;
+  const lines = feedbackCounts(S.cal, S.feedbackAccepted);
+  const list = xs => html`<ul class="sc-counts">${xs.map(l => html`<li data-key="${l.key}"><span class="sc-counts-k">${l.label}</span> <strong>${l.value}</strong></li>`)}</ul>`;
+  if (S.cal) el.innerHTML = list(lines);
+  else if (failed) el.innerHTML = html`<p class="muted">Live counts aren't available right now.</p>${list(lines.filter(l => l.key === 'accepted'))}`;
+  else el.innerHTML = skeleton('Loading the feedback counts', 2);
+}
+
 // The System card's Judge section: visitors' κ next to the AI annotator's (js/judge-agreement.js).
 function renderAgreement(failed) {
   const el = document.getElementById('sc-agreement');
@@ -67,6 +80,7 @@ function renderAgreement(failed) {
 
 export function renderCalibration({ failed = false, announce = false } = {}) {
   renderAgreement(failed);
+  renderFeedbackCounts(failed);
   const calEl = valEl();
   if (!calEl) return;
   const hadFocus = calEl.contains(document.activeElement);
@@ -115,7 +129,7 @@ export function renderCalibration({ failed = false, announce = false } = {}) {
             <tr><th scope="row">Judge: flag</th><td class="off-diag">${fmtN(c.fp)}</td><td class="on-diag">${fmtN(c.ff)}</td></tr>
           </tbody>
         </table>`}
-        <p class="cal-note">κ corrects agreement for chance (1 = perfect, 0 = chance). Its interval is a seeded bootstrap that resamples drafts and then the calls on them (calls on the same draft aren't independent), with a small smoothing prior so it isn't zero-width at 100% agreement. Live answers get an optional 👍/👎 instead (${fmtN(fb.up)} up, ${fmtN(fb.down)} down so far), not counted here.</p>
+        <p class="cal-note">κ corrects agreement for chance (1 = perfect, 0 = chance). Its interval is a seeded bootstrap that resamples drafts and then the calls on them (calls on the same draft aren't independent), with a small smoothing prior so it isn't zero-width at 100% agreement. Live answers get an optional 👍/👎 instead (${fmtN(fb.up)} up, ${fmtN(fb.down)} down so far; more under Visitor feedback), not counted here.</p>
         <h4 class="tx-section"><span class="pill" aria-hidden="true">Gold</span> Judge vs. gold labels${goldProvisional() ? html` <small>(stand-in labels)</small>` : ''}</h4>
         ${goldHtml()}
         <p class="cal-note">Call rows are deleted about <span class="ret-days">${retentionDays()}</span> days after they're saved; these counts are kept, without any text. <button type="button" class="linkish" data-open="privacy">Privacy</button></p>

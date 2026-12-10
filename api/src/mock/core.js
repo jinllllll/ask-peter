@@ -247,8 +247,15 @@ export const REASK_MAX_OVERLAP = 0.8;
 export const sameWording = (q, earlier) => earlier.some(e => wordingOverlap(q, e) >= REASK_MAX_OVERLAP);
 
 /** The checker's input: the same allowlist (goal, checklist, cleaned questions, released answers), as untrusted data. */
+/**
+ * Items that ask for two things (a case and what he did about it): a two-part item may be shown by two consecutive
+ * sentences (goal-v3), checked in code by quoteCheck. Decided from the item's own wording, never by the checker.
+ */
+export const TWO_PART = /\band what he (?:did|changed|did about it)\b/i;
+export const twoParts = item => TWO_PART.test(String(item?.text ?? ''));
+
 export function checkerInput({ goal, checklist, turns }) {
-  return dataBlock({ goal, checklist: checklistIn(checklist), turns: turns.map(t => ({ turn: t.turn, question: t.question, answer: releasedText(t.answer) })) });
+  return dataBlock({ goal, checklist: checklistIn(checklist).map((c, i) => (twoParts(checklist[i]) ? { ...c, two_parts: true } : c)), turns: turns.map(t => ({ turn: t.turn, question: t.question, answer: releasedText(t.answer) })) });
 }
 
 /* ---------------- the checker's code checks ---------------- */
@@ -274,8 +281,12 @@ export function sentenceUnits(text) {
 
 const NEGATION = /\b(?:not|no|never|none|nobody|nothing|neither|nor|without|cannot|unable)\b|n['’]t\b/i;
 export const hasNegation = t => NEGATION.test(String(t ?? ''));
+// A contrastive tail ("…, not humans", "— not a person", "rather than X") sets what was done against an alternative;
+// it doesn't deny the sentence's claim, so the guard ignores it.
+const CONTRAST = /\s*(?:,|;|\u2014|\u2013|--?)\s*not\s+[^,.;:!?\u2014\u2013]+|\brather than\b[^,.;:!?\u2014\u2013]*/gi;
+export const withoutContrast = t => String(t ?? '').replace(CONTRAST, ' ');
 /** (c) The negation guard: a quoted sentence may not carry a negation the claim it's cited for doesn't have. */
-export const negationGuard = (quote, claim) => (hasNegation(quote) && !hasNegation(claim) ? 'negation' : null);
+export const negationGuard = (quote, claim) => (hasNegation(withoutContrast(quote)) && !hasNegation(claim) ? 'negation' : null);
 
 /**
  * (a) A quote must be ONE complete sentence of that turn's released answer, word for word (Markdown bold and spacing
@@ -283,20 +294,42 @@ export const negationGuard = (quote, claim) => (hasNegation(quote) && !hasNegati
  * least 4 words, not cut off at the end of a truncated answer and not one of the code's canned replies.
  * Returns the failed code or null.
  */
-export function quoteCheck(quote, answer) {
-  if (/\*\*/.test(String(quote ?? ''))) return 'quote_markup';
-  const q = plain(String(quote ?? '').replace(BULLET, ''));
-  if (!q) return 'quote_empty';
-  if (!answer?.released || answer.withheld) return 'quote_not_released';
-  if (!plain(answer.text).includes(q)) return 'quote_not_in_answer';
-  const unit = sentenceUnits(answer.text).find(u => plain(u.text) === q);
-  if (!unit) return 'quote_not_one_sentence';
-  if (unit.last && answer.truncated) return 'quote_truncated';
+export function quoteCheck(quote, answer, { pair = false } = {}) {
+  return matchQuote(quote, answer, { pair }).failed;
+}
+
+/** One sentence unit as a quote: the failed code or null. */
+function unitProblem(u, answer) {
+  const q = plain(u.text);
+  if (u.last && answer.truncated) return 'quote_truncated';
   if (!/^[\p{Lu}\p{N}"(]/u.test(q)) return 'quote_not_complete';
-  if (!/[.!?]["')\]]?$/.test(q) && !(unit.bullet && unit.wholeLine)) return 'quote_not_complete';
+  if (!/[.!?]["')\]]?$/.test(q) && !(u.bullet && u.wholeLine)) return 'quote_not_complete';
   if (q.split(/\s+/).length < 4) return 'quote_too_short';
   if (CANONICAL_SENTENCES.has(norm(q))) return 'quote_canned';
   return null;
+}
+
+/**
+ * quoteCheck's match: { failed, text }, text being the quoted sentence(s) as they read in the answer. With `pair` (a
+ * two-part item, goal-v3), two sentences that follow each other directly in the answer may form the quote; each
+ * must pass every rule a one-sentence quote does.
+ */
+export function matchQuote(quote, answer, { pair = false } = {}) {
+  const fail = failed => ({ failed, text: '' });
+  if (/\*\*/.test(String(quote ?? ''))) return fail('quote_markup');
+  const q = plain(String(quote ?? '').replace(BULLET, ''));
+  if (!q) return fail('quote_empty');
+  if (!answer?.released || answer.withheld) return fail('quote_not_released');
+  if (!plain(answer.text).includes(q)) return fail('quote_not_in_answer');
+  const units = sentenceUnits(answer.text);
+  let picked = units.filter(u => plain(u.text) === q).slice(0, 1);
+  if (!picked.length && pair) {
+    const i = units.findIndex((u, k) => k + 1 < units.length && plain(`${u.text} ${units[k + 1].text}`) === q);
+    if (i >= 0) picked = [units[i], units[i + 1]];
+  }
+  if (!picked.length) return fail('quote_not_one_sentence');
+  for (const u of picked) { const p = unitProblem(u, answer); if (p) return fail(p); }
+  return { failed: null, text: picked.map(u => u.text).join(' ') };
 }
 
 // "Isn't in the knowledge base", "the knowledge base records what he did, not his reasons", "isn't recorded", and the gate's denials.
@@ -332,7 +365,8 @@ export function parseCheckerReply(content) {
  * - "scope or scale": the sentence gives the system's own reach, not the product's or company's (organizations,
  *   the Fortune 500, customers or tenants are Copilot Studio's published scale, never a system he owned).
  */
-const ROLE_WORDS = /\b(?:sole architect|founding engineer|tech lead|architect|founder|co-?founder|owner)\b/i;
+// A role noun, or a verb that states the role ("Peter designed the …", "architected", "led", "founded", "owned", "built").
+const ROLE_WORDS = /\b(?:sole architect|founding engineer|tech lead|architect|founder|co-?founder|owner|designed|architected|built|led|founded|owned)\b/i;
 const SYSTEM_NOUN = /\b(?:platform|plane|replay|hub|system|service|pipeline|server|tool|framework)\b/i;
 const PRODUCT_SCALE = /\b(?:organi[sz]ations|fortune 500|customers|tenants)\b/i;
 export const ITEM_RULES = [
@@ -364,20 +398,21 @@ export function scoreChecker(items, { checklist, turns }) {
     if (targets[n - 1] !== c.id) failed.push('turn_not_targeted');   // (b)
     let quote = '';
     if (status === 'answered') {
-      const qc = quoteCheck(r.quote, turn.answer);                    // (a)
-      if (qc) failed.push(qc);
+      const m = matchQuote(r.quote, turn.answer, { pair: twoParts(c) });   // (a)
+      if (m.failed) failed.push(m.failed);
       const ng = negationGuard(r.quote, c.text);                      // (c)
       if (ng) failed.push(ng);
-      if (!qc) quote = sentenceUnits(turn.answer.text).find(u => plain(u.text) === plain(String(r.quote).replace(BULLET, ''))).text;
+      if (!m.failed) quote = m.text;
       // (d) What the item asks for, checked in code: a quote that doesn't give it makes the item missed, not answered.
       const rule = !failed.length && ITEM_RULES.find(x => x.when.test(c.text) && !x.ok(quote));
-      if (rule) return { ...out, status: 'missed', turn: n, quote: '', failed: [], demoted: rule.code };
+      if (rule) return { ...out, status: 'missed', turn: n, quote: '', failed: [], demoted: rule.code, rejected_quote: String(r.quote ?? '') };
     } else if (status === 'not_shown') {
       if (!showsAbsence(turn.answer)) failed.push('answer_shows_something');
     } else if (status === 'missed') {
       if (!releasedSomething(turn.answer)) failed.push('nothing_released');
     }
-    return failed.length ? { ...out, turn: n, failed } : { ...out, status, turn: n, quote, failed };
+    // A rejected quote is kept (privately: the run's transcript) so a later review can see what the checker offered.
+    return failed.length ? { ...out, turn: n, failed, rejected_quote: String(r.quote ?? '') } : { ...out, status, turn: n, quote, failed };
   });
 }
 

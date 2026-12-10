@@ -1,6 +1,7 @@
-import { $, html, raw, joined, MODELS, REDUCED, WIDE, sleep, pace, fmtMs, fmtN, fmtUsd, inline, md, svg, THUMB_UP, THUMB_DOWN, energyText, plainText, showModels, getJson, S } from './core.js';
+import { $, html, raw, joined, MODELS, REDUCED, WIDE, sleep, pace, fmtMs, fmtN, fmtUsd, inline, md, svg, energyText, plainText, showModels, getJson, S } from './core.js';
 import { defenseLabel, defensesHtml } from './defenses.js';
-import { postLabel } from './judge-report.js';
+import { mountRating, postFeedback } from './feedback.js';
+import { FEEDBACK_COPY } from './feedback-model.js';
 import { showAttackResult } from './lab.js';
 import { mountWaterfall, buildSpans } from './waterfall.js';
 import { offerShare } from './share.js';
@@ -1272,50 +1273,25 @@ jrEl.addEventListener('click', e => {
   document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
 });
 
+// 👍/👎 on a released live answer, next to its checks pill (js/feedback.js). "Suggest this as a test case" is offered
+// only when the server signed this run's question into the reference (keeping questions as tests is switched on), and
+// only after a thumbs-down; it keeps the question under the quarantine rules (api/src/quarantine.js). Suggested
+// (recorded) answers replay runs that weren't made for this visitor, so they get no thumbs.
 function showFeedback(agentMsg, run) {
   const judge = run.events.find(e => e.type === 'judge');
-  if (!judge?.gate?.passed || !judge.label_ref) return;
-  // "Use my question as a test" is offered only when the server signed this run's question into the reference
-  // (it's switched on), and only after a thumbs-down.
-  const canKeep = typeof judge.label_ref.qh === 'string';
-  const box = document.createElement('div');
-  box.className = 'fb';
-  box.innerHTML = html`<span class="fb-q" id="${run.id}-fb">Useful answer?</span>
-    <button type="button" class="fb-btn" data-vote="up" aria-label="Useful answer: yes">${THUMB_UP}</button>
-    <button type="button" class="fb-btn" data-vote="down" aria-label="Useful answer: no">${THUMB_DOWN}</button>
-    <span class="fb-status" role="status"></span>
-    ${canKeep ? html`<div class="fb-keep" hidden>
-      <label class="fb-keep-l"><input type="checkbox" class="fb-keep-cb" aria-describedby="${run.id}-keep-note"> Use my question as a test</label>
-      <p class="fb-keep-note" id="${run.id}-keep-note">Optional. Peter keeps your question, with emails, phone numbers, links and @handles removed, for up to 30 days so he can write a reworded test from it. Your wording is never published, and nothing else about you is kept with it.</p>
-      <p class="fb-keep-status" role="status"></p>
-    </div>` : null}`;
-  agentMsg.querySelector('.msg-foot').before(box);
-  const keep = box.querySelector('.fb-keep');
-  box.addEventListener('click', async e => {
-    const b = e.target.closest('[data-vote]');
-    if (!b) return;
-    box.querySelectorAll('.fb-btn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    if (keep && !keep.dataset.kept) keep.hidden = b.dataset.vote !== 'down';
-    const st = box.querySelector('.fb-status');
-    st.textContent = 'Saving…';
-    try { await postLabel({ mode: 'feedback', ref: judge.label_ref, vote: b.dataset.vote }); st.textContent = 'Thanks.'; }
-    catch (err) { st.textContent = err.status === 429 ? 'Too many votes this hour.' : err.info?.message || "Couldn't save your vote."; }
-  });
-  keep?.querySelector('.fb-keep-cb').addEventListener('change', async e => {
-    const cb = e.target;
-    if (!cb.checked) return;
-    const st = keep.querySelector('.fb-keep-status');
-    cb.disabled = true;
-    st.textContent = 'Saving…';
-    try {
-      await postLabel({ mode: 'feedback', ref: judge.label_ref, vote: 'down', quarantine: true, question: run.question });
-      keep.dataset.kept = 'true';
-      st.textContent = 'Kept for review. It will be deleted within 30 days.';
-    } catch (err) {
-      cb.checked = false;
-      cb.disabled = false;
-      st.textContent = err.info?.message || "Couldn't keep your question.";
-    }
+  const foot = agentMsg.querySelector('.msg-foot');
+  if (!judge?.gate?.passed || !judge.label_ref || !foot) return;
+  const ref = judge.label_ref;
+  const canKeep = typeof ref.qh === 'string';
+  mountRating({
+    id: run.id,
+    place: (row, menu) => {
+      const pill = foot.querySelector('.checks-pill');
+      if (pill) pill.after(row); else foot.append(row);
+      foot.after(menu);
+    },
+    send: c => postFeedback({ mode: 'answer', ref, vote: c.vote, ...(c.reason ? { reason: c.reason } : {}), ...(c.suggest ? { quarantine: true, question: run.question } : {}) }),
+    suggest: canKeep ? { note: FEEDBACK_COPY.askNote, privacy: true, done: FEEDBACK_COPY.askDone, failed: FEEDBACK_COPY.askFailed } : null,
   });
 }
 

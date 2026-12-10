@@ -29,6 +29,12 @@ export const LIMITS = {
   // "Use my question as a test" (api/src/quarantine.js): questions kept for review, per visitor and site-wide per day.
   quarantinePerVisitorPerDay: Number(process.env.QUARANTINE_VISITOR_PER_DAY) || 3,
   quarantinePerDay: Number(process.env.QUARANTINE_GLOBAL_PER_DAY) || 20,
+  // 👍/👎 on released answers (Ask and live-eval turns) and "Disagree?" on goal-checker verdicts (api/src/feedback.js):
+  // writes with no text, capped per IP address an hour (however many visitor cookies it shows) and site-wide a day.
+  ratingsPerIpPerHour: Number(process.env.FEEDBACK_IP_PER_HOUR) || 30,
+  disputesPerIpPerHour: Number(process.env.DISPUTE_IP_PER_HOUR) || 10,
+  ratingsPerDay: Number(process.env.FEEDBACK_GLOBAL_PER_DAY) || 1000,
+  disputesPerDay: Number(process.env.DISPUTE_GLOBAL_PER_DAY) || 200,
 };
 // The daily canary (api/src/canary.js). Kept out of LIMITS, which rate-limited visitors are sent.
 export const CANARY_LIMITS = {
@@ -476,11 +482,27 @@ export async function countQuarantine(visitor, at = new Date()) {
   return { ok: true };
 }
 
-/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, f-<hour>, fc-<hour>, m-<hour>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
+/**
+ * Counts one rating ('rating') or dispute ('dispute') for this IP address (per UTC hour, under the daily IP hash; rows
+ * fb-<hour> and fd-<hour>) and site-wide (per day).
+ */
+export async function countFeedback(ip, kind, at = new Date(), { table: t = getTable() } = {}) {
+  const day = dayKey(at);
+  const dispute = kind === 'dispute';
+  const perIp = dispute ? LIMITS.disputesPerIpPerHour : LIMITS.ratingsPerIpPerHour;
+  const n = await bump(`${dispute ? 'fd-' : 'fb-'}${day}${at.toISOString().slice(11, 13)}`, `ip-${visitorHash(ip, day)}`, perIp, t);
+  if (n > perIp) return { ok: false, limit: 'network', retryAfter: toHourEnd(at) };
+  const perDay = dispute ? LIMITS.disputesPerDay : LIMITS.ratingsPerDay;
+  const g = await bump(`g-${day}`, dispute ? 'disputes' : 'ratings', perDay, t);
+  if (g > perDay) return { ok: false, limit: 'global', retryAfter: secondsToUtcMidnight(at) };
+  return { ok: true };
+}
+
+/** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, f-<hour>, fc-<hour>, m-<hour>, fb-<hour>, fd-<hour>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
 export async function purgeCounters(cutoffDay, max = 500) {
   const t = getTable();
   let deleted = 0;
-  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-', 'f-', 'fc-', 'm-']) {
+  for (const prefix of ['v-', 'l-', 'c-', 'n-', 's-', 'r-', 'q-', 'f-', 'fc-', 'm-', 'fb-', 'fd-']) {
     const old = t.listEntities({ queryOptions: { filter: odata`PartitionKey ge ${prefix} and PartitionKey lt ${prefix + cutoffDay}`, select: ['PartitionKey', 'RowKey'] } });
     for await (const e of old) {
       await t.deleteEntity(e.partitionKey, e.rowKey).catch(err => { if (err.statusCode !== 404) throw err; });

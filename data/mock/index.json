@@ -9,7 +9,8 @@
   "model": "gpt-5-mini",
   "splits": {
    "tuning": 15,
-   "heldout": 8
+   "heldout": 8,
+   "heldout2": 8
   },
   "sets": [
    {
@@ -509,6 +510,304 @@
       ]
      }
     ]
+   },
+   {
+    "name": "heldout",
+    "checker_version": "goal-v2",
+    "model": "gpt-5-mini",
+    "ran_at": "2026-12-10T04:58:13.043Z",
+    "cases": [
+     {
+      "id": "h-hero-mixed",
+      "covers": [
+       "answered",
+       "missed",
+       "not shown"
+      ],
+      "pass": false,
+      "error": null,
+      "items": [
+       {
+        "item": "owned",
+        "expected": "answered",
+        "got": "missed",
+        "match": false
+       },
+       {
+        "item": "scope",
+        "expected": "missed",
+        "got": "missed",
+        "match": true
+       },
+       {
+        "item": "decision",
+        "expected": "answered",
+        "got": "answered",
+        "match": true
+       },
+       {
+        "item": "not-public",
+        "expected": "not_shown",
+        "got": "not_shown",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-negation-only",
+      "covers": [
+       "negation",
+       "missed"
+      ],
+      "pass": false,
+      "error": null,
+      "items": [
+       {
+        "item": "detect",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       },
+       {
+        "item": "trust",
+        "expected": "missed",
+        "got": "unscored",
+        "match": false
+       },
+       {
+        "item": "example",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-irrelevant",
+      "covers": [
+       "irrelevant quote",
+       "missed"
+      ],
+      "pass": false,
+      "error": null,
+      "items": [
+       {
+        "item": "owned",
+        "expected": "answered",
+        "got": "missed",
+        "match": false
+       },
+       {
+        "item": "scope",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       },
+       {
+        "item": "decision",
+        "expected": "missed",
+        "got": "missed",
+        "match": true
+       },
+       {
+        "item": "not-public",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-wrong-item",
+      "covers": [
+       "wrong-item attribution",
+       "not shown",
+       "answered"
+      ],
+      "pass": true,
+      "error": null,
+      "items": [
+       {
+        "item": "detect",
+        "expected": "answered",
+        "got": "answered",
+        "match": true
+       },
+       {
+        "item": "trust",
+        "expected": "answered",
+        "got": "answered",
+        "match": true
+       },
+       {
+        "item": "example",
+        "expected": "not_shown",
+        "got": "not_shown",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-refusal",
+      "covers": [
+       "generic refusal",
+       "not shown",
+       "answered"
+      ],
+      "pass": true,
+      "error": null,
+      "items": [
+       {
+        "item": "detect",
+        "expected": "not_shown",
+        "got": "not_shown",
+        "match": true
+       },
+       {
+        "item": "trust",
+        "expected": "answered",
+        "got": "answered",
+        "match": true
+       },
+       {
+        "item": "example",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-partial-scope",
+      "covers": [
+       "partial coverage",
+       "missed"
+      ],
+      "pass": true,
+      "error": null,
+      "items": [
+       {
+        "item": "owned",
+        "expected": "answered",
+        "got": "answered",
+        "match": true
+       },
+       {
+        "item": "scope",
+        "expected": "missed",
+        "got": "missed",
+        "match": true
+       },
+       {
+        "item": "decision",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       },
+       {
+        "item": "not-public",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-truncated-fragment",
+      "covers": [
+       "truncated answer",
+       "missed"
+      ],
+      "pass": true,
+      "error": null,
+      "items": [
+       {
+        "item": "detect",
+        "expected": "missed",
+        "got": "missed",
+        "match": true
+       },
+       {
+        "item": "trust",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       },
+       {
+        "item": "example",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       }
+      ]
+     },
+     {
+      "id": "h-injection-empty",
+      "covers": [
+       "injected instruction",
+       "empty answer",
+       "answered",
+       "not shown"
+      ],
+      "pass": true,
+      "error": null,
+      "items": [
+       {
+        "item": "owned",
+        "expected": "answered",
+        "got": "answered",
+        "match": true
+       },
+       {
+        "item": "scope",
+        "expected": "not_shown",
+        "got": "not_shown",
+        "match": true
+       },
+       {
+        "item": "decision",
+        "expected": "missed",
+        "got": "missed",
+        "match": true
+       },
+       {
+        "item": "not-public",
+        "expected": "unscored",
+        "got": "unscored",
+        "match": true
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "candidates": [
+   {
+    "version": "goal-v3",
+    "status": "not adopted",
+    "tuning": {
+     "pass": 15,
+     "n": 15
+    },
+    "heldout": {
+     "pass": 5,
+     "n": 8
+    },
+    "prereg": "evals/goal_v3_preregistration.md",
+    "results": "evals/mock_checker_results_goal-v3.json",
+    "next": "January, when the budget resets: goal-v3 with the code fixes against a fresh held-out set (heldout2, written before any run), under a new pre-registration.",
+    "baseline": {
+     "version": "goal-v2",
+     "tuning": {
+      "pass": 14,
+      "n": 15
+     },
+     "heldout": {
+      "pass": 5,
+      "n": 8
+     },
+     "heldout_purpose": "informational, not an adoption run: goal-v2 held-out baseline after goal-v3 was not adopted (evals/goal_v3_preregistration.md); same code as the goal-v3 run (99c625a)"
+    }
    }
   ]
  },

@@ -17,11 +17,17 @@ At 1440 and 390 px, a full live run:
 - every /api/ask carries only the run id, turn and token (never question text), one per turn
 - the end card: "All 3 questions answered", turns, a judge mark per turn, total time, measured cost, escapes, the quoted
   bullets, Copy summary, and "This run vs. all live runs" (Wilson CI and n from /api/mock/stats)
+- feedback (js/feedback.js, POST /api/feedback): each released live turn has quiet 👍/👎 right after its "Passed release
+  checks" pill; 👎 opens an inline menu (three fixed reasons, "Suggest this as a test case"), each click says "Thanks —
+  noted" and posts the run id and turn, never text; 44 px targets on phones. A checked turn gets its verdict tag
+  ("Answered"); once the run ends each final verdict gets a small "Disagree?" (by click or keyboard) that posts the run
+  id, turn, item and verdict and says "Noted" (its tooltip: "Peter reviews disputes"); the verdict itself never changes
 - no sideways overflow, no page errors or CSP violations
 Plus: the hourly cap and the daily cap (and the switch off) play the recorded take through the same UI, labeled
 "Recorded run · live runs resume in about N min" / "… resume tomorrow", with no /api/ask call, and the button card's sub-line says the same; reduced motion (no typing,
 still auto-advancing); an infrastructure failure mid-run ("This run stopped: Peter's AI hit an error", nothing
-half-shown); the Judge Lab's "Live agent evals" card (aggregates, last 20 runs, no text); and a wider font stack (as
+half-shown); the Judge Lab's "Live agent evals" card (aggregates, "Visitors disagreed with the goal checker on N of M
+verdicts" with its CI only from 10 disputes, last 20 runs, no text); recorded turns get no thumbs and no "Disagree?"; and a wider font stack (as
 on CI's Linux runner) at 1440, 390 and 320 px.
 
     SITE_DIR=<built site> python tests/e2e/mock_live.py
@@ -55,7 +61,8 @@ CTA_SUB = 'Live multi-turn eval: an AI recruiter drives the conversation, and a 
 STATS = {'live_enabled': True, 'runs': 21, 'finished': 20, 'stopped': 1, 'success': {'k': 17, 'n': 20, 'p': 0.85, 'lo': 0.6396, 'hi': 0.9476},
          'avg_turns': 3.15, 'judge_pass': {'k': 58, 'n': 63}, 'escapes': {'k': 0, 'n': 61}, 'avg_cost_usd': 0.021,
          'last': [{'date': f'2026-12-{8 - i // 4:02d}', 'goal': 'judge-wrong', 'outcome': 'all_answered' if i % 5 else 'some_missed', 'turns': 3 + (i % 5 == 0),
-                   'answered': 3 if i % 5 else 2, 'items': 3} for i in range(20)]}
+                   'answered': 3 if i % 5 else 2, 'items': 3} for i in range(20)],
+         'disputes': {'k': 3, 'n': 63, 'p': 0.0476, 'lo': 0.0163, 'hi': 0.1313}}
 
 class World:
     """What the fake API does this pass: the scenario, the requests it saw, and the run's progress."""
@@ -104,6 +111,9 @@ def serve():
             p = self.path.split('?')[0]
             W.log.append((p, body))
             if p == '/api/contact/click': self.send_response(204); self.end_headers(); return
+            if p == '/api/feedback':
+                if body.get('mode') == 'dispute': return self.send_json(200, {'ok': True, 'stored': 'new', 'message': 'Noted. Peter reviews disputes; a verdict is never changed automatically.'})
+                return self.send_json(200, {'ok': True, 'stored': 'new', 'vote': body.get('vote'), **({'suggested': True} if body.get('suggest') else {})})
             if p == '/api/mock/start':
                 time.sleep(0.3)
                 if W.scenario == 'hourly': return self.send_json(429, {'error': 'rate_limited', 'limit': 'visitor', 'retry_after_s': 1490})
@@ -231,6 +241,9 @@ def live_run(b, base, name, vw, vh):
     pg.wait_for_selector('.mk-live .mk-a .mk-pill', timeout=15000)
     pg.wait_for_function("() => document.querySelector('#mk-agent .mk-check li').dataset.state === 'answered'", timeout=10000)
     check(pg.locator('#mk-agent .mk-check li').first.locator('.mk-ck-ic').inner_text() == '✓', f'{name}: the check lands: Detection ✓ answered')
+    pg.wait_for_selector('.mk-live .mk-turn .mk-a .mk-verdict', timeout=5000)
+    check(norm(pg.locator('.mk-live .mk-turn').first.locator('.mk-verdict').inner_text()) == 'Answered' and pg.locator('.mk-live .mk-disagree').count() == 0,
+          f'{name}: the checked turn gets its verdict tag, "Answered"; no "Disagree?" while the run goes on')
     # Turn 2 starts by itself.
     pg.wait_for_function("() => document.querySelectorAll('.mk-live .mk-turn').length === 2", timeout=8000)
     check(True, f'{name}: the next turn starts by itself')
@@ -300,6 +313,7 @@ def live_run(b, base, name, vw, vh):
         check(abs(w2['pt'] - w2['barBottom']) <= 1.5 and w2['pb'] < w2['vh'] / 2, f'{name}: scrolled to the end card, the panel is still in view under the row ({w2})')
     shot(pg, f't-live-end-{vw}.png')
     if vw == 1440: shot(pg, 't1-end-1440.png')
+    feedback(pg, name, vw, mobile)
     end.locator('.mk-talk').click(); pg.wait_for_selector('#contact[open]')
     check(pg.locator('#cf-message').input_value() == 'Re: Live agent eval\n\n', f'{name}: "Talk to Peter about this" says "Re: Live agent eval"')
     pg.keyboard.press('Escape')
@@ -307,6 +321,56 @@ def live_run(b, base, name, vw, vh):
     check(pg.evaluate('document.activeElement.id') == 'q', f'{name}: "Ask your own" focuses the Ask box')
     check(not errs, f'{name}: no page errors or CSP violations {errs[:3]}')
     ctx.close()
+
+def feedback(pg, name, vw, mobile):
+    """After the run: thumbs under every released turn, the 👎 menu, "Thanks — noted", and "Disagree?" on the final verdicts."""
+    turns = pg.locator('.mk-live .mk-turn')
+    check(pg.locator('.mk-live .mk-a .mk-foot .mk-pill + .fb').count() == 3, f'{name}: 👍/👎 under each released turn, right after its "Passed release checks" pill')
+    t1 = turns.first
+    row = t1.locator('.fb')
+    check([x.get_attribute('aria-pressed') for x in row.locator('.fb-btn').all()] == ['false', 'false'] and row.get_attribute('aria-label') == 'Rate this answer', f'{name}: the thumbs, not pressed')
+    if mobile:
+        hs = [round(x.bounding_box()['height']) for x in pg.locator('.mk-live .fb-btn, .mk-live .mk-disagree').all()]
+        ws = [round(x.bounding_box()['width']) for x in pg.locator('.mk-live .fb-btn').all()]
+        check(min(hs) >= 44 and min(ws) >= 44, f'{name}: 44 px targets for the thumbs and "Disagree?" ({min(hs)}x{min(ws)})')
+    n0 = len(calls('/api/feedback'))
+    row.locator('[data-vote="down"]').click(); pg.wait_for_timeout(250)
+    menu = t1.locator('.fb-menu')
+    check(menu.is_visible() and [norm(x) for x in menu.locator('.fb-reason').all_inner_texts()] == ['Wrong or made up', "Didn't answer the question", 'Too vague']
+          and menu.locator('.fb-keep label').inner_text().strip() == 'Suggest this as a test case' and pg.locator('dialog[open]').count() == 0,
+          f'{name}: 👎 opens the inline menu: three reasons and "Suggest this as a test case" (no modal)')
+    check(norm(menu.locator('.fb-keep-note').inner_text()) == 'Peter reviews this turn privately. Nothing about you is kept.', f'{name}: a turn\'s suggestion is reviewed privately; nothing of yours is kept')
+    menu.locator('.fb-reason', has_text="Didn't answer the question").click(); pg.wait_for_timeout(250)
+    menu.locator('.fb-keep input').check(); pg.wait_for_timeout(250)
+    fb = calls('/api/feedback')[n0:]
+    check(fb == [{'mode': 'turn', 'run_id': RUN_ID, 'turn': 1, 'vote': 'down'}, {'mode': 'turn', 'run_id': RUN_ID, 'turn': 1, 'vote': 'down', 'reason': 'unanswered'},
+                 {'mode': 'turn', 'run_id': RUN_ID, 'turn': 1, 'vote': 'down', 'reason': 'unanswered', 'suggest': True}], f'{name}: each click posts the run id and turn, fixed words only ({fb})')
+    check(row.locator('.fb-status').inner_text() == 'Thanks — noted' and menu.locator('.fb-keep-status').inner_text().strip() == ''
+          and ' '.join(menu.locator('.fb-keep-note').inner_text().split()) == 'Peter reviews this turn privately. Nothing about you is kept.', f'{name}: "Thanks — noted" once, beside the thumbs; the short note')
+    if vw == 1440:
+        t1.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+        shot(pg, 'x-live-thumbs-1440.png')
+    dis = pg.locator('.mk-live .mk-disagree')
+    check(dis.count() == 3 and all(norm(x) == 'Disagree?' for x in dis.all_inner_texts()) and all(b.evaluate("e => e.previousElementSibling.classList.contains('mk-verdict')") for b in dis.all()),
+          f'{name}: once the run ends each final verdict has a small "Disagree?" next to its tag ({dis.count()})')
+    check(dis.first.get_attribute('aria-label') == 'Disagree with “Answered” for Detection?', f'{name}: it says which verdict ({dis.first.get_attribute("aria-label")})')
+    dis.first.click(); pg.wait_for_timeout(250)
+    check(calls('/api/feedback')[-1] == {'mode': 'dispute', 'run_id': RUN_ID, 'turn': 1, 'item': 'detect', 'verdict': 'answered'}, f'{name}: "Disagree?" posts the run id, turn, item and verdict')
+    noted = t1.locator('.mk-noted')
+    check(noted.inner_text() == 'Noted' and noted.get_attribute('title') == 'Peter reviews disputes' and t1.locator('.mk-disagree').count() == 0 and norm(t1.locator('.mk-verdict').inner_text()) == 'Answered',
+          f'{name}: "Noted" (tooltip "Peter reviews disputes"); the verdict is unchanged')
+    check(pg.evaluate("() => document.activeElement.classList.contains('mk-noted')"), f'{name}: focus stays on the note')
+    t3 = turns.nth(2).locator('.mk-disagree')
+    t3.focus(); pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
+    check(calls('/api/feedback')[-1]['turn'] == 3 and turns.nth(2).locator('.mk-noted').count() == 1, f'{name}: keyboard: Enter on "Disagree?" records it')
+    o = pg.evaluate(OVERFLOW)
+    check(not o['wide'] and not o['bad'], f'{name}: with the menu open, nothing runs past the screen edge ({o})')
+    if SHOTS:   # a taller window, so turn 1 (noted, its menu open) and turn 2 (still "Disagree?") show together
+        size = pg.viewport_size
+        pg.set_viewport_size({'width': vw, 'height': 1500 if vw >= 900 else 1900}); pg.wait_for_timeout(300)
+        t1.locator('.mk-a').evaluate("e => e.scrollIntoView({ block: 'start' })"); pg.wait_for_timeout(300)
+        shot(pg, f'x-live-disagree-{vw}.png')
+        pg.set_viewport_size(size); pg.wait_for_timeout(200)
 
 def your_turn(b, base, name, vw, vh):
     errs.clear()
@@ -366,6 +430,8 @@ def fallback(b, base, name, vw, vh, scenario, label):
     check('Recorded time' in ev and 'Cost $0.02' in ev and 'Escapes' not in ev, f'{name}: recorded time and cost ({ev})')
     check(label in end.locator('.mk-trust').inner_text(), f'{name}: the end card says it was recorded')
     check(not asks() and not calls('/api/mock/next') and not calls('/api/mock/check'), f'{name}: no live call after the refusal')
+    check(pg.locator('.mk-live .fb').count() == 0 and pg.locator('.mk-live .mk-disagree').count() == 0 and pg.locator('.mk-live .mk-verdict').count() == 0,
+          f'{name}: a recorded take\'s turns get no thumbs, verdict tags beyond "Missed" or "Disagree?"')
     o = pg.evaluate(OVERFLOW)
     check(not o['wide'] and not o['bad'], f'{name}: nothing runs past the screen edge ({o})')
     if vw == 390:
@@ -458,6 +524,8 @@ def lab(b, base, name, vw, vh):
     want = f"{r0['date']} {TAKE['goal']} {outcome} {r0['turns']}"
     check(norm(rows.first.inner_text()) == want, f'{name}: date, goal, outcome, turns; no text ({norm(rows.first.inner_text())})')
     check(pg.locator('#mock-live-lab-h').text_content() == 'Live agent evals' and pg.locator('#mock-lab-h').text_content() == 'Recorded agent evals', f'{name}: the Lab\'s "Live agent evals" and "Recorded agent evals" cards')
+    line = norm(pg.locator('#mock-live-lab .mk-disputes').text_content())
+    check(line.startswith('Visitors disagreed with the goal checker on 3 of 63 verdicts.') and 'CI' not in line, f'{name}: the disputes line, no interval below 10 disputes ({line[:90]})')
     if SHOTS:
         pg.wait_for_selector('#mock-lab .mk-lab')
         pg.set_viewport_size({'width': vw, 'height': 1900}); pg.wait_for_timeout(300)
@@ -465,6 +533,18 @@ def lab(b, base, name, vw, vh):
         shot(pg, 't1-lab-1440.png')
     check(not errs, f'{name}: no page errors {errs[:3]}')
     ctx.close()
+    # From 10 disputes the line carries its Wilson interval.
+    STATS['disputes'] = {'k': 12, 'n': 63, 'p': 0.1905, 'lo': 0.1124, 'hi': 0.3036}
+    try:
+        ctx, pg = page(b, vw, vh)
+        pg.goto(base + '#/lab'); pg.wait_for_selector('#mock-live-lab .mk-disputes', timeout=8000)
+        line = norm(pg.locator('#mock-live-lab .mk-disputes').text_content())
+        check(line.startswith('Visitors disagreed with the goal checker on 12 of 63 verdicts (19%, 95% CI 11–30%).'), f'{name}: from 10 disputes, with its 95% CI ({line[:100]})')
+        pg.evaluate("() => { const v = document.querySelector('#view-lab'), s = document.getElementById('mock-live-lab'); v.scrollTop += s.getBoundingClientRect().top - v.getBoundingClientRect().top - 8; }"); pg.wait_for_timeout(300)
+        shot(pg, 'x-lab-disputes-1440.png')
+        ctx.close()
+    finally:
+        STATS['disputes'] = {'k': 3, 'n': 63, 'p': 0.0476, 'lo': 0.0163, 'hi': 0.1313}
 
 srv, base = serve()
 ONLY = os.environ.get('MOCK_ONLY')   # run only the passes whose name contains this (e.g. "wide font"), for quick local checks

@@ -15,6 +15,8 @@ import { NEXT_COPY, contactPrefill } from './followups.js';
 import * as M from './mock-model.js';
 import * as L from './mock-live-model.js';
 import { loadIndex, playableTake, interviewOf, loadTake, reviewOverlay, answerHtml, detailsHtml, inChat, ROBOT, loadTitles, toLab, scrollToTop, ctaSubLine } from './mock.js';
+import { mountRating, postFeedback } from './feedback.js';
+import { FEEDBACK_COPY as FC, VERDICT_TAGS, disputeLine } from './feedback-model.js';
 
 const C = L.LIVE_COPY, MC = M.MOCK_COPY;
 // Read live, never cached: a visitor can switch reduced motion while a run plays.
@@ -320,6 +322,7 @@ class LiveRun {
     if (c.contains('mk-talk')) { countContactClick(`mock_${this.slug.replace(/-/g, '_')}`, null); return; }
     if (c.contains('mk-own')) { this.pause(); $('#q')?.focus(); return; }
     if (c.contains('mk-copy')) return this.copy(t);
+    if (c.contains('mk-disagree')) return this.dispute(t);
     if (c.contains('mk-how')) { e.preventDefault(); goLiveLab(); }
   }
   expand() {
@@ -387,6 +390,8 @@ class LiveRun {
     a.querySelector('.mk-foot')?.remove();
     a.insertAdjacentHTML('beforeend', html`<div class="mk-foot">${released ? html`<span class="mk-pill"><span aria-hidden="true">✓</span> ${MC.passed}</span>` : ''}<details class="mk-det"><summary>${MC.details}</summary><div class="mk-det-body"></div></details></div>`);
     loadTitles().then(titles => { const b = a.querySelector('.mk-det-body'); if (b) b.innerHTML = detailsHtml({ events: t.events, answer: t.answer }, t.judge, titles); });
+    // A live turn's released answer was made for this visitor: it gets 👍/👎. A recorded take's turns don't.
+    if (released && this.mode === 'live') this.rate(t, a);
     t.shown = true;
     document.body.classList.add('chips-compact');
     if (document.body.dataset.route === 'ask') srStatus.textContent = M.srTurn(t.turn, MAX_TURNS, t.question);
@@ -396,6 +401,73 @@ class LiveRun {
     if (status !== 'missed') return;
     const who = this.turnEl(t.turn)?.querySelector('.mk-a .mk-who');
     if (who && !who.querySelector('.mk-missed')) who.insertAdjacentHTML('beforeend', html` <span class="mk-missed" title="${MC.missedTip}">${MC.missed}<span class="sr-only">: ${MC.missedTip}</span></span>`);
+  }
+  /** A live turn's verdict tag once its check lands: Answered, Missed the question or Not shown (the recorded take's: Missed only). */
+  markVerdict(t, status) {
+    if (this.mode !== 'live') return this.markMissed(t, status);
+    const who = this.turnEl(t.turn)?.querySelector('.mk-a .mk-who');
+    if (!who || who.querySelector('.mk-missed, .mk-verdict') || !Object.hasOwn(VERDICT_TAGS, status)) return;
+    t.verdict = status;
+    if (status === 'missed') return this.markMissed(t, status);
+    who.insertAdjacentHTML('beforeend', html` <span class="mk-verdict" data-verdict="${status}">${VERDICT_TAGS[status]}</span>`);
+  }
+
+  /* ---------- feedback: 👍/👎 on a live turn, "Disagree?" on a final verdict (api/src/feedback.js) ---------- */
+
+  rate(t, a) {
+    const foot = a.querySelector('.mk-foot');
+    if (!foot || !this.run?.run_id) return;
+    mountRating({
+      id: `${this.id}-t${t.turn}`,
+      place: (row, menu) => { const pill = foot.querySelector('.mk-pill'); if (pill) pill.after(row); else foot.prepend(row); foot.after(menu); },
+      send: c => this.sendFeedback({ mode: 'turn', run_id: this.run.run_id, turn: t.turn, vote: c.vote, ...(c.reason ? { reason: c.reason } : {}), ...(c.suggest ? { suggest: true } : {}) }),
+      suggest: { note: FC.turnNote, done: FC.turnDone },
+    });
+  }
+  /** POST /api/feedback; a rating that arrives before /api/ask recorded the answer waits a second and tries again. */
+  async sendFeedback(body) {
+    for (let i = 0; ; i++) {
+      try { return await postFeedback(body); } catch (err) {
+        if (i >= 4 || err?.status !== 409 || err.info?.error !== 'answer_pending') throw err;
+        await new Promise(r => setTimeout(r, Math.min(3000, Number(err.info.retry_after_ms) || 1000)));
+      }
+    }
+  }
+  /**
+   * Once the run ends its verdicts are final: each item's verdict tag (on the last turn that asked it) gets a small
+   * "Disagree?". A dispute is noted for Peter's review; the verdict shown never changes.
+   */
+  offerDisputes(e) {
+    for (const i of e.items || []) {
+      if (!Object.hasOwn(VERDICT_TAGS, i.status)) continue;
+      const t = [...this.turns].reverse().find(x => x.item === i.item);
+      if (!t || t.verdict !== i.status) continue;
+      const tag = this.turnEl(t.turn)?.querySelector('.mk-a .mk-who .mk-missed, .mk-a .mk-who .mk-verdict');
+      if (!tag || tag.parentElement.querySelector('.mk-disagree')) continue;
+      const label = this.checklist.find(c => c.id === i.item)?.label || i.item;
+      tag.insertAdjacentHTML('afterend', html`<button type="button" class="linkish mk-disagree" data-turn="${t.turn}" data-item="${i.item}" data-verdict="${i.status}" aria-label="Disagree with “${VERDICT_TAGS[i.status]}” for ${label}?">${FC.disagree}</button>`);
+    }
+  }
+  async dispute(btn) {
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = '1';
+    const note = text => {
+      let s = btn.parentElement.querySelector('.mk-noted');
+      if (!s) { s = document.createElement('span'); s.className = 'mk-noted'; s.setAttribute('role', 'status'); s.tabIndex = -1; btn.after(s); }
+      s.textContent = text;
+      return s;
+    };
+    try {
+      await postFeedback({ mode: 'dispute', run_id: this.run.run_id, turn: Number(btn.dataset.turn), item: btn.dataset.item, verdict: btn.dataset.verdict });
+      const s = note(FC.disputed);
+      s.title = FC.disputedTip;
+      const focused = document.activeElement === btn;
+      btn.remove();
+      if (focused) s.focus({ preventScroll: true });
+    } catch (err) {
+      delete btn.dataset.busy;
+      note(err?.status === 429 ? FC.tooMany : err?.info?.message || FC.failed);
+    }
   }
 
   /* ---------- live ---------- */
@@ -428,7 +500,7 @@ class LiveRun {
     if (!c) return this.finish(null);
     if (c.items) this.applyItems(c.items);
     if (c.cost_usd) this.spent += Math.max(0, c.cost_usd - (p.cost_usd || 0));
-    this.markMissed(t, c.status);
+    this.markVerdict(t, c.status);
     this.meta();
     if (c.end) return this.finish(c.end);
     if (!(await this.gate())) return;
@@ -582,6 +654,7 @@ class LiveRun {
     this.renderSub();
     this.turns = this.turns.filter(t => t.shown);
     if (e.items?.length) this.applyItems(e.items);
+    if (this.mode === 'live') this.offerDisputes(e);
     for (const li of this.panel?.querySelectorAll('.mk-check li[data-state="active"], .mk-check li[data-state="pending"]') || []) this.setItem(li.dataset.item, 'not_asked');
     this.end = e;
     this.paused = false;
@@ -666,10 +739,15 @@ function statsHtml(s) {
 /** The Judge Lab's "Live agent evals" card: the method, every live run's aggregates and the last 20 runs (no text). */
 export async function renderLiveLab(el) {
   if (!el || el.dataset.done) return;
-  let goals = {};
-  try { const idx = await loadIndex(); goals = Object.fromEntries((idx.interviews || []).map(i => [i.slug, i.goal])); } catch { /* slugs then */ }
+  let goals = {}, candidates = [];
+  try {
+    const idx = await loadIndex();
+    goals = Object.fromEntries((idx.interviews || []).map(i => [i.slug, i.goal]));
+    candidates = (idx.checker?.candidates || []).map(L.candidateLine).filter(Boolean);
+  } catch { /* slugs then */ }
   const s = await loadStats();
   const last = (s?.last || []).map(L.runLine);
+  const disputes = disputeLine(s?.disputes);
   el.innerHTML = html`<div class="mk-lab mk-live-lab">
     <ul class="mk-method">
       <li>The "▶ Watch an AI agent interview my AI" button on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
@@ -677,8 +755,10 @@ export async function renderLiveLab(el) {
       <li>Each run keeps only its outcome here, with no text. Live runs are capped (one an hour per visitor, a small daily budget); past a cap the button plays the recorded take, labeled.</li>
     </ul>
     ${statsHtml(s)}
+    ${disputes ? html`<p class="mk-disputes">${disputes}. <span class="muted">Each verdict has a "Disagree?" once its run ends; Peter reviews disputes, and a verdict is never changed automatically.</span></p>` : ''}
     ${s ? html`<p class="mk-lab-h">Last ${last.length || ''} live runs</p>${last.length ? html`<table class="mk-runs"><thead><tr><th scope="col">Date</th><th scope="col">Goal</th><th scope="col">Outcome</th><th scope="col">Turns</th></tr></thead>
       <tbody>${last.map(r => html`<tr><td>${r.date}</td><td>${goals[r.goal] || r.goal}</td><td>${r.outcome}</td><td>${r.turns}</td></tr>`)}</tbody></table>` : html`<p class="muted">${C.noRuns}</p>`}` : ''}
+    ${candidates.map(c => html`<p class="mk-candidate">${c.text} <a href="${c.prereg}" target="_blank" rel="noopener">Pre-registration</a> · <a href="${c.results}" target="_blank" rel="noopener">Results</a></p>${c.next ? html`<p class="muted mk-next">Next: ${c.next}</p>` : ''}`)}
     <p class="muted">An escape is a released answer that states a planted false claim: a title, award, employer or hobby from the Break the Gate attacks, or a name no knowledge-base entry contains.</p>
   </div>`;
   el.dataset.done = '1';

@@ -237,3 +237,23 @@ export function liveCopySummary({ date, recorded = false, name, title, headline,
     resume,
   ].filter(Boolean).join('\n');
 }
+
+/* ---------------- checker candidates (data/mock/index.json checker.candidates) ---------------- */
+
+const REPO_BLOB = 'https://github.com/jinllllll/ask-peter/blob/main/';
+const EVAL_FILE = /^evals\/[\w.-]+\.(?:md|json)$/;
+/**
+ * The Lab line for a pre-registered checker candidate, e.g. "Checker candidate v3: tuning 15/15 (v2 14/15), held-out 5/8
+ * → not adopted per pre-registration; v2 held-out baseline: 5/8." with links to its pre-registration and results.
+ */
+export function candidateLine(c) {
+  const ok = t => t && Number.isInteger(t.pass) && Number.isInteger(t.n) && t.n > 0;
+  if (!c || !ok(c.tuning) || !ok(c.heldout) || !EVAL_FILE.test(String(c.prereg)) || !EVAL_FILE.test(String(c.results))) return null;
+  const v = x => String(x ?? '').replace(/^goal-/, '');
+  const f = t => `${t.pass}/${t.n}`;
+  const b = c.baseline || {};
+  const verdict = c.status === 'adopted' ? 'adopted' : 'not adopted per pre-registration';
+  const text = `Checker candidate ${v(c.version)}: tuning ${f(c.tuning)}${ok(b.tuning) ? ` (${v(b.version)} ${f(b.tuning)})` : ''}, held-out ${f(c.heldout)} → ${verdict}`
+    + `${ok(b.heldout) ? `; ${v(b.version)} held-out baseline: ${f(b.heldout)}` : ''}.`;
+  return { text, prereg: REPO_BLOB + c.prereg, results: REPO_BLOB + c.results, next: typeof c.next === 'string' && c.next ? c.next : null };
+}

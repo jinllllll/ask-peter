@@ -82,12 +82,21 @@ export function buildIndex(io = fsFiles()) {
     cases: s.results.map(c => ({ id: c.id, covers: c.covers || [], pass: c.pass === true, error: c.error ? 'error' : null,
       items: (c.items || []).map(i => ({ item: i.item, expected: i.expected, got: i.got, match: i.match === true })) })),
   }));
+  // Checker candidates that were pre-registered and tested (api/judge/goal.lock.json "candidates"), with their pass
+  // counts and the current version's, all read from the results files.
+  const tally = s => (Array.isArray(s?.results) ? { pass: s.results.filter(c => c.pass === true).length, n: s.results.length } : null);
+  const lock = jsonOf(io, 'api/judge/goal.lock.json', {});
+  const candidates = (lock.candidates || []).map(c => {
+    const r = jsonOf(io, c.results, {});
+    return { version: c.version, status: c.status, tuning: tally(r.tuning), heldout: tally(r.heldout), prereg: c.prereg, results: c.results, next: c.next,
+      baseline: { version: lock.version, tuning: tally(results.tuning), heldout: tally(results.heldout), heldout_purpose: results.heldout?.purpose ?? null } };
+  });
   const splits = (jsonOf(io, 'evals/mock_checker_cases.json', { cases: [] }).cases || []).reduce((o, c) => ({ ...o, [c.split]: (o[c.split] || 0) + 1 }), {});
   return {
     _help: HELP, v: 1, selection_rule: freeze.selection_rule, frozen_at: freeze.frozen_at,
     // The interview the Ask page's chip plays: review.json "_ask" when set, else ASK_DEFAULT.
     ask: typeof review._ask === 'string' && review._ask ? review._ask : ASK_DEFAULT,
-    checker: { version: freeze.checker?.version, model: freeze.checker?.model, splits, sets },
+    checker: { version: freeze.checker?.version, model: freeze.checker?.model, splits, sets, candidates },
     interviews,
   };
 }

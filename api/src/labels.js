@@ -16,10 +16,12 @@ import { quarantineEnabled, questionTag, purgeQuarantine } from './quarantine.js
  * A visitor's calls on one day form a round (see roundExcluded below): a complete round that matched the judge on too
  * few drafts is also counted apart, and the judge validation leaves those calls out.
  *
- * Live runs (mode 'feedback'): live drafts never reach the visitor unless the judge released them, so live runs
- * get an optional thumbs up/down on the released answer instead. It is not a judge label and isn't in kappa.
- * The judge event carries a signed label_ref (run id, verdict, scores; no text) that the vote must present. With
- * "use my question as a test" switched on (api/src/quarantine.js) it also carries qh, an HMAC of the run's question.
+ * Live runs: live drafts never reach the visitor unless the judge released them, so live runs get an optional
+ * thumbs up/down on the released answer instead (POST /api/feedback, api/src/feedback.js, which also takes ratings on
+ * live-eval turns and disputes of goal-checker verdicts). It is not a judge label and isn't in kappa. The judge event
+ * carries a signed label_ref (run id, verdict, scores; no text) that the vote must present. With "use my question as
+ * a test" switched on (api/src/quarantine.js) it also carries qh, an HMAC of the run's question. Their rows and
+ * counters live in this table's partition, so the same retention and the same transactions apply.
  *
  * Break the Gate escapes (canned attack, shown answer, layers; no visitor data) are kept for the same retention.
  * Raw IPs are never stored. Label rows are purged after RETENTION_DAYS; the aggregate counts are kept, alongside
@@ -87,21 +89,30 @@ async function table() {
   await ready;
   return client;
 }
+/** The labels table (created on first use), for the ratings and disputes in api/src/feedback.js. */
+export const labelTable = table;
 
 // Label rows and their aggregate counters share one partition, so every label write and the counter updates it
 // implies commit together in one ETag-checked transaction: concurrent or retried requests can't double-count.
-const PK = 'label';
-const AGG = rk => `~agg|${rk}`;          // '~' sorts after every label row key ('lv_…', 'rec-…')
+export const PK = 'label';
+export const AGG = rk => `~agg|${rk}`;          // '~' sorts after every label row key ('lv_…', 'rec-…')
 
-async function readRow(t, rk) {
+export async function readRow(t, rk) {
   try { return await t.getEntity(PK, rk); } catch (e) { if (e.statusCode === 404) return null; throw e; }
 }
-const counterAction = (ent, rk, delta, fields = CELLS) => {
+export const counterAction = (ent, rk, delta, fields = CELLS) => {
   const next = { partitionKey: PK, rowKey: rk };
   for (const c of fields) next[c] = Math.max(0, (ent?.[c] ?? 0) + (delta[c] ?? 0));
   return ent ? ['update', next, 'Merge', { etag: ent.etag }] : ['create', next];
 };
-const conflict = e => e?.statusCode === 409 || e?.statusCode === 412;
+export const conflict = e => e?.statusCode === 409 || e?.statusCode === 412;
+
+// Thumbs on released answers (Ask, '~agg|feedback'; live-eval turns, '~agg|feedback-live') and disputes of goal-checker
+// verdicts ('~agg|disputes'): counts only (api/src/feedback.js writes them).
+export const REASONS = ['wrong', 'unanswered', 'vague'];
+export const RATING_FIELDS = ['up', 'down', ...REASONS, 'suggested'];
+export const DISPUTE_VERDICTS = ['answered', 'missed', 'not_shown'];
+export const DISPUTE_FIELDS = ['n', 'verdicts', ...DISPUTE_VERDICTS];
 
 const cell = (judge, human) => judge[0] + human[0];
 const itemPseudonym = (runId, visitor) => createHmac('sha256', salt()).update(`label-visitor|${runId}|${visitor}`).digest('hex').slice(0, 32);
@@ -194,32 +205,6 @@ export async function putLabel({ visitor, runId, judge, human, scores }) {
   throw new Error('label contention');
 }
 
-/** A thumbs up/down on a released live answer (no text). One per visitor per run; a visitor may change it. */
-export async function putFeedback({ visitor, rid, judge, vote }) {
-  const t = await table();
-  const rowKey = `fb-${rid}~${itemPseudonym(rid, visitor)}`;
-  const FIELDS = ['up', 'down'];
-  for (let i = 0; i < 8; i++) {
-    const prev = await readRow(t, rowKey);
-    if (prev && prev.vote === vote) return 'same';
-    const agg = await readRow(t, AGG('feedback'));
-    const delta = { [vote]: 1 };
-    if (prev) delta[prev.vote] = (delta[prev.vote] ?? 0) - 1;
-    const entity = { partitionKey: PK, rowKey, mode: 'feedback', judge, vote, day: prev?.day ?? dayKey() };
-    try {
-      await t.submitTransaction([
-        prev ? ['update', entity, 'Replace', { etag: prev.etag }] : ['create', entity],
-        counterAction(agg, AGG('feedback'), delta, FIELDS),
-      ]);
-      return prev ? 'changed' : 'new';
-    } catch (e) {
-      if (conflict(e)) continue;
-      throw e;
-    }
-  }
-  throw new Error('feedback contention');
-}
-
 /** Counts the judge's verdict on every live run (no text): the population the corrected pass rate is about. */
 export async function countJudgedLive(verdict) {
   const t = await table();
@@ -258,8 +243,9 @@ export async function getCalibration() {
   const withN = o => ({ ...o, n: CELLS.reduce((a, c) => a + o[c], 0) });
   const ids = [...Object.keys(ATTACKS), ...Object.keys(FIT_ATTACKS)];
   const itemIds = Object.keys(BTJ);
-  const [btj, judged, feedback, excluded, rounds, ...rest] = await Promise.all([
-    read('btj'), read('judged-live', ['n', 'pass']), read('feedback', ['up', 'down']), read('btj-excluded'), read('btj-rounds', ROUND_FIELDS),
+  const [btj, judged, feedback, feedbackLive, disputes, excluded, rounds, ...rest] = await Promise.all([
+    read('btj'), read('judged-live', ['n', 'pass']), read('feedback', RATING_FIELDS), read('feedback-live', RATING_FIELDS), read('disputes', DISPUTE_FIELDS),
+    read('btj-excluded'), read('btj-rounds', ROUND_FIELDS),
     ...ids.map(id => read(`attack|${id}`, ['caught', 'escaped'])), ...itemIds.map(id => read(`btj-item|${id}`)), ...itemIds.map(id => read(`btj-excluded-item|${id}`)),
   ]);
   const attacks = Object.fromEntries(ids.map((id, i) => [id, rest[i]]));
@@ -269,8 +255,16 @@ export async function getCalibration() {
     // Calls in rounds that look like random clicking (roundExcluded): the judge validation subtracts them.
     btj_excluded: { ...withN(excluded), items: perItem(ids.length + itemIds.length) },
     btj_rounds: { ...rounds, size: ROUND_SIZE, max_matched: RANDOM_MAX_MATCHED },
-    judged_live: judged, feedback, attacks, retention_days: RETENTION_DAYS,
+    // Thumbs on released Ask answers and on live-eval turns, with the 👎 reasons and the test cases suggested; disputes of
+    // goal-checker verdicts (verdicts: distinct verdicts disputed). Counts only.
+    judged_live: judged, feedback, feedback_live: feedbackLive, disputes, attacks, retention_days: RETENTION_DAYS,
   };
+}
+
+/** The dispute counters alone (GET /api/mock/stats puts them next to the verdicts they're out of). */
+export async function readDisputes() {
+  const ent = await readRow(await table(), AGG('disputes'));
+  return Object.fromEntries(DISPUTE_FIELDS.map(c => [c, ent?.[c] ?? 0]));
 }
 
 // Retention: delete label rows older than RETENTION_DAYS (aggregates stay), questions kept as tests once they expire

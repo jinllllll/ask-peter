@@ -9,7 +9,9 @@
 //   run id. GET /api/mock/stats aggregates them. Kept, like the site's other counts.
 // - Transcripts (table MOCK_TRANSCRIPT_TABLE, default "mocktranscripts", never served by any endpoint): the same
 //   questions and shown answers with the checker's results, kept 30 days for Peter's review, then deleted by the
-//   retention sweep. No visitor data.
+//   retention sweep. No visitor data. A visitor's 👍/👎 on a turn, "suggest this as a test case" and "Disagree?" on a
+//   verdict (api/src/feedback.js) are checked against the run's row, or this transcript once the row is gone, and refer
+//   to it by run id and turn.
 import { odata } from '@azure/data-tables';
 import { randomBytes } from 'node:crypto';
 import { tableClient } from '../ratelimit.js';
@@ -67,6 +69,12 @@ export function mockStore({ runs, transcripts }) {
     async putTranscript(id, doc, at = Date.now()) {
       const t = await transcripts();
       await t.upsertEntity({ partitionKey: 'run', rowKey: id, doc: JSON.stringify(doc), day: dayOf(at), expires: dayOf(at + TRANSCRIPT_DAYS * 86400000) }, 'Replace');
+    },
+    /** A finished run's private transcript, or null when there is none (never served; feedback checks turns against it). */
+    async getTranscript(id) {
+      let row;
+      try { row = await (await transcripts()).getEntity('run', id); } catch (e) { if (missing(e)) return null; throw e; }
+      try { return JSON.parse(row.doc); } catch { return null; }
     },
     /**
      * Deletes up to `max` run rows past their expiry (plus an hour) and transcripts past their 30 days. A run still

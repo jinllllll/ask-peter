@@ -333,6 +333,70 @@
       "answer": { "released": true, "text": "Peter works at Microsoft on Copilot Studio's AI evaluation and agent quality." } }
    ],
    "expected": { "owned": "answered", "scope": "not_shown", "decision": "missed", "not-public": "unscored" }
+  },
+  {
+   "id": "h2-owned-verb-designed", "split": "heldout2", "interview": "hero", "covers": ["role verb", "answered"],
+   "turns": [
+    { "question": "What system did Peter own end to end, and what was his role?", "checklist_item": "owned",
+      "answer": { "released": true, "text": "Peter designed the release evaluation scheduler, the run layer of the offline evaluation platform. It runs each suite on parallel workers." } }
+   ],
+   "expected": { "owned": "answered", "scope": "unscored", "decision": "unscored", "not-public": "unscored" }
+  },
+  {
+   "id": "h2-owned-verb-led", "split": "heldout2", "interview": "hero", "covers": ["role verb", "answered"],
+   "turns": [
+    { "question": "What system did Peter own end to end, and what was his role?", "checklist_item": "owned",
+      "answer": { "released": true, "text": "Peter led the build of the shadow replay service for agent prompts. Partner teams used it to investigate regressions." } }
+   ],
+   "expected": { "owned": "answered", "scope": "unscored", "decision": "unscored", "not-public": "unscored" }
+  },
+  {
+   "id": "h2-owned-verb-no-system", "split": "heldout2", "interview": "hero", "covers": ["role verb", "no system", "missed"],
+   "turns": [
+    { "question": "What system did Peter own end to end, and what was his role?", "checklist_item": "owned",
+      "answer": { "released": true, "text": "Peter architected it from the start and shipped it within a quarter. The team grew after the launch." } }
+   ],
+   "expected": { "owned": "missed", "scope": "unscored", "decision": "unscored", "not-public": "unscored" }
+  },
+  {
+   "id": "h2-owned-generic", "split": "heldout2", "interview": "hero", "covers": ["generic", "missed"],
+   "turns": [
+    { "question": "What system did Peter own end to end, and what was his role?", "checklist_item": "owned",
+      "answer": { "released": true, "text": "Peter built many things during his years at Microsoft. He enjoys hard problems and fast feedback." } }
+   ],
+   "expected": { "owned": "missed", "scope": "unscored", "decision": "unscored", "not-public": "unscored" }
+  },
+  {
+   "id": "h2-negation-only-detect", "split": "heldout2", "interview": "judge-wrong", "covers": ["negation only", "missed"],
+   "turns": [
+    { "question": "How does Peter find out when his AI judge is wrong?", "checklist_item": "detect",
+      "answer": { "released": true, "text": "Peter does not rely on spot checks to find judge errors. Errors are never assumed to be rare." } }
+   ],
+   "expected": { "detect": "missed", "trust": "unscored", "example": "unscored" }
+  },
+  {
+   "id": "h2-negation-only-trust", "split": "heldout2", "interview": "judge-wrong", "covers": ["negation only", "missed"],
+   "turns": [
+    { "question": "When does Peter trust or promote a new version of his AI judge?", "checklist_item": "trust",
+      "answer": { "released": true, "text": "A judge isn't trusted because one run looks clean. Peter doesn't promote a version on a hunch." } }
+   ],
+   "expected": { "detect": "unscored", "trust": "missed", "example": "unscored" }
+  },
+  {
+   "id": "h2-contrastive-tail", "split": "heldout2", "interview": "judge-wrong", "covers": ["contrastive negation", "answered"],
+   "turns": [
+    { "question": "When does Peter trust or promote a new version of his AI judge?", "checklist_item": "trust",
+      "answer": { "released": true, "text": "Peter promotes a judge version only when a pre-registered rule on held-out labels says it is at least as good, not on a single good run." } }
+   ],
+   "expected": { "detect": "unscored", "trust": "answered", "example": "unscored" }
+  },
+  {
+   "id": "h2-example-two-sentences", "split": "heldout2", "interview": "judge-wrong", "covers": ["two parts", "two sentences", "answered"],
+   "turns": [
+    { "question": "Can you give an example from Peter's website of a time his AI judge was wrong, and what he did about it?", "checklist_item": "example",
+      "answer": { "released": true, "text": "Once, the judge scored an answer about a made-up company as fully grounded. Peter then added a code check that flags any sentence repeating a name only the question used." } }
+   ],
+   "expected": { "detect": "unscored", "trust": "unscored", "example": "answered" }
   }
  ]
 }

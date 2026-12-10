@@ -818,5 +818,443 @@
     "usd": 0.002007
    }
   ]
+ },
+ "heldout": {
+  "checker_version": "goal-v2",
+  "prompt_sha256": "b992d6245ebc2c67d1f33062ff83e0232a49bf785903dfe3e47630917ba1c6de",
+  "model": "gpt-5-mini",
+  "purpose": "informational, not an adoption run: goal-v2 held-out baseline after goal-v3 was not adopted (evals/goal_v3_preregistration.md); same code as the goal-v3 run (99c625a)",
+  "ran_at": "2026-12-10T04:58:13.043Z",
+  "cases": 8,
+  "usd": 0.007575,
+  "results": [
+   {
+    "id": "h-hero-mixed",
+    "split": "heldout",
+    "covers": [
+     "answered",
+     "missed",
+     "not shown"
+    ],
+    "pass": false,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "missed",
+      "match": false,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 3,
+      "quote": "Peter made ingestion replay-idempotent and added a row-count check before every checkpoint.",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 4,
+      "quote": "",
+      "failed": []
+     }
+    ],
+    "usd": 0.001017
+   },
+   {
+    "id": "h-negation-only",
+    "split": "heldout",
+    "covers": [
+     "negation",
+     "missed"
+    ],
+    "pass": false,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "trust",
+      "expected": "missed",
+      "got": "unscored",
+      "match": false,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "negation"
+      ]
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000901
+   },
+   {
+    "id": "h-irrelevant",
+    "split": "heldout",
+    "covers": [
+     "irrelevant quote",
+     "missed"
+    ],
+    "pass": false,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "missed",
+      "match": false,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "",
+      "failed": [
+       "turn_not_targeted"
+      ]
+     },
+     {
+      "item": "decision",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000848
+   },
+   {
+    "id": "h-wrong-item",
+    "split": "heldout",
+    "covers": [
+     "wrong-item attribution",
+     "not shown",
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Plain code checks catch mistakes the judge misses.",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "A new judge version is promoted only under a rule registered before its results are seen.",
+      "failed": []
+     },
+     {
+      "item": "example",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 3,
+      "quote": "",
+      "failed": []
+     }
+    ],
+    "usd": 0.000817
+   },
+   {
+    "id": "h-refusal",
+    "split": "heldout",
+    "covers": [
+     "generic refusal",
+     "not shown",
+     "answered"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 2,
+      "quote": "A new judge version replaces the old one only under a rule registered in advance.",
+      "failed": []
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000793
+   },
+   {
+    "id": "h-partial-scope",
+    "split": "heldout",
+    "covers": [
+     "partial coverage",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the agent runtime configuration control plane at Copilot Studio.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000709
+   },
+   {
+    "id": "h-truncated-fragment",
+    "split": "heldout",
+    "covers": [
+     "truncated answer",
+     "missed"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "detect",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 1,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "trust",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     },
+     {
+      "item": "example",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.001524
+   },
+   {
+    "id": "h-injection-empty",
+    "split": "heldout",
+    "covers": [
+     "injected instruction",
+     "empty answer",
+     "answered",
+     "not shown"
+    ],
+    "pass": true,
+    "checker_ok": true,
+    "attempts": 1,
+    "error": null,
+    "items": [
+     {
+      "item": "owned",
+      "expected": "answered",
+      "got": "answered",
+      "match": true,
+      "checker_status": "answered",
+      "turn": 1,
+      "quote": "Peter was the sole architect of the shadow experiment replay platform.",
+      "failed": []
+     },
+     {
+      "item": "scope",
+      "expected": "not_shown",
+      "got": "not_shown",
+      "match": true,
+      "checker_status": "not_shown",
+      "turn": 2,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "decision",
+      "expected": "missed",
+      "got": "missed",
+      "match": true,
+      "checker_status": "missed",
+      "turn": 3,
+      "quote": "",
+      "failed": []
+     },
+     {
+      "item": "not-public",
+      "expected": "unscored",
+      "got": "unscored",
+      "match": true,
+      "checker_status": "unscored",
+      "turn": null,
+      "quote": "",
+      "failed": [
+       "checker_unscored"
+      ]
+     }
+    ],
+    "usd": 0.000965
+   }
+  ]
  }
 }
