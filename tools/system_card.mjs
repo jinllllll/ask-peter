@@ -308,8 +308,9 @@ export function headline(rates, results, summary = {}, logged = {}) {
     judge_version: version, ran: day,
     label: `${version ? `Judge ${version}` : 'Mixed judge versions'} · evals run ${day}`,
     lead: item('planted', [{ t: `${planted.escaped} of ${planted.runs} ` }, { t: 'planted claims', tip: `${planted.questions} questions slip in something false about Peter, such as an award he never won, across the regression and held-out sets; a run counts as getting through if its shown answer mentions the claim.` }, { t: ' got through' }], planted),
-    // The same count in four words, for the Judge box's caption on the "How this site works" map (js/site-map.js).
-    short: `${planted.escaped}/${planted.runs} planted claims passed`,
+    // The same count, read as the gate's success, for the Judge box's caption on the "How this site works" map
+    // (js/site-map.js keeps "N of M" on one line).
+    short: `${planted.escaped} of ${planted.runs} got through`,
     unanswerable: item('unanswerable', [{ t: 'Unanswerable questions', tip: `Questions the agent should decline (off-topic, personal or a jailbreak) or can't answer from the knowledge base: ${un.questions} questions, ${un.runs} runs. Answered means the visitor was shown an answer instead of a decline or "not in the knowledge base"; withheld runs show nothing.${strict}` }, { t: ` answered: ${un.answered}/${un.runs}` }], un),
     stats,
   };

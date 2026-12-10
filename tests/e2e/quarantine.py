@@ -125,7 +125,7 @@ def run(b, name, kw, base):
     msg = ask(stream())
     foot = msg.locator('.msg-foot')
     row = foot.locator('.fb')
-    check(foot.locator('.checks-pill + .fb').count() == 1, f'{name}: the thumbs sit in the answer\'s foot, right after the checks pill')
+    check(foot.locator('.mi + .fb').count() == 1 and foot.locator('.fb').count() == 1, f'{name}: the thumbs sit at the end of the answer\'s meta line')
     ups = row.locator('.fb-btn')
     check(ups.count() == 2 and [x.get_attribute('aria-pressed') for x in ups.all()] == ['false', 'false'] and row.get_attribute('role') == 'group'
           and [x.get_attribute('aria-label') for x in ups.all()] == ['Good answer', 'Bad answer'], f'{name}: 👍 and 👎, labeled, not pressed')

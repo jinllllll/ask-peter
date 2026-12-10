@@ -123,7 +123,7 @@ def ask_page(b, name, kw, base):
     msg = pg.locator('.msg.agent').last
     check(shares() == 1 and pg.locator('.share-open').count() == 1, f'{name}: a released live answer shows one "Share this run" button')
     btn = msg.locator('.share-open')
-    check(msg.locator('.msg-foot .checks-pill + .share-open').count() == 1, f'{name}: the Share button sits in the answer footer next to the checks pill')
+    check(msg.locator('.msg-meta > .share-open:last-child').count() == 1, f'{name}: the Share button sits at the end of the answer\'s meta line')
     if name == 'mobile':
         h = btn.bounding_box()['height']
         check(h >= 44, f'{name}: the Share button is a 44 px target ({round(h)} px)')

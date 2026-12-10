@@ -3,7 +3,8 @@
 Header: at phone widths (390 px, the width the bug was reported at, and 360 px) and at 1280 px, on Ask, Judge Lab,
 Résumé, Timeline, the System card and Compare: "PETER JIN" is one line, no header button overlaps the logo, the name or
 "(Peng Jin)", every header button is fully on screen, and the page doesn't scroll sideways. On phones every route has
-the same compact header (one row, no taller than 64 px).
+the same compact header (one row, no taller than 64 px), the name is the hero (Bebas at 32 px) and Email Peter beside
+it is the outline button, not solid black.
 
 Tap targets (390 and 360 px): on every route, every visible link and button has a hit box at least 44 px tall (a link in
 running text gets there with vertical padding that doesn't change the line height). Nothing is exempt.
@@ -26,7 +27,10 @@ title holds it.
 360×740: its four boxes on one row inside the panel (no wrap at 360 px); on desktop the page never scrolls and the map
 fits the panel, giving way in order on a short one (tighter spacing, then no captions, then no links row, then no
 day-job line; a sweep of shorter panels at 1280 px exercises each step); on phones nothing is hidden and every map
-target is 44 px tall; a "·" in its links row shows only between links on one line.
+target is 44 px tall; a "·" in its links row shows only between links on one line. At 1440×900, before any question,
+the panes take only the room they need, so "Built like production" is in view under them; after an answer the panes
+fill the view again, the card below it. On phones the Trace tab ends within 24 px of the map's links, and the empty
+Judge report tab within 40 px of its last line.
 
     pip install playwright && python -m playwright install chromium
     BASE=http://127.0.0.1:4280/ python tests/e2e/layout.py
@@ -118,8 +122,20 @@ MAP = """() => {
   return { steps: FIT.filter(c => empty.classList.contains(c)), rows: new Set(boxes.map(b => Math.round(b.top))).size, n: boxes.length,
            inside: boxes.every(b => b.left >= rb.left - 0.5 && b.right <= rb.right + 0.5), bottom: Math.round(bottom), panel: Math.round(rb.bottom),
            fits: bottom <= rb.bottom + 0.5 && runs.scrollTop === 0, reach: runs.scrollHeight >= bottom - rb.top + runs.scrollTop - 0.5,
-           page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth, targets };
+           page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth, targets,
+           under: Math.round(document.querySelector('.pane.trace').getBoundingClientRect().bottom - map.querySelector('.sm-links').getBoundingClientRect().bottom),
+           proof: Math.round(document.querySelector('#proof .proof-item')?.getBoundingClientRect().bottom ?? 1e4), view: Math.round(document.getElementById('view-ask').getBoundingClientRect().bottom) };
 }""".replace('FIT.', json.dumps(FIT_STEPS) + '.')
+# The Judge report tab with no run: the space under its last line, to the bottom of its panel.
+JR_EMPTY = """() => { const p = document.querySelector('.pane.trace').getBoundingClientRect(), last = document.querySelector('#calibration .empty > :last-child').getBoundingClientRect();
+  return Math.round(p.bottom - last.bottom); }"""
+# Desktop: the Ask panes and the view they sit in (after a first answer the panes fill the view, the card below it).
+PANES = """() => { const p = document.querySelector('.view-ask > .panes').getBoundingClientRect(), v = document.getElementById('view-ask');
+  return { panes: Math.round(p.height), view: v.clientHeight, proof: Math.round(document.getElementById('proof').getBoundingClientRect().top), bottom: Math.round(v.getBoundingClientRect().bottom),
+           page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# Phones: the name is the hero (Bebas at 32 px) and Email Peter beside it is the outline button, not solid black.
+HERO = """() => { const n = getComputedStyle(document.querySelector('.name-main')), m = document.querySelector('.head-r .btn-mail'), s = getComputedStyle(m);
+  return { size: n.fontSize, bg: s.backgroundColor, border: s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none', color: s.color }; }"""
 
 def map_fit(b):
     for w, h in [(1440, 900), (1280, 720), (1024, 768), (900, 700), (899, 700), (390, 844), (360, 740)]:
@@ -142,8 +158,17 @@ def map_fit(b):
             else:
                 check(m['fits'] or (m['steps'] == FIT_STEPS and m['reach']), f'{tag}: the map fits, or with every step taken is in the panel\'s scroll ({m["steps"]})')
             if w == 1440: check(m['steps'] == [], f'{tag}: a tall panel shows the whole map, captions and links ({m["steps"]})')
+            if (w, h) == (1440, 900):
+                # Before the first question the panes take only the room they need, so "Built like production" comes
+                # into view under them (the page itself still doesn't scroll).
+                check(m['proof'] <= m['view'] and m['page'] <= 0, f'{tag}: "Built like production" is in view under the panes, its first line on screen (bottom {m["proof"]} px, view {m["view"]} px)')
         else:
             check(m['steps'] == [] and min(m['targets']) >= 43.5, f'{tag}: nothing hidden on a phone, and every map target is 44 px tall {m["targets"]}')
+            check(0 <= m['under'] <= 24, f'{tag}: the Trace tab ends close under the map\'s links ({m["under"]} px)')
+            pg.locator('#tab-calibration').click(); pg.wait_for_timeout(300)
+            gap = pg.evaluate(JR_EMPTY)
+            check(0 <= gap <= 40, f'{tag}: the empty Judge report tab has no tall empty block under its last line ({gap} px)')
+            pg.locator('#tab-trace').click(); pg.wait_for_timeout(300)
         if 'sm-fit-links' not in m['steps']:
             sep = pg.evaluate(SEP)
             check(sep['ok'], f'{tag}: a "·" in the links row shows only between links on one line {sep}')
@@ -159,6 +184,12 @@ def map_fit(b):
             check(any(n >= 3 for _, n in seen) and any(n == 2 for _, n in seen), f'1280 px: on short panels the captions, then the links row, give way {seen}')
             pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(300)
             check(pg.evaluate(MAP)['steps'] == [], '1280×900 map: back to the whole map when the panel grows again')
+        if (w, h) == (1440, 900):
+            # After an answer the panes fill the view as they always did, the card one scroll below them.
+            pg.locator('.chip').first.click()
+            pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(400)
+            a = pg.evaluate(PANES)
+            check(abs(a['panes'] - a['view']) <= 1 and a['proof'] >= a['bottom'] and a['page'] <= 0, f'{tag}: after an answer the panes fill the view, the card below it {a}')
         check(not errors, f'{tag}: no page errors {errors[:2]}')
         pg.close()
 
@@ -190,6 +221,9 @@ with sync_playwright() as p:
             pads = pg.evaluate(RAIL_PADS)
             check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')
         if w < 900:
+            hero = pg.evaluate(HERO)
+            check(hero['size'] == '32px' and hero['border'] and hero['bg'] == 'rgb(255, 255, 255)',
+                  f'{w}px: the name is the hero (Bebas at {hero["size"]}) and Email Peter beside it is the outline button {hero}')
             lines = pg.evaluate("""() => [...document.querySelectorAll('.rail-item')].filter(e => e.offsetParent).map(e => {
               const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? 1 : 3 }); const t = w.nextNode(), r = document.createRange();
               r.selectNodeContents(t); return [t.textContent.trim(), new Set([...r.getClientRects()].map(x => Math.round(x.top))).size]; })""")

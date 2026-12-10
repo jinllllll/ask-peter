@@ -13,8 +13,9 @@ Desktop and a 390 px phone, against the site served with the production CSP from
 - the switched-off, hourly-limit, budget and judge-failed states each say so plainly
 - "Share" asks for consent (never the job description), then shows the public link
 - at 390 px nothing runs past the screen edge and the rows stack as cards
-- under a recorded chip answer, "What just happened" is collapsed, opens to the same narration js/narrate.js builds from
-  the trace file, and closes again; the Ask page's status line from that answer is cleared and silent on #/fit
+- in a recorded chip answer's meta line, "What just happened" is a collapsed toggle that opens to the same narration
+  js/narrate.js builds from the trace file, and closes again; the Ask page's status line from that answer is cleared
+  and silent on #/fit
 - the Judge Lab's fit attack shows its job description and reports Blocked/Got through from /api/fit
 - a shared fit check on /t/{id} (the /t/* rewrite) shows the read-only table, gaps and stamp, no job description, with
   generic link-preview tags
@@ -219,17 +220,18 @@ def narration(ctx, name, base, mobile, want):
     first = pg.locator('.chip').first
     run_id = json.load(open(os.path.join(SITE, 'data', 'traces', 'index.json'), encoding='utf-8'))['runs'][0]['id']
     first.click()
-    pg.wait_for_selector('.msg.agent .wjh', timeout=15000)
-    d = pg.locator('.msg.agent .wjh').last
-    check(not d.evaluate('d => d.open') and d.locator('summary').inner_text().strip() == 'What just happened', f'{name}: a recorded answer gets a collapsed "What just happened" line')
-    d.locator('summary').click()
-    text = d.locator('p').inner_text().strip()
-    check(text == want[run_id], f'{name}: it opens to the narration built from the trace ({text!r})')
+    pg.wait_for_selector('.msg.agent .msg-meta .wjh-t', timeout=15000)
+    t = pg.locator('.msg.agent .msg-meta .wjh-t').last
+    d = pg.locator('#' + t.get_attribute('aria-controls'))
+    check(t.get_attribute('aria-expanded') == 'false' and d.is_hidden() and t.inner_text().strip() == 'What just happened', f'{name}: a recorded answer gets a collapsed "What just happened" in its meta line')
+    t.click()
+    text = d.inner_text().strip()
+    check(t.get_attribute('aria-expanded') == 'true' and text == want[run_id], f'{name}: it opens to the narration built from the trace ({text!r})')
     if mobile:
         r = d.evaluate("d => { const b = d.getBoundingClientRect(); return { l: b.left, r: b.right, vw: document.documentElement.clientWidth }; }")
         check(r['l'] >= 0 and r['r'] <= r['vw'] + 0.5, f'{name}: it fits 390 px {r}')
-    d.locator('summary').click()
-    check(not d.evaluate('d => d.open'), f'{name}: and closes again')
+    t.click()
+    check(d.is_hidden() and t.get_attribute('aria-expanded') == 'false', f'{name}: and closes again')
     # The answer's status line on Ask (#sr-status) must not follow the visitor to #/fit.
     said = pg.evaluate("document.getElementById('sr-status').textContent").strip()
     check(bool(said), f'{name}: the answer left a status line on Ask ({said!r})')

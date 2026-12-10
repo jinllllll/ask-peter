@@ -273,6 +273,14 @@ messagesEl.addEventListener('click', e => {
   if (next) return askNext(next.dataset.q);
   const talk = e.target.closest('.next-talk');
   if (talk) return countContactClick(msg?.dataset.run, talk.dataset.topic);
+  // The meta line's toggles: the sources and "What just happened" open below it.
+  const open = e.target.closest('.srcs-t, .wjh-t');
+  if (open) {
+    const on = open.getAttribute('aria-expanded') !== 'true';
+    open.setAttribute('aria-expanded', String(on));
+    document.getElementById(open.getAttribute('aria-controls')).hidden = !on;
+    return;
+  }
   if (!msg || !document.getElementById(msg.dataset.run)) return;
   if (e.target.closest('.stop-run')) return stopLive(msg.dataset.run);
   const cite = e.target.closest('.cite');
@@ -522,45 +530,62 @@ function loadTitles() {
   return titlesLoading;
 }
 
+// The Transcript tab's note opens with this tag.
 const AI_BADGE = html`<a class="ai-badge" href="#/system-card">AI-generated · how it's checked</a>`;
-// "What just happened?" under a finished answer: a collapsed line that opens to a plain account of the run, written by
-// code from the run's own events (js/narrate.js), never by a model.
-function addNarration(agentMsg, run) {
-  const text = narrateRun([run.meta, ...shownEvents(run)].filter(Boolean));
-  agentMsg.querySelector('.wjh')?.remove();
-  if (!text) return;
-  const d = document.createElement('details');
-  d.className = 'wjh';
-  d.innerHTML = html`<summary>What just happened</summary><p>${text}</p>`;
-  follow(messagesEl, () => agentMsg.querySelector('.msg-foot').after(d));
-}
-// One pill for the judge's checks on this answer (the same checks as its Judge report), instead of raw scores.
-function checksPill(run) {
+// "What just happened?" in a finished answer's meta line: a collapsed toggle that opens to a plain account of the run,
+// written by code from the run's own events (js/narrate.js), never by a model.
+const narrationOf = run => narrateRun([run.meta, ...shownEvents(run)].filter(Boolean));
+// The answer's one verdict, in its header ("agent · ✓ 4 checks passed"): the judge's checks on this answer (the same
+// checks as its Judge report) when it passed, else the gate's verdict in js/verdict.js's words. It opens the Judge
+// report. "recorded" stays in the header: a suggested question replays a run that wasn't made for this visitor.
+function verdictPill(run, judge) {
+  const v = gateVerdict(judge);
   const checks = answerChecks(run);
-  if (!checks.length) return '';
   const bad = checks.filter(c => !c.ok).length;
-  const text = bad ? `${bad} of ${plural(checks.length, 'check')} flagged` : `${plural(checks.length, 'check')} passed`;
-  return html`<button type="button" class="checks-pill ${bad ? 'is-flag' : 'is-pass'}" aria-label="${text}: open the Judge report"><span aria-hidden="true">${bad ? '⚑' : '✓'}</span> ${text}</button>`;
+  const counted = !checks.length ? '' : bad ? `${bad} of ${plural(checks.length, 'check')} flagged` : `${plural(checks.length, 'check')} passed`;
+  const [mark, text, ok] = v === 'passed' ? (counted ? [bad ? '⚑' : '✓', counted, !bad] : ['✓', 'Judge passed', true])
+    : v === 'withheld' ? ['⚑', `withheld${bad ? ` · ${counted}` : ''}`, false]
+    : ['⚑', VERDICTS[v].tag.replace(/^\S+\s/, ''), false];
+  return html`<button type="button" class="checks-pill verdict-tag ${ok ? 'is-pass' : 'is-flag'}" aria-label="${text.replace(' · ', ', ')}: open the Judge report"><span aria-hidden="true">${mark}</span> ${text}</button>`;
 }
+const headHtml = (run, judge) => html`agent · ${run.mode === 'recorded' ? 'recorded · ' : ''}${verdictPill(run, judge)}`;
+
+// The meta line's items, each with the "·" that follows it; a "·" hides when the next item wrapped onto a new line.
+const metaItems = items => items.filter(Boolean).map((it, i, all) => html`<span class="mi">${it}${i < all.length - 1 ? html`<span class="md" aria-hidden="true"> ·</span>` : ''}</span> `);
+function syncDots(row) {
+  const items = [...row.querySelectorAll(':scope > .mi')];
+  items.forEach((it, i) => it.querySelector('.md')?.classList.toggle('is-wrapped', i < items.length - 1 && items[i + 1].getClientRects()[0]?.top > it.getClientRects()[0]?.top + 2));
+}
+const dotsObserver = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => syncDots(e.target))) : null;
+
+// Under a finished answer, one quiet meta line: "5 sources ▸ · 9.45 s · trace → · AI-generated · how it's checked ·
+// What just happened ▾". The sources and the narration open below it.
 function finishMessage(agentMsg, run) {
   const { total, judge } = runStats(run);
   const answer = shownEvents(run).find(e => e.type === 'answer');
   const cites = judge?.gate?.citations ?? answer?.citations ?? [];   // after a redaction, only the kept sentences' sources
-  const hadFocus = agentMsg.querySelector('.msg-foot').contains(document.activeElement);
+  const foot = agentMsg.querySelector('.msg-foot');
+  const hadFocus = foot.contains(document.activeElement);
+  const story = narrationOf(run);
+  const ai = answer && answer.ai_generated !== false && judge?.gate?.passed && !judge.gate.declined;
   loadTitles();
   follow(messagesEl, () => {
-    // Phones get the sources behind one "N sources" toggle; the tags inside are small and wrap.
-    const tags = cites.map(c => html`<button type="button" class="cite" data-id="${c}" title="Show this source in the trace">${citeTitle(c)}</button>`);
-    agentMsg.querySelector('.msg-foot').innerHTML = html`${
-      !cites.length ? html`<span class="muted">no sources</span>`
-        : WIDE.matches ? tags
-        : html`<details class="srcs"><summary>${cites.length} source${cites.length > 1 ? 's' : ''}</summary><span class="srcs-list">${tags}</span></details>`}<span class="muted">${run.mode === 'recorded' ? `recorded run · ${fmtMs(total)}` : fmtMs(total)}</span>${
-      judge ? checksPill(run) : ''}<button type="button" class="to-trace">trace →</button>${
-      answer && answer.ai_generated !== false && judge?.gate?.passed && !judge.gate.declined ? AI_BADGE : ''}${
-      run.mode === 'recorded' && judge?.gate?.passed && !judge.gate.declined ? html`<button type="button" class="msg-mail" data-open="contact">Email Peter</button>` : ''}`;
+    agentMsg.querySelectorAll('.srcs-list, .wjh-p').forEach(n => n.remove());
+    foot.classList.add('msg-meta');
+    foot.innerHTML = html`${metaItems([
+      cites.length ? html`<button type="button" class="srcs-t" aria-expanded="false" aria-controls="${run.id}-srcs">${plural(cites.length, 'source')}</button>` : html`<span class="muted">no sources</span>`,
+      html`<span class="muted">${fmtMs(total)}</span>`,
+      html`<button type="button" class="to-trace">trace →</button>`,
+      ai ? html`<span class="muted">AI-generated · </span><a class="ai-badge" href="#/system-card">how it's checked</a>` : null,
+      story ? html`<button type="button" class="wjh-t" aria-expanded="false" aria-controls="${run.id}-wjh">What just happened</button>` : null,
+    ])}`;
+    const panels = html`${cites.length ? html`<div class="srcs-list" id="${run.id}-srcs" hidden>${cites.map(c => html`<button type="button" class="cite" data-id="${c}" title="Show this source in the trace">${citeTitle(c)}</button>`)}</div>` : ''}${
+      story ? html`<p class="wjh-p" id="${run.id}-wjh" hidden>${story}</p>` : ''}`;
+    foot.insertAdjacentHTML('afterend', panels);
   });
+  syncDots(foot);
+  dotsObserver?.observe(foot);
   if (hadFocus) agentMsg.querySelector('.to-trace').focus({ preventScroll: true });
-  addNarration(agentMsg, run);
   if (run.attack) return;   // a Break the Gate run reports its result in its attack card
   if (isReleased({ judge, answer, attack: run.attack })) {
     if (NEXT_DATA) offerNext(agentMsg, run, cites, NEXT_DATA);
@@ -610,7 +635,6 @@ function offerNext(agentMsg, run, cites, entries) {
   row.className = 'next';
   row.innerHTML = html`${qs.length ? html`<span class="next-h">${NEXT_COPY.label}</span>${qs.map(q => html`<button type="button" class="next-q" data-q="${q}">${q}</button>`)}` : ''}${
     step.show ? html`<button type="button" class="next-talk" data-open="contact" data-topic="${topic.id}" data-prefill="${contactPrefill(topic.topic)}">${NEXT_COPY.talk} <span aria-hidden="true">→</span></button>` : ''}`;
-  if (step.show) agentMsg.querySelector('.msg-mail')?.remove();   // one way to reach Peter per answer
   follow(messagesEl, () => agentMsg.appendChild(row));
 }
 
@@ -707,15 +731,14 @@ async function settleAnswer(agentMsg, run, judge) {
     }
     if (v === 'declined' && !run.attack) {
       // The gate stripped a draft that answered a planted claim; code released the fixed decline instead.
-      tag.textContent = `agent · ${run.mode} · canned decline`;
+      tag.innerHTML = headHtml(run, judge);
       agentMsg.querySelector('.body').insertAdjacentHTML('beforeend',
         html`<p class="redacted-note">The question asserted something the knowledge base doesn't record. The gate removed the draft's sentences about it, so this fixed reply is shown instead.</p>`);
       return;
     }
     // An attack's verdict is the attack result (Blocked / Got through), shown when it arrives, never "Judge passed".
-    // Otherwise the tag follows js/verdict.js: "Judge passed" only when every gating metric passed.
-    tag.innerHTML = run.attack ? html`agent · ${run.mode} · attack`
-      : html`agent · ${run.mode} · <span class="verdict-tag ${v === 'passed' ? 'is-pass' : 'is-flag'}">${VERDICTS[v].tag}</span>`;
+    // Otherwise the header carries the one verdict (verdictPill, following js/verdict.js).
+    tag.innerHTML = run.attack ? html`agent · ${run.mode} · attack` : headHtml(run, judge);
     if (v === 'flagged') {
       const rel = judge.scores.find(s => s.metric === 'relevance');
       agentMsg.querySelector('.body').insertAdjacentHTML('beforeend',
@@ -731,7 +754,7 @@ async function settleAnswer(agentMsg, run, judge) {
   // A recorded withheld draft stays inspectable in the trace, collapsed; a live one was never sent.
   tuckWithheldDraft(run);
   agentMsg.classList.add('withheld');
-  tag.textContent = `agent · ${run.mode} · withheld`;
+  tag.innerHTML = run.attack ? html`agent · ${run.mode} · withheld` : headHtml(run, judge);
   agentMsg.querySelector('.body').innerHTML = withheldHtml(judge);
 }
 /** The withheld notice as markup (js/verdict.js withheldNotice), for the Ask page and the mock interview player. */
@@ -1273,7 +1296,7 @@ jrEl.addEventListener('click', e => {
   document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
 });
 
-// 👍/👎 on a released live answer, next to its checks pill (js/feedback.js). "Suggest this as a test case" is offered
+// 👍/👎 on a released live answer, at the end of its meta line (js/feedback.js). "Suggest this as a test case" is offered
 // only when the server signed this run's question into the reference (keeping questions as tests is switched on), and
 // only after a thumbs-down; it keeps the question under the quarantine rules (api/src/quarantine.js). Suggested
 // (recorded) answers replay runs that weren't made for this visitor, so they get no thumbs.
@@ -1286,8 +1309,7 @@ function showFeedback(agentMsg, run) {
   mountRating({
     id: run.id,
     place: (row, menu) => {
-      const pill = foot.querySelector('.checks-pill');
-      if (pill) pill.after(row); else foot.append(row);
+      foot.append(row);
       foot.after(menu);
     },
     send: c => postFeedback({ mode: 'answer', ref, vote: c.vote, ...(c.reason ? { reason: c.reason } : {}), ...(c.suggest ? { quarantine: true, question: run.question } : {}) }),
@@ -1479,10 +1501,18 @@ async function showRunView(run, view) {
   }
   panel.focus({ preventScroll: true });
 }
-// The Answer box: the run's answer in the chat, scrolled into view, focused for screen readers and briefly outlined.
-function spotlightAnswer(run) {
+// The Answer box: the run's released answer in the chat, scrolled into view, focused for screen readers and briefly
+// outlined. It waits for the answer to show (a live run may still be streaming). On desktop the chips first shrink to
+// their one row, as they do after a first answer, so the answer opens at the top of the chat with room under it
+// instead of in a strip below the full chip list beside a trace that's still replaying.
+async function spotlightAnswer(run) {
   const msg = messagesEl.querySelector(`.msg.agent[data-run="${CSS.escape(run.id)}"]`);
-  if (!msg) return;
+  if (!msg || !(await answerShown(msg)) || !msg.isConnected) return;
+  if (WIDE.matches && !document.body.classList.contains('chips-compact')) {
+    document.body.classList.add('chips-compact');
+    await frame();
+    chipToStart(document.querySelector('.chip[aria-current]'));
+  }
   if (WIDE.matches) pinAnswer(msg);
   else msg.scrollIntoView({ ...motion(), block: 'start' });
   if (!msg.hasAttribute('tabindex')) {
@@ -1494,4 +1524,14 @@ function spotlightAnswer(run) {
   void msg.offsetWidth;
   msg.classList.add('is-spotlit');
   setTimeout(() => msg.classList.remove('is-spotlit'), 2000);
+}
+// Resolves true once the message shows its answer (or the notice that replaced it), false if it's gone or 60 s pass.
+function answerShown(msg) {
+  const done = () => !msg.isConnected || !msg.querySelector('.body .thinking');
+  if (done()) return Promise.resolve(msg.isConnected);
+  return new Promise(res => {
+    const mo = new MutationObserver(() => { if (done()) { mo.disconnect(); clearTimeout(t); res(msg.isConnected); } });
+    const t = setTimeout(() => { mo.disconnect(); res(false); }, 60000);
+    mo.observe(msg, { childList: true, subtree: true });
+  });
 }

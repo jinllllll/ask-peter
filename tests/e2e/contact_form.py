@@ -4,7 +4,7 @@ Desktop and mobile:
 - the header button opens an accessible dialog; empty fields show errors and send nothing; a valid form posts JSON
   (kind, fields, empty honeypot, the signed form-start token, page context) no sooner than 3 s after the token was
   issued and shows "Sent"; a 429 shows the daily limit; an expired token is refreshed and the form resent once
-- a suggested (recorded) answer ends with an "Email Peter" link that opens the same dialog
+- a suggested (recorded) answer has no "Email Peter" link of its own; the header's still opens the dialog
 - Feedback: the GitHub issue link points at the right issue form with a URL-encoded prefill (question, run id,
   page, browser, viewport, site version); "Send privately" posts kind "feedback" with the run context
 - no page errors and no CSP violations (the local server sends the production CSP from staticwebapp.config.json)
@@ -119,11 +119,12 @@ def scenario(pg, name, wide):
     check(posts[-1]['t'] - tokens[-1] >= 3.0, f'{name}: the resend waits 3 s for the new token ({posts[-1]["t"] - tokens[-1]:.1f} s)')
     pg.keyboard.press('Escape')
 
-    # The link after a suggested answer
+    # After a suggested answer: no per-answer "Email Peter" link (the header's and "Talk to Peter about this" remain)
     pg.locator('.chip').first.click()
-    pg.wait_for_selector('.msg.agent .msg-mail', timeout=60000)
-    pg.locator('.msg.agent .msg-mail').first.click()
-    check(dlg.is_visible() and pg.locator('#cf-title').inner_text() == 'Email Peter', f'{name}: "Email Peter" after a suggested answer opens the dialog')
+    pg.wait_for_selector('.msg.agent .msg-meta .to-trace', timeout=60000)
+    check(pg.locator('.msg.agent .msg-mail, .msg.agent .msg-foot [data-open="contact"]').count() == 0, f'{name}: a suggested answer has no "Email Peter" link of its own')
+    pg.locator('.head-r [data-open="contact"]').click()
+    check(dlg.is_visible() and pg.locator('#cf-title').inner_text() == 'Email Peter', f'{name}: the header\'s "Email Peter" still opens the dialog after an answer')
     pg.keyboard.press('Escape')
 
     # Feedback → GitHub issue (prefilled) and → Send privately

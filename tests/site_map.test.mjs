@@ -21,13 +21,13 @@ test('the committed map is valid: four boxes in flow order, the approved copy, a
 test("the Judge caption is the System card's generated stat, never typed; its tooltip is the lead with its eval date", () => {
   const judge = MAP.nodes.find(n => n.id === 'judge');
   assert.deepEqual(judge.caption, { stat: 'headline.short' });
-  assert.match(CARD.headline.short, /^\d+\/\d+ planted claims passed$/);
+  assert.match(CARD.headline.short, /^\d+ of \d+ got through$/);
   assert.ok(!/\d/.test(JSON.stringify(MAP.nodes.map(n => n.caption))), 'no number typed into a caption');
   const tip = textOf(judge.tip, CARD);
   assert.ok(tip.includes(CARD.headline.lead.text) && tip.includes(CARD.headline.ran), tip);
-  // Another card, another stat: the caption follows the data.
-  const other = { headline: { ...CARD.headline, short: '2/150 planted claims passed' } };
-  assert.match(String(siteMapHtml(MAP, other)), /2\/150 planted claims passed/);
+  // Another card, another stat: the caption follows the data, its "N of M" kept on one line (never broken mid-number).
+  const other = { headline: { ...CARD.headline, short: '2 of 150 got through' } };
+  assert.match(String(siteMapHtml(MAP, other)), /<p class="sm-cap" id="sm-cap-judge"><span class="sm-nb">2 of 150<\/span> got through<\/p>/);
 });
 
 test('actions: only the allowlist parses', () => {
@@ -66,6 +66,8 @@ test('markup: escaped, no inline style or script, arrows hidden from screen read
   const ask = String(siteMapHtml(MAP, CARD, { where: 'ask', idp: 'sm-ask' }));
   assert.ok(!/\sstyle=|\son[a-z]+=|<script|javascript:/i.test(ask), 'no inline style, handler or script (CSP)');
   assert.equal(ask.match(/<button type="button" class="sm-box"/g).length, 4);
+  assert.equal(ask.match(/<span class="sm-go" aria-hidden="true"><svg /g).length, 4, 'each box has its drawn ▶ mark, hidden from screen readers');
+  assert.ok(!ask.includes('↗'), 'no ↗ marks');
   assert.equal(ask.match(/<span class="sm-arrow" aria-hidden="true">→<\/span>/g).length, 3);
   assert.match(ask, /<ol class="sm-flow">/);
   assert.match(ask, /data-proof-goto="incident-log"/);

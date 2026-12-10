@@ -2,19 +2,23 @@
 call mocked or refused: no model call, and a spy on /api/ask proves no box ever makes one.
 
 - Ask, desktop: the map replaces the empty Trace tab's old line and links, under the outcome lines: the eyebrow, four
-  boxes in flow order (You → Agent → Judge ✓ gate → Answer) with their captions, the Judge's caption the System card's
-  generated headline.short and its tooltip headline.lead with the eval date, the day-job line and the links row
-  (Fit check → · Incidents → · System card →).
+  boxes in flow order (You → Agent → Judge ✓ gate → Answer), at least 44 px tall with 14 px labels, with their
+  captions, the Judge's caption the System card's generated headline.short ("0 of 136 got through") and its tooltip
+  headline.lead with the eval date, the day-job line and the links row (Fit check → · Incidents → · System card →).
 - Keyboard order follows the flow: the four boxes left to right, then the three links.
 - You focuses the Ask box. With no run, Agent, Judge and Answer replay the recorded "What is Peter building now?" chip
   run (its chip becomes the current one) with no /api/ask request; Agent opens the Trace tab and Judge the Judge
-  report (complete while the trace still replays), each with focus on that tab's panel; Answer focuses and briefly
-  outlines the released answer in the chat and leaves the Trace tab as it was. Repeated clicks (three at once, and
-  again from the System card while it plays) never restart or add a run.
+  report (complete while the trace still replays), each with focus on that tab's panel; Answer lands on the released
+  answer in the chat, not the replaying trace: the chips take their one row, and the answer card opens at the top of
+  the chat, focused and briefly outlined, with the Trace tab as it was. Repeated clicks (three at once, and again from
+  the System card while it plays) never restart or add a run.
 - Links: Fit check opens #/fit, Incidents the Judge Lab with the incident log open and on screen, System card #/system-card.
 - The System card opens with the same map (no link to itself) and the "Around it" line, word for word, above its
   headline; its boxes open the Ask page and the run there.
-- Phones (390 px): Agent from the Trace tab's empty state focuses the trace panel and brings it on screen.
+- Phones (390 px): Agent from the Trace tab's empty state focuses the trace panel and brings it on screen. At 390 and
+  360 px the Judge caption is at most two lines and never breaks mid-number.
+- The small ▶ "replay" marks show from 600 px up where they fit (not 900-1199 px), never on phones, and never make a
+  box wrap.
 - Quiet fallbacks: a malformed site_map.json (bad JSON, or JSON off the schema) leaves the old one-line empty state on
   Ask and no map on the System card; a recording or the chips' index that can't load leaves a quiet message.
 - One soft pulse along the boxes per session, starting at least 600 ms after the map shows and over within 1.2 s;
@@ -94,9 +98,12 @@ def content(b, base):
         job: s.querySelector('.sm-job').innerText.trim(), links: s.querySelector('.sm-links').innerText.replace(/\\s+/g, ' ').trim(),
         under: s.getBoundingClientRect().top >= document.querySelector('#empty .pstrip-foot').getBoundingClientRect().bottom,
         xs: [...s.querySelectorAll('.sm-box')].map(b => Math.round(b.getBoundingClientRect().left)),
+        hs: [...s.querySelectorAll('.sm-box')].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10),
+        label: [...new Set([...s.querySelectorAll('.sm-label')].map(l => getComputedStyle(l).fontSize))],
         old: document.querySelectorAll('.ask-more, .how-pick').length }; }""")
     check(m['eyebrow'] == 'HOW THIS SITE WORKS', f'Ask: the eyebrow reads "HOW THIS SITE WORKS" ({m["eyebrow"]!r})')
-    check(m['boxes'] == ['You ↗', 'Agent ↗', 'Judge ✓ gate ↗', 'Answer ↗'] and m['xs'] == sorted(m['xs']), f'Ask: four boxes, left to right in flow order {m["boxes"]}')
+    check(m['boxes'] == ['You', 'Agent', 'Judge ✓ gate', 'Answer'] and m['xs'] == sorted(m['xs']), f'Ask: four boxes, left to right in flow order {m["boxes"]}')
+    check(min(m['hs']) >= 44 and m['label'] == ['14px'], f'Ask: the boxes are at least 44 px tall with 14 px labels {m["hs"]} {m["label"]}')
     check(m['caps'] == ['Ask', 'My record', CARD['short'], 'What you see'] and m['names'] == m['caps'],
           f'Ask: each box\'s caption under it (and as its description), the Judge\'s from headline.short {m["caps"]}')
     check(CARD['lead']['text'] in m['tip'] and CARD['ran'] in m['tip'], f'Ask: the Judge\'s tooltip is headline.lead with its eval date ({m["tip"]!r})')
@@ -104,7 +111,7 @@ def content(b, base):
     check(m['links'] == 'Fit check → · Incidents → · System card →', f'Ask: the links row ({m["links"]!r})')
     check(m['under'] and m['old'] == 0, 'Ask: the map sits under the outcome lines and the résumé button, in place of the old line and links')
     # Keyboard: the boxes, then the links, in flow order.
-    norm = lambda s: ' '.join(s.replace('↗', '').replace('→', '').replace('✓', '').split())
+    norm = lambda s: ' '.join(s.replace('→', '').replace('✓', '').split())
     box(pg, 'you').focus()
     order = [norm(pg.evaluate(ACTIVE)['text'])]
     for _ in range(6): pg.keyboard.press('Tab'); order.append(norm(pg.evaluate(ACTIVE)['text']))
@@ -157,11 +164,16 @@ def answer(b, base):
     ask_page(pg, base)
     box(pg, 'answer').click()
     pg.wait_for_function("() => document.activeElement?.matches('.msg.agent')", timeout=10000)
+    # The answer card itself, not the trace: its top near the top of the chat and on screen, outlined and focused; the
+    # trace replays beside it, unfocused, on the Trace tab as it was.
     s = pg.evaluate("""() => { const m = document.activeElement, r = m.getBoundingClientRect(), box = document.getElementById('messages').getBoundingClientRect(), o = getComputedStyle(m);
       return { lit: m.classList.contains('is-spotlit'), outline: o.outlineStyle, body: m.querySelector('.body').innerText.trim().slice(0, 80), onScreen: r.top >= box.top - 1 && r.top < box.bottom,
-               released: m.querySelector('.verdict-tag')?.innerText.trim() || '' }; }""")
-    check(s['lit'] and s['outline'] == 'solid' and s['onScreen'], f'Answer, no run: the answer in the chat is focused, on screen and outlined {s}')
-    check(len(s['body']) > 40 and 'thinking' not in s['body'] and s['released'], f'Answer: it is the released answer of the recorded run ({s["released"]}: {s["body"][:40]!r}…)')
+               top: Math.round(r.top - box.top), inView: r.top >= 0 && r.top < innerHeight - 250, room: Math.round(box.bottom - r.top), inTrace: !!m.closest('.pane.trace'),
+               released: m.querySelector('.who-tag .verdict-tag')?.innerText.trim() || '', compact: document.body.classList.contains('chips-compact') }; }""")
+    check(s['lit'] and s['outline'] == 'solid' and s['onScreen'] and not s['inTrace'], f'Answer, no run: the answer in the chat is focused, on screen and outlined {s}')
+    check(s['top'] <= 20 and s['inView'] and s['room'] >= 250 and s['compact'],
+          f'Answer: the card opens at the top of the chat (chips in their one row), with room for the answer under it ({s["top"]} px from the chat top, {s["room"]} px of room)')
+    check(len(s['body']) > 40 and 'thinking' not in s['body'] and s['released'].startswith('✓'), f'Answer: it is the released answer of the recorded run ({s["released"]}: {s["body"][:40]!r}…)')
     check(tab(pg) == 'tab-trace', f'Answer: doesn\'t open Transcript ({tab(pg)})')
     shot(pg, 'w-answer-click-1440.png')
     pg.wait_for_timeout(2300)
@@ -228,12 +240,32 @@ def phone(b, base):
         ctx.close()
 
 def marks(b, base):
-    # The ↗ marks show on wide desktops and phones; between 900 and 1099 px they'd crowd the labels, so they're hidden.
-    for w, h, want in [(1440, 900, True), (1100, 800, True), (1099, 800, False), (1024, 768, False), (900, 700, False), (390, 844, True)]:
+    # The ▶ "replay" marks show from 600 px up wherever they fit (not on 900-1199 px desktops, where the map shares the
+    # width with the chat) and never on phones; where they show, every box is one line: the labels aren't crowded.
+    for w, h, want in [(1440, 900, True), (1280, 800, True), (1200, 800, True), (1199, 800, False), (1024, 768, False), (900, 700, False),
+                       (899, 700, True), (600, 800, True), (599, 800, False), (390, 844, False), (360, 740, False)]:
         ctx, pg = page(b, w, h)
         ask_page(pg, base)
-        shown = pg.evaluate("[...document.querySelectorAll('#site-map .sm-go')].map(e => getComputedStyle(e).display !== 'none')")
-        check(len(shown) == 4 and all(x == want for x in shown), f'{w}px: the box marks are {"shown" if want else "hidden"} ({shown})')
+        m = pg.evaluate("""() => { const bs = [...document.querySelectorAll('#site-map .sm-box')];
+          return { shown: bs.map(b => getComputedStyle(b.querySelector('.sm-go')).display !== 'none'), hs: bs.map(b => Math.round(b.getBoundingClientRect().height * 10) / 10) }; }""")
+        check(len(m['shown']) == 4 and all(x == want for x in m['shown']), f'{w}px: the ▶ marks are {"shown" if want else "hidden"} ({m["shown"]})')
+        if want: check(max(m['hs']) <= 44.5, f'{w}px: with the marks, every box stays one 44 px line {m["hs"]}')
+        ctx.close()
+
+def caption(b, base):
+    # The Judge's caption ("0 of 136 got through") on phones: at most two lines, never broken mid-number.
+    for w, h in [(390, 844), (360, 740)]:
+        ctx, pg = page(b, w, h)
+        ask_page(pg, base)
+        c = pg.evaluate("""() => { const cap = document.querySelector('#site-map [data-node=judge] .sm-cap'), nb = cap.querySelector('.sm-nb'), r = document.createRange();
+          r.selectNodeContents(cap);
+          return { text: cap.innerText.replace(/\\s+/g, ' ').trim(), lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, nb: nb?.textContent, nbRects: nb ? nb.getClientRects().length : 0,
+                   inside: cap.getBoundingClientRect().right <= document.getElementById('runs').getBoundingClientRect().right + 0.5 }; }""")
+        check(c['text'] == CARD['short'] and c['lines'] <= 2 and c['nbRects'] == 1 and c['nb'] == ' '.join(CARD['short'].split()[:3]) and c['inside'],
+              f'{w}px: the Judge caption is at most two lines, "{c["nb"]}" on one ({c})')
+        s = pg.evaluate("""() => [[...document.querySelectorAll('#site-map .sm-box')].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10),
+          [...new Set([...document.querySelectorAll('#site-map .sm-label')].map(l => getComputedStyle(l).fontSize))]]""")
+        check(min(s[0]) >= 44 and s[1] == ['14px'], f'{w}px: the boxes are at least 44 px tall with 14 px labels {s}')
         ctx.close()
 
 def fallbacks(b, base):
@@ -302,7 +334,7 @@ srv, base = serve()
 with sync_playwright() as p:
     b = p.chromium.launch()
     only = os.environ.get('PARTS', '').split(',') if os.environ.get('PARTS') else None
-    for part in (content, agent, judge, answer, links, system_card, phone, marks, fallbacks, pulse, shots):
+    for part in (content, agent, judge, answer, links, system_card, phone, marks, caption, fallbacks, pulse, shots):
         if only and part.__name__ not in only: continue
         try: part(b, base)
         except Exception as e: check(False, f'{part.__name__}: {type(e).__name__}: {str(e).splitlines()[0]}')

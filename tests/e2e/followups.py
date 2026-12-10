@@ -4,9 +4,10 @@
 Desktop and a 390 px phone, against the site served with the production CSP from staticwebapp.config.json:
 - a released recorded (chip) answer gets an "Ask next" row with two follow-up questions; clicking one puts it in the
   Ask box and focuses it without calling /api/ask
-- "Talk to Peter about this" shows under the second released answer (not the first), replaces that answer's
-  "Email Peter" link, opens the message form with "Re: <topic>" and a blank line in Message and no intent chosen,
-  counts the click with one beacon to /api/contact/click ({run, topic} only), and never replaces typed text
+- "Talk to Peter about this" shows under the second released answer (not the first); no answer has its own "Email
+  Peter" link (the header has it). The link opens the message form with "Re: <topic>" and a blank line in Message and
+  no intent chosen, counts the click with one beacon to /api/contact/click ({run, topic} only), and never replaces
+  typed text
 - live answers (mocked /api/ask NDJSON): a withheld and a declined answer get no row and no link even for a hiring
   question; a released one with a hiring question shows the link at once. With sendBeacon missing the click is still
   counted, and with DIRECT_EMAIL_LIVE on the link opens the email panel and "or send a message here" carries the topic
@@ -108,7 +109,8 @@ def recorded(pg, name, base, mobile):
     for c in dict.fromkeys(c1):
         if c in NEXT and len(want) < 2: want.append(NEXT[c]['questions'][0])
     check(a1.locator('.next-h').inner_text().strip() == 'Ask next' and qs == want, f'{name}: a released chip answer gets "Ask next" with one question from each of the first two cited entries ({qs})')
-    check(a1.locator('.next-talk').count() == 0 and a1.locator('.msg-mail').count() == 1, f'{name}: no "Talk to Peter" under the first answer; its "Email Peter" link stays')
+    check(a1.locator('.next-talk').count() == 0 and a1.locator('.msg-mail, .msg-foot [data-open="contact"]').count() == 0,
+          f'{name}: no "Talk to Peter" under the first answer, and no per-answer "Email Peter" link (the header has it)')
     users = pg.locator('.msg.user').count()
     a1.locator('.next-q').first.click()
     pg.wait_for_timeout(300)
@@ -126,7 +128,7 @@ def recorded(pg, name, base, mobile):
     run = a2.get_attribute('data-run')
     talk = a2.locator('.next-talk')
     check(talk.count() == 1 and ' '.join(talk.inner_text().split()) == 'Talk to Peter about this →', f'{name}: the second released answer shows "Talk to Peter about this →"')
-    check(a2.locator('.msg-mail').count() == 0, f'{name}: and not also "Email Peter" on that answer')
+    check(a2.locator('.msg-mail, .msg-foot [data-open="contact"]').count() == 0, f'{name}: and it is that answer\'s only way to reach Peter')
     c2 = cites_of(second['id'])
     q2 = [q.strip() for q in a2.locator('.next-q').all_inner_texts()]
     check(len(q2) == 2 and not {q.lower() for q in q2} & {first['question'].lower(), second['question'].lower()}, f'{name}: two follow-ups under the second answer, none already asked ({q2})')

@@ -1,6 +1,6 @@
 """Regression test: suggested questions never block the visitor, and a deploy is picked up without a hard refresh.
 
-A suggested question shows its recorded answer (text, sources, checks pill) within 500 ms of the click, on desktop
+A suggested question shows its recorded answer (text, sources, verdict) within 500 ms of the click, on desktop
 and at 390 px, while its trace replays beside it at the recorded pace, labeled "recorded run · replayed".
 Click chip A (chips must not move; a repeat click on A doesn't restart it), then chip B while A is still playing, let B finish, click all chips back to back, then type a
 question and press Ask. Every click must start a new run, no replaced run may stay "thinking"/"checking", the
@@ -9,9 +9,11 @@ intercepted (no model call, no cost) unless LIVE=1. A replaced run must leave a 
 pills must show titles, and on mobile the Ask page must not scroll sideways and source pills must be 44 px tall.
 
 Unless LIVE=1, a second pass intercepts /api/ask to check live-run states without any model call: Stop and the
-running clock, the daily spend cap message, the claim underlines and checks pill on a live answer, and a Break
-the Gate attack that reports inside its card. Every finished answer must show one "✓ N checks passed" pill (not raw
-scores) that opens its Judge report.
+running clock, the daily spend cap message, the claim underlines and verdict on a live answer, and a Break
+the Gate attack that reports inside its card. Every finished answer must carry one verdict, in its header ("agent ·
+recorded · ✓ N checks passed", not raw scores and no separate "Judge passed"), that opens its Judge report, and one
+quiet meta line under it (sources, time, trace, "AI-generated" as plain text, What just happened), with no per-answer
+"Email Peter".
 A third pass answers every /api call with a platform 503: the page must say the live agent is offline, a typed
 question must say so too, and suggested questions must still play.
 A fourth pass replays a chip and checks the Trace tab's span waterfall (rows while it streams, the critical path,
@@ -50,10 +52,21 @@ def check(cond, msg):
     print(('PASS ' if cond else 'FAIL ') + msg)
     if not cond: failures.append(msg)
 
-# The newest answer shows its text, its sources and its checks pill (not "thinking").
+# The newest answer shows its text, its sources and its verdict (not "thinking").
 SHOWN = """() => {
   const m = [...document.querySelectorAll('.msg.agent')].pop(), b = m?.querySelector('.body'), f = m?.querySelector('.msg-foot');
-  return !!b && !b.querySelector('.thinking') && b.innerText.trim().length > 40 && !!f?.querySelector('.checks-pill') && !!f.querySelector('.cite, .srcs');
+  return !!b && !b.querySelector('.thinking') && b.innerText.trim().length > 40 && !!m.querySelector('.who-tag .checks-pill') && !!f?.querySelector('.srcs-t');
+}"""
+# A finished answer's card: one verdict (in its header) and one meta line under the body, no per-answer "Email Peter",
+# and "AI-generated" as plain text (no pill). Every meta item stays whole on one line: nothing wraps into an orphan.
+CARD = """() => {
+  const m = [...document.querySelectorAll('.msg.agent')].pop(), head = m.querySelector('.who-tag'), meta = m.querySelectorAll('.msg-foot');
+  const ai = [...m.querySelectorAll('.msg-meta .mi')].find(i => i.textContent.includes('AI-generated'));
+  const pillish = e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) > 0 || s.backgroundColor !== 'rgba(0, 0, 0, 0)'; };
+  return { head: head.innerText.replace(/\\s+/g, ' ').trim(), verdicts: m.querySelectorAll('.checks-pill, .verdict-tag').length, inHead: head.querySelectorAll('.checks-pill').length,
+    metas: meta.length, metaClass: meta[0]?.className, meta: meta[0]?.textContent.replace(/\\s+/g, ' ').trim(), mail: m.querySelectorAll('.msg-mail, .msg-foot [data-open="contact"]').length,
+    judgePassed: m.innerText.includes('Judge passed'), aiPill: !ai || pillish(ai) || [...ai.children].some(pillish),
+    split: [...m.querySelectorAll('.msg-meta .mi')].filter(i => new Set([...i.getClientRects()].map(r => Math.round(r.top))).size !== 1).map(i => i.textContent.trim()) };
 }"""
 # Times the next chip click in the page itself: from the click to the first frame that shows the recorded answer
 # (window.__answerMs).
@@ -119,10 +132,16 @@ def scenario(pg, name):
               f'{name}: the finished answer opens at its top, not its last lines ({round(ans["y"] - box["y"])} px from the box top)')
     check(len({round(c.bounding_box()['y']) for c in chips.all()}) == 1, f'{name}: after the first answer the chips shrink to one row')
     foot = pg.locator('.msg.agent').last.locator('.msg-foot')
-    pill = foot.locator('.checks-pill')
+    pill = pg.locator('.msg.agent').last.locator('.who-tag .checks-pill')
     ptxt = ' '.join(pill.inner_text().split()) if pill.count() == 1 else ''
     check(re.fullmatch(r'✓ \d+ checks? passed', ptxt) and 'groundedness' not in foot.inner_text(),
-          f'{name}: the answer shows one "✓ N checks passed" pill, not raw scores ({ptxt!r})')
+          f'{name}: the answer shows one "✓ N checks passed" verdict, not raw scores ({ptxt!r})')
+    c = pg.evaluate(CARD)
+    check(c['verdicts'] == 1 and c['inHead'] == 1 and re.fullmatch(r'agent · recorded · ✓ \d+ checks? passed', c['head']) and not c['judgePassed'],
+          f'{name}: one verdict, in the header: "agent · recorded · ✓ N checks passed", no separate "Judge passed" ({c["head"]!r})')
+    check(c['metas'] == 1 and 'msg-meta' in c['metaClass'] and re.fullmatch(r'\d+ sources? · [\d.]+ m?s · trace → · AI-generated · how it\'s checked · What just happened', c['meta']),
+          f'{name}: one quiet meta line under the body ({c["meta"]!r})')
+    check(c['mail'] == 0 and not c['aiPill'] and not c['split'], f'{name}: no per-answer "Email Peter", "AI-generated" is plain text, no meta item split over two lines {c["split"]}')
     if ptxt:
         pill.click(); pg.wait_for_timeout(300)
         ok = pg.locator('#calibration .jr-check.is-ok').count()
@@ -151,13 +170,14 @@ def scenario(pg, name):
         check('asked 5 live questions this hour' in txt and 'about 1 min' in txt and 'Suggested questions still work' in txt,
               f'{name}: the hourly limit message matches "5 questions an hour" ({txt[:90]!r})')
     check(pg.locator('.msg.agent.stopped, .stopped-line').count() == 0, f'{name}: no "stopped" notes pile up from replaced questions')
-    check(pg.locator('.msg-foot .cite').count() == 0 or 'cs-' not in ' '.join(pg.locator('.msg-foot .cite').all_inner_texts()),
+    check(pg.locator('.srcs-list .cite').count() == 0 or 'cs-' not in ' '.join(pg.locator('.srcs-list .cite').all_text_contents()),
           f'{name}: source pills show titles, not entry ids')
     if name == 'mobile':
-        toggle = pg.locator('.msg-foot .srcs > summary').first
-        check(toggle.count() and toggle.bounding_box()['height'] >= 44, f'{name}: sources sit behind one "N sources" toggle, a 44 px target')
+        toggle = pg.locator('.msg-foot .srcs-t').first
+        check(toggle.count() and toggle.bounding_box()['height'] >= 44 and toggle.get_attribute('aria-expanded') == 'false',
+              f'{name}: sources sit behind one collapsed "N sources" toggle, a 44 px target')
         toggle.click(); pg.wait_for_timeout(200)
-        cites = [round(b['height']) for b in (c.bounding_box() for c in pg.locator('.msg-foot .srcs[open] .cite').all()) if b]
+        cites = [round(b['height']) for b in (c.bounding_box() for c in pg.locator('.srcs-list:not([hidden]) .cite').all()) if b]
         check(cites and 24 <= min(cites) and max(cites) <= 40, f'{name}: opened source tags are small but tappable ({min(cites) if cites else None}-{max(cites) if cites else None} px)')
         for tab in ['#tab-trace', '#tab-transcript']:
             pg.locator(tab).click(); pg.wait_for_timeout(300)
@@ -273,11 +293,11 @@ def mocked(b, name, kw):
     pg.unroute('**/api/ask')
     pg.route('**/api/ask', lambda r: r.fulfill(status=200, content_type='application/x-ndjson', body=OFF_TARGET_RUN))
     pg.locator('#q').fill('What is the weather like?'); pg.locator('#ask button').last.click()
-    pg.wait_for_selector('.msg.agent.withheld .checks-pill', timeout=10000); pg.wait_for_timeout(300)
+    pg.wait_for_selector('.msg.agent.withheld .who-tag .checks-pill', timeout=10000); pg.wait_for_timeout(300)
     last = pg.locator('.msg.agent').last
     txt, ptxt = last.inner_text(), ' '.join(last.locator('.checks-pill').inner_text().split())
-    check("didn't answer the question" in txt and 'Judge passed' not in txt and 'withheld' in txt and ptxt.startswith('⚑'),
-          f'{name}: low relevance withholds with a "didn\'t answer the question" note and a flagged checks pill ({txt[:70]!r}, {ptxt!r})')
+    check("didn't answer the question" in txt and 'Judge passed' not in txt and ptxt.startswith('⚑ withheld · ') and last.locator('.checks-pill').count() == 1,
+          f'{name}: low relevance withholds with a "didn\'t answer the question" note and one flagged verdict in the header ({txt[:70]!r}, {ptxt!r})')
     check('Judge passed' not in pg.locator('#sr-status').inner_text(), f'{name}: the status line never says "Judge passed" for a withheld answer')
     check(not errors, f'{name}: no page errors in the mocked runs {errors[:2]}')
     pg.close()

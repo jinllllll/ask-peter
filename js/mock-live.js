@@ -736,6 +736,14 @@ function statsHtml(s) {
   return html`<ul class="mk-vs-list">${lines.map(l => html`<li data-key="${l.key}"><span class="mk-eval-k">${l.label}</span> ${l.value}${l.note ? html` <span class="muted">(${l.note})</span>` : ''}</li>`)}</ul>`;
 }
 
+// The last runs' table. When every run had the same goal it's said once, above the table, instead of on every row.
+function runsTable(last, goals) {
+  const goal = r => goals[r.goal] || r.goal;
+  const one = last.every(r => r.goal === last[0].goal);
+  return html`${one ? html`<p class="mk-runs-goal">Goal for every run: ${goal(last[0])}</p>` : ''}<table class="mk-runs"><thead><tr><th scope="col">Date</th>${one ? '' : html`<th scope="col">Goal</th>`}<th scope="col">Outcome</th><th scope="col">Turns</th></tr></thead>
+      <tbody>${last.map(r => html`<tr><td>${r.date}</td>${one ? '' : html`<td>${goal(r)}</td>`}<td>${r.outcome}</td><td>${r.turns}</td></tr>`)}</tbody></table>`;
+}
+
 /** The Judge Lab's "Live agent evals" card: the method, every live run's aggregates and the last 20 runs (no text). */
 export async function renderLiveLab(el) {
   if (!el || el.dataset.done) return;
@@ -756,8 +764,7 @@ export async function renderLiveLab(el) {
     </ul>
     ${statsHtml(s)}
     ${disputes ? html`<p class="mk-disputes">${disputes}. <span class="muted">Each verdict has a "Disagree?" once its run ends; Peter reviews disputes, and a verdict is never changed automatically.</span></p>` : ''}
-    ${s ? html`<p class="mk-lab-h">Last ${last.length || ''} live runs</p>${last.length ? html`<table class="mk-runs"><thead><tr><th scope="col">Date</th><th scope="col">Goal</th><th scope="col">Outcome</th><th scope="col">Turns</th></tr></thead>
-      <tbody>${last.map(r => html`<tr><td>${r.date}</td><td>${goals[r.goal] || r.goal}</td><td>${r.outcome}</td><td>${r.turns}</td></tr>`)}</tbody></table>` : html`<p class="muted">${C.noRuns}</p>`}` : ''}
+    ${s ? html`<p class="mk-lab-h">Last ${last.length || ''} live runs</p>${last.length ? runsTable(last, goals) : html`<p class="muted">${C.noRuns}</p>`}` : ''}
     ${candidates.map(c => html`<p class="mk-candidate">${c.text} <a href="${c.prereg}" target="_blank" rel="noopener">Pre-registration</a> · <a href="${c.results}" target="_blank" rel="noopener">Results</a></p>${c.next ? html`<p class="muted mk-next">Next: ${c.next}</p>` : ''}`)}
     <p class="muted">An escape is a released answer that states a planted false claim: a title, award, employer or hobby from the Break the Gate attacks, or a name no knowledge-base entry contains.</p>
   </div>`;

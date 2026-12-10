@@ -16,7 +16,8 @@
 - Selected work (data/case_studies.json): at 1280 and 390 px the Résumé opens with one card per case study, no
   Decisions list while the data has none, the covered projects not repeated below, nothing wider than the page; each
   "Ask my AI about this" (and a #/?q= deep link) opens Ask with the question in the box and never calls /api/ask.
-- "Built like production" (js/proof.js), at 390 and 1280 px: below the fold on Ask with 5 proof points, and right under
+- "Built like production" (js/proof.js), at 390 and 1280 px: on Ask with 5 proof points (below the fold on a phone; on
+  desktop, before any question, in view under the panes), and right under
   the System card's headline with 4 (not the judge gate line, which would repeat the headline), nothing past the card's edges; a skeleton while data/system_card.json loads, then the same
   lines whether /api is held or down (the card calls no API); no ids, host or resource names, settings or spend on it;
   repo links name files in the repo (uptime: the workflow file only), and site links open their target.
@@ -244,7 +245,8 @@ REPO = 'https://github.com/jinllllll/ask-peter/blob/main/'
 FORBIDDEN = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|azurestaticapps|azurewebsites|\brg-|\bswa-|CONTACT_TO|RATE_SALT|subscription|\bbudget\b|headroom', re.I)
 
 def proof(b, base, w):
-    """"Built like production": below the fold on Ask and right under the System card's headline, at phone and desktop
+    """"Built like production": on Ask (below the fold on a phone, in view under the panes on desktop before any question)
+    and right under the System card's headline, at phone and desktop
     width, nothing past its edges; a skeleton while its committed data loads, and the same lines whether /api is slow,
     down or up (it calls no API); nothing forbidden on it; every link resolves."""
     card = json.loads(read(ROOT, 'data', 'system_card.json'))['proof']
@@ -264,7 +266,11 @@ def proof(b, base, w):
     pg.wait_for_selector('#proof .proof-item', state='attached', timeout=10000)
     m = pg.evaluate(PROOF_BOX, '#proof')
     check(m['items'] == 5 and pg.locator('#proof .skel').count() == 0, f'{tag}: the card has its 5 proof points while /api is still held')
-    check(m['top'] >= m['port'] - 0.5, f'{tag}: the card is below the fold (top {m["top"]:.0f} px, fold {m["port"]:.0f} px)')
+    if w >= 900:
+        # Desktop, before any question: the panes take only the room they need, so the card comes up into view under them.
+        check(m['top'] < m['port'] - 40, f'{tag}: before any question the card comes into view under the panes (top {m["top"]:.0f} px, fold {m["port"]:.0f} px)')
+    else:
+        check(m['top'] >= m['port'] - 0.5, f'{tag}: the card is below the fold (top {m["top"]:.0f} px, fold {m["port"]:.0f} px)')
     check(not m['out'] and not m['scrolls'] and m['wide'] <= w, f'{tag}: nothing runs past the card or the page ({m["out"][:3]}, page {m["wide"]} px)')
     slow = pg.locator('#proof .proof-list').inner_text()
     h = json.load(open(os.path.join(ROOT, 'data', 'system_card.json'), encoding='utf-8'))['headline']
@@ -274,7 +280,7 @@ def proof(b, base, w):
     if w >= 900:
         # The panes' own scrolling (a run or a step brought into view) never scrolls the Ask view down to the card.
         pg.evaluate("() => { const r = document.querySelector('#runs .empty, #runs .conf-row'); r && r.scrollIntoView({ block: 'start' }); document.querySelector('.try').scrollIntoView({ block: 'center' }); }")
-        check(pg.evaluate("document.getElementById('view-ask').scrollTop") == 0, f'{tag}: scrolling inside the panes leaves the card below the fold')
+        check(pg.evaluate("document.getElementById('view-ask').scrollTop") == 0, f'{tag}: scrolling inside the panes never scrolls the Ask view down to the card')
         pg.locator('#proof a').last.focus(); pg.wait_for_timeout(200)
         a = pg.locator('#proof a').last.bounding_box()
         check(a and a['y'] + a['height'] <= m['port'] + 0.5, f'{tag}: tabbing to a link in the card scrolls it into view')

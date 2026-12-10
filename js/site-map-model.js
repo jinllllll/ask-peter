@@ -68,6 +68,10 @@ export function validateSiteMap(d) {
 
 /** A caption or tooltip: its text, or the stat it quotes from data/system_card.json (null if the card has none). */
 export const textOf = (v, card) => (typeof v === 'string' ? v : v?.stat ? STATS[v.stat](card) : null);
+// A caption's numbers ("0 of 136") stay on one line: a narrow box may wrap its caption, never mid-number.
+const capHtml = s => s.split(/(\d[\d,.]*(?: of \d[\d,.]*)?)/).map((p, i) => (i % 2 ? html`<span class="sm-nb">${p}</span>` : p));
+// The box's "replay" mark (▶, drawn: a text ▶ can turn into an emoji); hidden on phones (styles.css).
+const GO = html`<span class="sm-go" aria-hidden="true"><svg viewBox="0 0 8 8" focusable="false"><path d="M1.5 .8 7.2 4 1.5 7.2z"/></svg></span>`;
 
 /**
  * The map's markup. `where` is 'ask' or 'system-card' (the System card leaves out its own link and adds the "Around it"
@@ -79,9 +83,9 @@ export function siteMapHtml(m, card, { where = 'ask', idp = 'sm' } = {}) {
     const cap = textOf(n.caption, card), tip = n.tip ? textOf(n.tip, card) : null;
     const mark = n.mark ? html`<span class="sm-mark" aria-hidden="true">${n.mark}</span>` : '';
     return html`<li class="sm-node" data-node="${n.id}">
-      <span class="sm-step"><button type="button" class="sm-box" data-act="${n.action}"${cap ? html` aria-describedby="${idp}-cap-${n.id}"` : ''}${tip ? html` title="${tip}"` : ''}><span class="sm-label">${n.label}${!n.tag && mark ? html` ${mark}` : ''}</span>${n.tag ? html`<span class="sm-tag">${mark}${mark ? ' ' : ''}${n.tag}</span>` : ''}<span class="sm-go" aria-hidden="true">↗</span></button>${
+      <span class="sm-step"><button type="button" class="sm-box" data-act="${n.action}"${cap ? html` aria-describedby="${idp}-cap-${n.id}"` : ''}${tip ? html` title="${tip}"` : ''}><span class="sm-label">${n.label}${!n.tag && mark ? html` ${mark}` : ''}</span>      ${n.tag ? html`<span class="sm-tag">${mark}${mark ? ' ' : ''}${n.tag}</span>` : ''}${GO}</button>${
       i < m.nodes.length - 1 ? html`<span class="sm-arrow" aria-hidden="true">→</span>` : ''}</span>${
-      cap ? html`<p class="sm-cap" id="${idp}-cap-${n.id}">${cap}</p>` : ''}
+            cap ? html`<p class="sm-cap" id="${idp}-cap-${n.id}">${capHtml(cap)}</p>` : ''}
     </li>`;
   };
   const link = l => html`<a href="${parseAction(l.action).arg}"${l.target ? html` data-proof-goto="${l.target}"` : ''}>${l.label} <span aria-hidden="true">→</span></a>`;

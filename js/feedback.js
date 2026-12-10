@@ -1,7 +1,8 @@
-// 👍/👎 under a released answer (an Ask answer or a live-eval turn), next to its release-check pill: small grey icons
-// with 44 px targets on phones, aria-pressed, and "Thanks — noted" after a click. 👎 opens a small inline menu (no
-// modal): three fixed reasons, pressed like radio buttons, and an opt-in "Suggest this as a test case" when the
-// answer can be suggested. Nothing typed is ever sent. The caller says where the row and menu go and how to send.
+// 👍/👎 under a released answer (at the end of an Ask answer's meta line, or after a live-eval turn's release-check
+// pill): small grey icons with 44 px targets on phones, aria-pressed, and "Thanks — noted" after a click. 👎 opens a
+// small inline menu (no modal): three fixed reasons, pressed like radio buttons, and an opt-in "Suggest this as a test
+// case" when the answer can be suggested. Nothing typed is ever sent. The caller says where the row and menu go and how
+// to send.
 import { html, THUMB_UP, THUMB_DOWN } from './core.js';
 import { FEEDBACK_COPY as C, REASONS } from './feedback-model.js';
 
