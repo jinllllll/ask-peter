@@ -13,14 +13,16 @@ export const FEEDBACK_COPY = {
   tooMany: 'Too many ratings this hour.',
   failed: "Couldn't save that.",
   // An Ask answer's suggestion is the question itself, kept under the quarantine rules (api/src/quarantine.js).
-  askNote: 'Optional. Peter keeps your question, with emails, phone numbers, links and @handles removed, for up to 30 days so he can write a reworded test from it. Your wording is never published, and nothing else about you is kept with it.',
+  // The full detail is in the privacy dialog's "Suggesting an answer as a test case" item (index.html #privacy-test-case).
+  askNote: 'Kept privately for 30 days, never published.',
   askDone: 'Kept for review. It will be deleted within 30 days.',
   askFailed: "Couldn't keep your question.",
   // A live-eval turn has no visitor text: the suggestion names the run and turn in its private transcript.
-  turnNote: "Optional. Peter reviews this turn in the run's private transcript (kept 30 days) and may write a test from it. Nothing about you is kept with it.",
-  turnDone: 'Thanks — noted. Peter reviews suggested turns.',
+  turnNote: 'Peter reviews this turn privately. Nothing about you is kept.',
+  turnDone: '',   // "Thanks — noted" beside the thumbs says it once
   disagree: 'Disagree?',
-  disputed: 'Noted — Peter reviews disputes',
+  disputed: 'Noted',
+  disputedTip: 'Peter reviews disputes',
 };
 export const REASONS = [
   { id: 'wrong', label: 'Wrong or made up' },

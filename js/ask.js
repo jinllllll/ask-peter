@@ -1291,7 +1291,7 @@ function showFeedback(agentMsg, run) {
       foot.after(menu);
     },
     send: c => postFeedback({ mode: 'answer', ref, vote: c.vote, ...(c.reason ? { reason: c.reason } : {}), ...(c.suggest ? { quarantine: true, question: run.question } : {}) }),
-    suggest: canKeep ? { note: FEEDBACK_COPY.askNote, done: FEEDBACK_COPY.askDone, failed: FEEDBACK_COPY.askFailed } : null,
+    suggest: canKeep ? { note: FEEDBACK_COPY.askNote, privacy: true, done: FEEDBACK_COPY.askDone, failed: FEEDBACK_COPY.askFailed } : null,
   });
 }
 

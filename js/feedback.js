@@ -33,7 +33,7 @@ export function mountRating({ id, place, send, suggest = null }) {
   menu.setAttribute('aria-labelledby', `${id}-fbm-h`);
   menu.innerHTML = html`<span class="fb-menu-h" id="${id}-fbm-h">${C.what}</span><span class="fb-reasons">${REASONS.map(r => html`<button type="button" class="fb-reason" data-reason="${r.id}" aria-pressed="false">${r.label}</button>`)}</span>${suggest ? html`<div class="fb-keep">
       <label class="fb-keep-l"><input type="checkbox" class="fb-keep-cb" aria-describedby="${id}-keep-note"> ${C.suggest}</label>
-      <p class="fb-keep-note" id="${id}-keep-note">${suggest.note}</p>
+      <p class="fb-keep-note" id="${id}-keep-note">${suggest.note}${suggest.privacy ? html` <button type="button" class="linkish" data-open="privacy" data-privacy-item="privacy-test-case">Privacy</button>` : ''}</p>
       <p class="fb-keep-status" role="status"></p>
     </div>` : ''}`;
   place(row, menu);

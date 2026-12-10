@@ -21,7 +21,7 @@ At 1440 and 390 px, a full live run:
   checks" pill; 👎 opens an inline menu (three fixed reasons, "Suggest this as a test case"), each click says "Thanks —
   noted" and posts the run id and turn, never text; 44 px targets on phones. A checked turn gets its verdict tag
   ("Answered"); once the run ends each final verdict gets a small "Disagree?" (by click or keyboard) that posts the run
-  id, turn, item and verdict and says "Noted — Peter reviews disputes"; the verdict itself never changes
+  id, turn, item and verdict and says "Noted" (its tooltip: "Peter reviews disputes"); the verdict itself never changes
 - no sideways overflow, no page errors or CSP violations
 Plus: the hourly cap and the daily cap (and the switch off) play the recorded take through the same UI, labeled
 "Recorded run · live runs resume in about N min" / "… resume tomorrow", with no /api/ask call, and the button card's sub-line says the same; reduced motion (no typing,
@@ -339,13 +339,14 @@ def feedback(pg, name, vw, mobile):
     check(menu.is_visible() and [norm(x) for x in menu.locator('.fb-reason').all_inner_texts()] == ['Wrong or made up', "Didn't answer the question", 'Too vague']
           and menu.locator('.fb-keep label').inner_text().strip() == 'Suggest this as a test case' and pg.locator('dialog[open]').count() == 0,
           f'{name}: 👎 opens the inline menu: three reasons and "Suggest this as a test case" (no modal)')
-    check("private transcript" in menu.locator('.fb-keep-note').inner_text(), f'{name}: a turn\'s suggestion points to the run\'s private transcript, no text of yours')
+    check(norm(menu.locator('.fb-keep-note').inner_text()) == 'Peter reviews this turn privately. Nothing about you is kept.', f'{name}: a turn\'s suggestion is reviewed privately; nothing of yours is kept')
     menu.locator('.fb-reason', has_text="Didn't answer the question").click(); pg.wait_for_timeout(250)
     menu.locator('.fb-keep input').check(); pg.wait_for_timeout(250)
     fb = calls('/api/feedback')[n0:]
     check(fb == [{'mode': 'turn', 'run_id': RUN_ID, 'turn': 1, 'vote': 'down'}, {'mode': 'turn', 'run_id': RUN_ID, 'turn': 1, 'vote': 'down', 'reason': 'unanswered'},
                  {'mode': 'turn', 'run_id': RUN_ID, 'turn': 1, 'vote': 'down', 'reason': 'unanswered', 'suggest': True}], f'{name}: each click posts the run id and turn, fixed words only ({fb})')
-    check(row.locator('.fb-status').inner_text() == 'Thanks — noted' and 'Peter reviews suggested turns' in menu.locator('.fb-keep-status').inner_text(), f'{name}: "Thanks — noted"')
+    check(row.locator('.fb-status').inner_text() == 'Thanks — noted' and menu.locator('.fb-keep-status').inner_text().strip() == ''
+          and ' '.join(menu.locator('.fb-keep-note').inner_text().split()) == 'Peter reviews this turn privately. Nothing about you is kept.', f'{name}: "Thanks — noted" once, beside the thumbs; the short note')
     if vw == 1440:
         t1.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
         shot(pg, 'x-live-thumbs-1440.png')
@@ -356,8 +357,8 @@ def feedback(pg, name, vw, mobile):
     dis.first.click(); pg.wait_for_timeout(250)
     check(calls('/api/feedback')[-1] == {'mode': 'dispute', 'run_id': RUN_ID, 'turn': 1, 'item': 'detect', 'verdict': 'answered'}, f'{name}: "Disagree?" posts the run id, turn, item and verdict')
     noted = t1.locator('.mk-noted')
-    check(noted.inner_text() == 'Noted — Peter reviews disputes' and t1.locator('.mk-disagree').count() == 0 and norm(t1.locator('.mk-verdict').inner_text()) == 'Answered',
-          f'{name}: "Noted — Peter reviews disputes"; the verdict is unchanged')
+    check(noted.inner_text() == 'Noted' and noted.get_attribute('title') == 'Peter reviews disputes' and t1.locator('.mk-disagree').count() == 0 and norm(t1.locator('.mk-verdict').inner_text()) == 'Answered',
+          f'{name}: "Noted" (tooltip "Peter reviews disputes"); the verdict is unchanged')
     check(pg.evaluate("() => document.activeElement.classList.contains('mk-noted')"), f'{name}: focus stays on the note')
     t3 = turns.nth(2).locator('.mk-disagree')
     t3.focus(); pg.keyboard.press('Enter'); pg.wait_for_timeout(250)

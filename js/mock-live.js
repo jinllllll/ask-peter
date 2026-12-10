@@ -460,6 +460,7 @@ class LiveRun {
     try {
       await postFeedback({ mode: 'dispute', run_id: this.run.run_id, turn: Number(btn.dataset.turn), item: btn.dataset.item, verdict: btn.dataset.verdict });
       const s = note(FC.disputed);
+      s.title = FC.disputedTip;
       const focused = document.activeElement === btn;
       btn.remove();
       if (focused) s.focus({ preventScroll: true });

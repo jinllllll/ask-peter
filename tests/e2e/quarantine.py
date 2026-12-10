@@ -57,8 +57,7 @@ SCORES = [{'metric': 'groundedness', 'kind': 'llm', 'score': 1, 'threshold': 0.7
           {'metric': 'relevance', 'kind': 'llm', 'score': 0.95, 'threshold': 0.7, 'pass': True, 'rationale': 'Direct.'},
           {'metric': 'citations', 'kind': 'code', 'score': 1, 'threshold': 1, 'pass': True, 'rationale': 'Valid.'}]
 REF = {'v': 1, 'rid': 'lv_AbCdEfGhIjKl', 'iat': 4102444800000, 'judge': 'pass', 'scores': {'groundedness': 1, 'relevance': 0.95, 'citations': 1}, 'q': '', 'a': '', 'qh': 'QhQhQhQhQhQhQhQhQhQhQh', 'sig': 's' * 43}
-CONSENT = ('Optional. Peter keeps your question, with emails, phone numbers, links and @handles removed, for up to 30 days so he '
-           'can write a reworded test from it. Your wording is never published, and nothing else about you is kept with it.')
+CONSENT = 'Kept privately for 30 days, never published. Privacy'
 
 def stream(*, qh=True, passed=True):
     ref = dict(REF) if qh else {k: v for k, v in REF.items() if k != 'qh'}
@@ -156,7 +155,11 @@ def run(b, name, kw, base):
     check(keep.is_visible() and cb.count() == 1 and not cb.is_checked() and keep.locator('label').inner_text().strip() == 'Suggest this as a test case',
           f'{name}: "Suggest this as a test case", unticked')
     note = keep.locator('.fb-keep-note')
-    check(note.inner_text().strip() == CONSENT and cb.get_attribute('aria-describedby') == note.get_attribute('id'), f'{name}: the consent text says what is kept and for how long')
+    check(' '.join(note.inner_text().split()) == CONSENT and cb.get_attribute('aria-describedby') == note.get_attribute('id'), f'{name}: the consent text says what is kept and for how long, in one line')
+    note.locator('[data-open="privacy"]').click(); pg.wait_for_timeout(400)
+    at = pg.evaluate("(() => { const d = document.querySelector('dialog[open]'), li = document.getElementById('privacy-test-case'); if (!d || !li) return null; const a = li.getBoundingClientRect(), b = d.getBoundingClientRect(); return a.top >= b.top - 1 && a.top < b.bottom; })()")
+    check(at is True and 'test case' in pg.locator('#privacy-test-case').inner_text(), f'{name}: "Privacy" opens the privacy note at its test-case item, with the full detail')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     menu.locator('.fb-reason', has_text='Too vague').click(); pg.wait_for_timeout(250)
     pressed = [x.get_attribute('aria-pressed') for x in menu.locator('.fb-reason').all()]
     check(pressed == ['false', 'false', 'true'] and posts[-1]['body'] == {'mode': 'answer', 'ref': REF, 'vote': 'down', 'reason': 'vague'} and st.inner_text() == 'Thanks — noted',
