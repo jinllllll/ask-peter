@@ -14,5 +14,17 @@
    "sha256": "20525e678848a9c2e823271dc4e505ee71b2e7bb939a7559c4af67f01def7e80",
    "note": "Take 1 of both interviews was checked with goal-v1; goal-v2 requires a named system with its role for owned items, the owned system's own scope for scope items, and plain-sentence quotes."
   }
+ ],
+ "candidates": [
+  {
+   "version": "goal-v3",
+   "prompt": "api/judge/goal-v3.md",
+   "sha256": "c445080ecb39e76f64f0914f941752d82617cc7c46e4a5d6ab878f3fb7c2b7d6",
+   "status": "not adopted",
+   "note": "Pre-registered in evals/goal_v3_preregistration.md: tuning 15/15 (goal-v2 14/15), held-out 5/8, so not adopted (rule 3). Never selected by the site or the recorder; kept so its exact text and result stay on record.",
+   "prereg": "evals/goal_v3_preregistration.md",
+   "results": "evals/mock_checker_results_goal-v3.json",
+   "next": "January, when the budget resets: goal-v3 with the code fixes against a fresh held-out set (heldout2, written before any run), under a new pre-registration."
+  }
  ]
 }

@@ -27,7 +27,12 @@ test('every locked judge prompt matches its hash: a prompt change needs a new ve
   const files = readdirSync(DIR).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort();
   assert.deepEqual(files.filter(f => !f.startsWith('goal-')), judgeVersions().sort());
   const goal = JSON.parse(readFileSync(new URL('goal.lock.json', DIR), 'utf8'));
-  assert.deepEqual(files.filter(f => f.startsWith('goal-')), [goal.version, ...(goal.previous || []).map(p => p.version)].sort());
+  assert.deepEqual(files.filter(f => f.startsWith('goal-')), [goal.version, ...(goal.previous || []).map(p => p.version), ...(goal.candidates || []).map(c => c.version)].sort());
+  // A candidate that wasn't adopted stays on record, its text pinned by hash, and is never the selected version.
+  for (const c of goal.candidates || []) {
+    assert.equal(promptHash(readFileSync(new URL(`${c.version}.md`, DIR), 'utf8')), c.sha256, `${c.version} changed after it was recorded`);
+    assert.notEqual(c.version, goal.version);
+  }
   assert.match(judgePrompt('v99').error, /not locked/);
 });
 

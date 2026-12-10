@@ -514,6 +514,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 /* darker inks so the result stays above 4.5:1 on the purple tint */
 .fb-status { margin: 6px 0 0; font-size: var(--fs-1); color: var(--muted); }
 .fb-status:empty { margin: 0; }
+.fb .fb-status { margin: 0 0 0 4px; }
 .cal .stats { margin: 10px 16px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stat small { font-size: var(--fs-1); font-weight: 400; color: var(--muted); }
 .caveat.strong { border: 1px solid color-mix(in srgb, var(--orange) 35%, transparent); font-size: var(--fs-2); }
@@ -856,14 +857,25 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 .ai-badge { margin-left: auto; font-size: var(--fs-1); color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
 .ai-badge:hover { color: var(--text); border-color: var(--line-2); }
 .mode-note .ai-badge { margin: 0 6px 0 0; }
-.fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; font-size: var(--fs-2); color: var(--text-2); }
-.fb-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text-2); cursor: pointer; }
-.fb-btn svg { width: 15px; height: 15px; }
-.fb-btn[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: var(--tag-bg); }
-.fb-status { font-size: var(--fs-1); color: var(--muted); }
-/* "Use my question as a test": shown under a thumbs-down when the server offers it */
+/* 👍/👎 under a released answer, next to its checks pill (js/feedback.js): quiet grey icons, 44 px targets on phones */
+.fb { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-1); color: var(--muted); }
+.fb-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+.fb-btn svg { width: 14px; height: 14px; }
+.fb-btn:hover { color: var(--text); background: var(--tag-bg); }
+.fb-btn[aria-pressed="true"] { border-color: var(--line-2); color: var(--text); background: var(--tag-bg); }
+.fb-status { margin-left: 4px; font-size: var(--fs-1); color: var(--muted); }
+.fb-status:empty { display: none; }
+/* 👎's menu: an inline row under the answer's foot (never a modal), three fixed reasons and the opt-in */
+.fb-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; font-size: var(--fs-1); color: var(--muted); }
+.fb-menu[hidden] { display: none; }
+.fb-menu-h { font-weight: 600; }
+.fb-reasons { display: contents; }
+.fb-reason { min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text-2); font: 500 var(--fs-1) var(--font); cursor: pointer; }
+.fb-reason:hover { border-color: var(--line-2); color: var(--text); }
+.fb-reason[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: var(--tag-bg); }
+/* "Suggest this as a test case": offered in the menu when the answer can be suggested */
 .fb-keep { flex-basis: 100%; margin-top: 2px; }
-.fb-keep-l { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); cursor: pointer; }
+.fb-keep-l { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-2); cursor: pointer; }
 .fb-keep-l input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
 .fb-keep-note { margin: 2px 0 0 24px; max-width: 62ch; font-size: var(--fs-1); color: var(--muted); }
 .fb-keep-status { margin: 4px 0 0 24px; font-size: var(--fs-1); color: var(--text-2); }
@@ -999,6 +1011,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 @media (max-width: 899px) {
   .chip, .rail-item, .btn, .btn.sm, .fb-btn, .tabs [role="tab"], .seg button, .atk-prompt summary, .attacks-more > summary, .lab-incidents > summary, .tl-earlier summary, .ai-badge, .linkish { min-height: 44px; }
   .fb-btn { min-width: 44px; }
+  .fb-reason { min-height: 44px; padding: 0 14px; }
   .fb-keep-l { min-height: 44px; }
   .linkish, .ai-badge { display: inline-flex; align-items: center; }
 }
@@ -1237,6 +1250,9 @@ table.exp small { color: var(--muted); }
 
 /* ---------- the judge's agreement on the System card (js/judge-agreement.js) ---------- */
 .sc-agreement { margin: 12px 0; }
+.sc-counts { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 10px; padding: 0; font-size: var(--fs-3); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sc-counts-k { margin-right: 6px; font-size: var(--fs-1); font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.sc-counts strong { color: var(--text); }
 .sc-agreement .sc-agree-h { margin: 0 0 4px; }
 .sc-agreement .sc-agree { margin: 0 0 6px; padding-left: 18px; }
 .sc-agreement .sc-agree span { color: var(--text-2); }
@@ -1464,6 +1480,13 @@ table.exp small { color: var(--muted); }
 .mk-text li { margin-bottom: 4px; }
 .mk-text > :last-child { margin-bottom: 0; }
 .mk-missed { padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid color-mix(in srgb, var(--orange) 40%, transparent); font-size: var(--fs-1); font-weight: 700; cursor: help; }
+/* a live turn's other verdict tags (Answered, Not shown): neutral; "Disagree?" beside a final one, small and grey */
+.mk-verdict { padding: 1px 8px; border-radius: 999px; background: var(--tag-bg); color: var(--tag-ink); font-size: var(--fs-1); font-weight: 600; }
+.mk-who .mk-disagree { font: 400 var(--fs-1)/1.5 var(--font); color: var(--muted); letter-spacing: 0; }
+.mk-who .mk-disagree:hover { color: var(--text); }
+.mk-noted { font-size: var(--fs-1); font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.mk-noted:focus { outline: none; }
+.mk-a > .fb-menu { margin-top: 6px; }
 .mk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: var(--fs-1); }
 .mk-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--pass-bg); color: var(--pass-ink); font-weight: 600; font-size: var(--fs-1); }
 /* a turn review redacted: rose, in place of the pass pill; the marker in its text is muted, not the agent's words */
@@ -1588,6 +1611,7 @@ table.exp small { color: var(--muted); }
 .mk-vs-list { list-style: none; margin: 0; padding: 0; font-size: var(--fs-2); color: var(--text-2); }
 .mk-vs-list li { margin-bottom: 3px; }
 .mk-live-lab .mk-vs-list { margin-bottom: 8px; }
+.mk-disputes { margin: 0 0 10px; font-size: var(--fs-2); color: var(--text-2); }
 .mk-runs { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
 .mk-runs th, .mk-runs td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .mk-runs th { font-weight: 600; color: var(--text); }

@@ -165,10 +165,14 @@ export function dropCase(doc, id) {
   return { ...doc, cases: doc.cases.filter(c => c.id !== id) };
 }
 
-/** evals/cases.json with the quarantine removed from `ids` (they become gating regression cases). */
+/**
+ * evals/cases.json with the quarantine removed from `ids` (they become gating regression cases). A case keeps where it
+ * came from as `origin` (its quarantine's source), so the System card can count accepted visitor suggestions.
+ */
 export function promote(doc, ids) {
   const want = new Set(ids);
-  return { ...doc, cases: doc.cases.map(c => (want.has(c.id) && c.quarantine ? (({ quarantine, ...rest }) => rest)(c) : c)) };
+  const unquarantine = ({ quarantine, ...rest }) => (quarantine?.source ? { ...rest, origin: quarantine.source } : rest);
+  return { ...doc, cases: doc.cases.map(c => (want.has(c.id) && c.quarantine ? unquarantine(c) : c)) };
 }
 
 /** Problems with the quarantine entries of a case file, as of `today` (YYYY-MM-DD). Empty when all is well. */

@@ -37,7 +37,7 @@ export function loggedRuns(ids, root = ROOT) {
 export function inputFiles(root = ROOT) {
   const study = existsSync(new URL('evals/confidence_study.json', root)) ? ['evals/confidence_study.json'] : [];
   const exp = ['evals/experiments/retrieval-001/results.json', 'evals/experiments/retrieval-001/decision.json', 'evals/experiments/retrieval-001/gate_precision/results.json', 'evals/judge/results.json', 'evals/judge/v5/results.json', 'tests/fixtures/aligner_claims.json', 'tests/fixtures/aligner_claims_heldout.json'].filter(f => existsSync(new URL(f, root)));
-  return [...new Set(['api/data/kb.json', 'api/judge/judge.lock.json', 'api/src/claims.js', 'data/attacks.json', 'data/incidents.json', 'data/runs_index.json', 'evals/results.json', 'data/energy_model.json', 'tools/system_card.mjs', 'tools/eval_check.mjs', ...study, ...exp, ...recordedRunFiles(root), ...evidenceLogs(root), ...setLogs(root).map(([, s]) => s.log), ...scorecardLogs(root), ...proofInputs(root)])].sort();
+  return [...new Set(['api/data/kb.json', 'api/judge/judge.lock.json', 'api/src/claims.js', 'data/attacks.json', 'data/incidents.json', 'data/runs_index.json', 'evals/results.json', 'evals/cases.json', 'data/energy_model.json', 'tools/system_card.mjs', 'tools/eval_check.mjs', ...study, ...exp, ...recordedRunFiles(root), ...evidenceLogs(root), ...setLogs(root).map(([, s]) => s.log), ...scorecardLogs(root), ...proofInputs(root)])].sort();
 }
 
 /** sha256 over each input's path and content. Line endings are normalized so a CRLF checkout hashes the same. */
@@ -123,12 +123,27 @@ export function buildCard(root = ROOT) {
     ...experimentSections(root),
     proof: proofSection(root, { judge: judgeSection(root), headline: head, durationText }),
     calibration: { source: '/api/calibration', note: 'Live judge-vs-human numbers (κ, TPR, TNR) are loaded from /api/calibration at view time and are not part of this card.' },
+    feedback: feedbackSection(root),
     energy: {
       model: 'data/energy_model.json', label: energy.label, wh_per_call: energy.wh_per_call, band: energy.band,
       grid_gco2e_per_wh: energy.grid_gco2e_per_wh, source: energy.wh_per_call_source.url,
     },
     // No git_sha here: the deploy stamps the served copy with the commit deployed (tools/card_stamp.mjs).
     generated_from: { sha256: inputHash(root), files: inputFiles(root) },
+  };
+}
+
+// Test cases that came from visitors' suggestions (api/src/feedback.js): quarantined cases keep their source in
+// quarantine.source and promoted ones in origin (tools/quarantine_lib.mjs promote). The live counts (answers rated, the
+// 👍 rate, test cases suggested) come from /api/calibration at view time.
+export const VISITOR_SOURCES = ['visitor-feedback', 'live-eval'];
+export function feedbackSection(root = ROOT) {
+  const { cases } = read('evals/cases.json', root);
+  const from = c => c?.quarantine?.source ?? c?.origin;
+  return {
+    accepted: cases.filter(c => VISITOR_SOURCES.includes(from(c))).length,
+    accepted_source: 'evals/cases.json',
+    live: { source: '/api/calibration', note: 'Answers rated, the 👍 rate and test cases suggested are counted live (no text) and loaded at view time.' },
   };
 }
 

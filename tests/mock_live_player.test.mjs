@@ -93,3 +93,14 @@ test('sub-status: after 2.5 s without new output, the step in flight says what i
   assert.equal(L.subStatus('scoring', null), 'checker comparing the answer with the goal…');
   assert.equal(L.subStatus(null, null), '');
 });
+
+test('candidateLine: a pre-registered checker candidate and its outcome, from the generated index; nothing when the record is incomplete', async () => {
+  const idx = JSON.parse((await import('node:fs')).readFileSync(new URL('../data/mock/index.json', import.meta.url), 'utf8'));
+  const [c] = idx.checker.candidates;
+  const line = L.candidateLine(c);
+  assert.equal(line.text, 'Checker candidate v3: tuning 15/15 (v2 14/15), held-out 5/8 → not adopted per pre-registration; v2 held-out baseline: 5/8.');
+  assert.equal(line.prereg, 'https://github.com/jinllllll/ask-peter/blob/main/evals/goal_v3_preregistration.md');
+  assert.match(line.next, /^January/);
+  assert.equal(L.candidateLine({ ...c, prereg: 'https://evil.example/x' }), null, 'links only to the repo\'s eval files');
+  assert.equal(L.candidateLine({ ...c, heldout: null }), null);
+});

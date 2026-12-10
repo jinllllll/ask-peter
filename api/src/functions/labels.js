@@ -1,10 +1,10 @@
 import { app } from '@azure/functions';
 import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from '../client.js';
 import { countLabel, dayKey, visitorHash, LIMITS } from '../ratelimit.js';
-import { BTJ, putLabel, putFeedback, getCalibration, purgeBriefly, sweepsDue, verifyLabelRef } from '../labels.js';
+import { BTJ, putLabel, getCalibration, purgeBriefly, sweepsDue } from '../labels.js';
 import { purgeShares } from '../share.js';
 import { purgeMock } from '../mock/store.js';
-import { quarantineRequestError, stageCase, keepDays } from '../quarantine.js';
+import { FEEDBACK } from '../feedback.js';
 
 const API_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
 const json = (status, body, headers = {}) => ({ status, jsonBody: body, headers: { ...API_HEADERS, ...headers } });
@@ -26,6 +26,11 @@ app.http('label', {
       if (e instanceof BodyTooLarge) return json(413, { error: 'too_large', message: 'Request body too large.' });
     }
     let item;
+    if (body?.mode === 'feedback') {
+      // Thumbs on a released live answer: the same handler as POST /api/feedback's mode 'answer' (api/src/feedback.js),
+      // kept here for pages loaded before it moved.
+      return FEEDBACK.handle(req, body, ctx);
+    }
     if (body?.mode === 'btj') {
       // Beat the Judge: the visitor's own call on a curated draft, made before the judge's verdict was revealed.
       const human = body.human;
@@ -34,20 +39,6 @@ app.http('label', {
       const rec = Object.hasOwn(BTJ, id) ? BTJ[id] : null;
       if (!rec) return json(400, { error: 'unknown_item', message: 'Unknown Beat the Judge item.' });
       item = { mode: 'btj', runId: id, judge: rec.judge, scores: rec.scores, human };
-    } else if (body?.mode === 'feedback') {
-      // Thumbs on a released live answer: needs the run's signed reference; no text is sent or stored.
-      const vote = body.vote;
-      if (vote !== 'up' && vote !== 'down') return json(400, { error: 'bad_vote', message: 'Vote must be up or down.' });
-      const ref = verifyLabelRef(body.ref);
-      if (!ref) return json(400, { error: 'bad_ref', message: 'This answer can no longer be rated (live answers can be rated for 24 hours).' });
-      item = { mode: 'feedback', rid: ref.rid, judge: ref.judge, vote };
-      // Opt-in "use my question as a test" on a thumbs-down (api/src/quarantine.js): the question must be the one
-      // this reference's run answered.
-      if (body.quarantine === true) {
-        const bad = quarantineRequestError(body, ref);
-        if (bad) return json(bad.status, { error: bad.error, message: bad.message });
-        item.keep = { question: body.question, ref };
-      }
     } else {
       return json(400, { error: 'bad_mode', message: 'Mode must be btj or feedback.' });
     }
@@ -59,19 +50,9 @@ app.http('label', {
         return json(429, { error: 'rate_limited', limit: rl.limit, retry_after_s: rl.retryAfter, limits: { perVisitorPerHour: LIMITS.labelsPerVisitorPerHour } },
           { 'Retry-After': String(rl.retryAfter) });
       }
-      const stored = item.mode === 'btj' ? await putLabel({ visitor, ...item }) : await putFeedback({ visitor, ...item });
-      let kept = null;
-      if (item.keep) {
-        const q = await stageCase({ visitor, ...item.keep });
-        if (q.result === 'limited') {
-          return json(429, { error: 'quarantine_limited', limit: q.limit, retry_after_s: q.retryAfter, stored, message: 'Your vote is saved, but no more questions can be kept as tests today.' },
-            { 'Retry-After': String(q.retryAfter) });
-        }
-        // Staged and already-staged look the same, so the reply says nothing about what others sent.
-        kept = { kept: true, days: keepDays() };
-      }
+      const stored = await putLabel({ visitor, ...item });
       await purgeBriefly(m => console.log(m));
-      return json(200, { ok: true, stored, judge: item.judge, ...(item.mode === 'btj' ? { human: item.human } : { vote: item.vote }), ...(kept ? { quarantine: kept } : {}), calibration: await getCalibration() });
+      return json(200, { ok: true, stored, judge: item.judge, human: item.human, calibration: await getCalibration() });
     } catch (e) {
       ctx.error('label store unavailable', e);
       return json(503, { error: 'unavailable', message: 'Labels can\'t be saved right now.' });

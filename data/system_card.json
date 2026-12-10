@@ -1949,7 +1949,7 @@
   },
   "ci": {
    "workflow": ".github/workflows/ci.yml",
-   "chaos_tests": 117,
+   "chaos_tests": 120,
    "attacks": 14,
    "judge_version": "v5",
    "promoted": true,
@@ -1964,6 +1964,14 @@
  "calibration": {
   "source": "/api/calibration",
   "note": "Live judge-vs-human numbers (κ, TPR, TNR) are loaded from /api/calibration at view time and are not part of this card."
+ },
+ "feedback": {
+  "accepted": 0,
+  "accepted_source": "evals/cases.json",
+  "live": {
+   "source": "/api/calibration",
+   "note": "Answers rated, the 👍 rate and test cases suggested are counted live (no text) and loaded at view time."
+  }
  },
  "energy": {
   "model": "data/energy_model.json",
@@ -1980,7 +1988,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "59b06e5b5b2c1a74557c4ef119a663f54b6cba2527741123403e0cf21d76aa8f",
+  "sha256": "8d5742a897c6da751f6beb3a7b9cc13f4415ae71487e3549dbabf3d53ca2e729",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",
@@ -1996,6 +2004,7 @@
    "data/traces/run_eval_agents.json",
    "data/traces/run_impact.json",
    "data/traces/run_leadership.json",
+   "evals/cases.json",
    "evals/confidence_study.json",
    "evals/experiments/retrieval-001/decision.json",
    "evals/experiments/retrieval-001/gate_precision/results.json",
@@ -2019,6 +2028,7 @@
    "evals/runs/2026-12-08T02-38-34-029Z.jsonl",
    "tests/chaos/agent.test.mjs",
    "tests/chaos/canary.test.mjs",
+   "tests/chaos/feedback.test.mjs",
    "tests/chaos/fit.test.mjs",
    "tests/chaos/judge.test.mjs",
    "tests/chaos/mock.test.mjs",
