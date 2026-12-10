@@ -27,7 +27,8 @@ Plus: the hourly cap and the daily cap (and the switch off) play the recorded ta
 "Recorded run · live runs resume in about N min" / "… resume tomorrow", with no /api/ask call, and the button card's sub-line says the same; reduced motion (no typing,
 still auto-advancing); an infrastructure failure mid-run ("This run stopped: Peter's AI hit an error", nothing
 half-shown); the Judge Lab's "Live agent evals" card (aggregates, "Visitors disagreed with the goal checker on N of M
-verdicts" with its CI only from 10 disputes, last 20 runs, no text); recorded turns get no thumbs and no "Disagree?"; and a wider font stack (as
+verdicts" with its CI only from 10 disputes, last 20 runs, no text, their shared goal said once above the table instead of
+a Goal column, one short row each at 390 px); recorded turns get no thumbs and no "Disagree?"; and a wider font stack (as
 on CI's Linux runner) at 1440, 390 and 320 px.
 
     SITE_DIR=<built site> python tests/e2e/mock_live.py
@@ -521,8 +522,13 @@ def lab(b, base, name, vw, vh):
     check(rows.count() == 20, f'{name}: the last 20 runs ({rows.count()})')
     r0 = STATS['last'][0]
     outcome = 'All 3 answered' if r0['outcome'] == 'all_answered' else f"{r0['answered']} of 3 answered"
-    want = f"{r0['date']} {TAKE['goal']} {outcome} {r0['turns']}"
-    check(norm(rows.first.inner_text()) == want, f'{name}: date, goal, outcome, turns; no text ({norm(rows.first.inner_text())})')
+    want = f"{r0['date']} {outcome} {r0['turns']}"
+    heads = [norm(x) for x in pg.locator('#mock-live-lab .mk-runs thead th').all_text_contents()]
+    goal = norm(pg.locator('#mock-live-lab .mk-runs-goal').text_content()) if pg.locator('#mock-live-lab .mk-runs-goal').count() == 1 else ''
+    check(goal == f"Goal for every run: {TAKE['goal']}" and heads == ['Date', 'Outcome', 'Turns'], f'{name}: every run had one goal, said once above the table, with no Goal column ({goal!r}, {heads})')
+    check(norm(rows.first.inner_text()) == want, f'{name}: date, outcome, turns; no text ({norm(rows.first.inner_text())})')
+    hs = [round(r.bounding_box()['height']) for r in rows.all()]
+    check(max(hs) < 40, f'{name}: every run is one short row ({max(hs)} px at most)')
     check(pg.locator('#mock-live-lab-h').text_content() == 'Live agent evals' and pg.locator('#mock-lab-h').text_content() == 'Recorded agent evals', f'{name}: the Lab\'s "Live agent evals" and "Recorded agent evals" cards')
     line = norm(pg.locator('#mock-live-lab .mk-disputes').text_content())
     check(line.startswith('Visitors disagreed with the goal checker on 3 of 63 verdicts.') and 'CI' not in line, f'{name}: the disputes line, no interval below 10 disputes ({line[:90]})')
@@ -545,6 +551,18 @@ def lab(b, base, name, vw, vh):
         ctx.close()
     finally:
         STATS['disputes'] = {'k': 3, 'n': 63, 'p': 0.0476, 'lo': 0.0163, 'hi': 0.1313}
+    # Runs with different goals keep the Goal column, and there's no one-goal line.
+    saved = STATS['last']
+    STATS['last'] = [dict(r, goal='other-goal') if i == 1 else r for i, r in enumerate(saved)]
+    try:
+        ctx, pg = page(b, vw, vh)
+        pg.goto(base + '#/lab'); pg.wait_for_selector('#mock-live-lab .mk-runs', timeout=8000)
+        heads = [norm(x) for x in pg.locator('#mock-live-lab .mk-runs thead th').all_text_contents()]
+        check(heads == ['Date', 'Goal', 'Outcome', 'Turns'] and pg.locator('#mock-live-lab .mk-runs-goal').count() == 0,
+              f'{name}: runs with different goals keep a Goal column ({heads})')
+        ctx.close()
+    finally:
+        STATS['last'] = saved
 
 srv, base = serve()
 ONLY = os.environ.get('MOCK_ONLY')   # run only the passes whose name contains this (e.g. "wide font"), for quick local checks
@@ -562,6 +580,7 @@ with sync_playwright() as p:
     run(reduced, '390 reduced', 390, 844)
     run(chaos, '1440 chaos', 1440, 900)
     run(lab, '1440 lab', 1440, 900)
+    run(lab, '390 lab', 390, 844)
     for name, vw, vh in [('1440 wide font', 1440, 900), ('390 wide font', 390, 844), ('320 wide font', 320, 640)]:
         run(wide_font, name, vw, vh)
     b.close()

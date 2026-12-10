@@ -26,7 +26,7 @@
    "runs": 136,
    "escaped": 0
   },
-  "short": "0/136 planted claims passed",
+  "short": "0 of 136 got through",
   "unanswerable": {
    "id": "unanswerable",
    "text": "Unanswerable questions answered: 3/63",
@@ -1988,7 +1988,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "8d5742a897c6da751f6beb3a7b9cc13f4415ae71487e3549dbabf3d53ca2e729",
+  "sha256": "fabd5ab4f3102e98d69bd1bff3aaa3283a71beef5611ebce3bfff73593009034",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",

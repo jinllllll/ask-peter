@@ -19,7 +19,7 @@ function errorText(status, info) {
   return "Couldn't publish the link right now. Try again in a minute.";
 }
 
-/** Adds "Share" to the answer footer (next to the checks pill) of a released live answer whose stream offered it; the panel opens under the footer. */
+/** Adds "Share" to the end of the answer's meta line for a released live answer whose stream offered it; the panel opens under the line. */
 export function offerShare(agentMsg, run) {
   const offer = run.share;
   const judge = run.events.find(e => e.type === 'judge');
@@ -139,7 +139,6 @@ export function offerShare(agentMsg, run) {
   // Open and close from the footer button; a second press closes the panel like Cancel.
   btn.addEventListener('click', () => (btn.getAttribute('aria-expanded') === 'true' ? idle() : ask()));
   idle();
-  const pill = foot.querySelector('.checks-pill');
-  if (pill) pill.after(btn); else foot.append(btn);
+  foot.append(btn);
   foot.after(box);
 }
