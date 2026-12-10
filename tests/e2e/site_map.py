@@ -227,6 +227,15 @@ def phone(b, base):
             check(0 <= r[0] < r[1] * 0.6, f'390px Answer: the answer is focused and on screen (top {r[0]:.0f} px)')
         ctx.close()
 
+def marks(b, base):
+    # The ↗ marks show on wide desktops and phones; between 900 and 1099 px they'd crowd the labels, so they're hidden.
+    for w, h, want in [(1440, 900, True), (1100, 800, True), (1099, 800, False), (1024, 768, False), (900, 700, False), (390, 844, True)]:
+        ctx, pg = page(b, w, h)
+        ask_page(pg, base)
+        shown = pg.evaluate("[...document.querySelectorAll('#site-map .sm-go')].map(e => getComputedStyle(e).display !== 'none')")
+        check(len(shown) == 4 and all(x == want for x in shown), f'{w}px: the box marks are {"shown" if want else "hidden"} ({shown})')
+        ctx.close()
+
 def fallbacks(b, base):
     serve_body = lambda body: (lambda route: route.fulfill(status=200, content_type='application/json', body=body))
     for body, what in [('{"version": 1, "nodes": [', 'bad JSON'), ('{"version": 1, "title": "x", "nodes": [], "links": []}', 'JSON off the schema')]:
@@ -293,7 +302,7 @@ srv, base = serve()
 with sync_playwright() as p:
     b = p.chromium.launch()
     only = os.environ.get('PARTS', '').split(',') if os.environ.get('PARTS') else None
-    for part in (content, agent, judge, answer, links, system_card, phone, fallbacks, pulse, shots):
+    for part in (content, agent, judge, answer, links, system_card, phone, marks, fallbacks, pulse, shots):
         if only and part.__name__ not in only: continue
         try: part(b, base)
         except Exception as e: check(False, f'{part.__name__}: {type(e).__name__}: {str(e).splitlines()[0]}')
