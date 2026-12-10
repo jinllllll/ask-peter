@@ -187,6 +187,9 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   /* Before the first question the panes take only the room their content needs (never more than the view), so on a
      tall screen the card comes up into view under them. From the first question on they fill the view as above. */
   body:not(.has-runs):not(.chips-compact) .view-ask > .panes:has(#runs:not([hidden]) > #empty) { flex: 0 0 auto; max-height: 100%; }
+  /* …and the empty Trace tab ends close under the map's links, so the card below has room in any font */
+  body:not(.has-runs):not(.chips-compact) #runs:has(> #empty) { padding-bottom: 6px; }
+  body:not(.has-runs):not(.chips-compact) #empty { padding-bottom: 4px; }
 }
 
 /* views (hash routes) */
