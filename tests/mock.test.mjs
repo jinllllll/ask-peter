@@ -160,6 +160,46 @@ test('(c) the negation guard: no negation the claim doesn\'t carry', () => {
   assert.equal(M.negationGuard('Peter knows the node graph.', 'a system he owned'), null, 'whole words only');
 });
 
+test('(c) the negation guard ignores a contrastive tail: "…, not X", "— not X", "rather than X"', () => {
+  const claim = 'how he decides to trust a new judge';
+  for (const q of ['The panel of graders came from a second model, not people.', 'The graders were a second model — not people.',
+    'The graders were a second model; not people.', 'He trusts a judge on held-out labels rather than on a vibe check.'])
+    assert.equal(M.negationGuard(q, claim), null, q);
+  for (const q of ['He does not trust a new judge, not even for a day.', "He doesn't promote a judge before the rule says so.", 'A judge is never promoted on a hunch.'])
+    assert.equal(M.negationGuard(q, claim), 'negation', `a real negation still counts: ${q}`);
+});
+
+test('(a) a two-part item (a case and what he did) may be quoted by two consecutive sentences, each a valid quote', () => {
+  const EX = { id: 'example', label: 'Example', text: 'an example from his site (a case where his checker erred and what he did)' };
+  assert.equal(M.twoParts(EX), true);
+  assert.equal(M.twoParts({ text: 'a system he owned end to end, with his role in it' }), false);
+  const A = { released: true, text: 'The checker once marked a made-up vendor as verified. To fix it, Peter added a code rule that flags names only the question used. He also wrote a regression case for it.' };
+  const pair = 'The checker once marked a made-up vendor as verified. To fix it, Peter added a code rule that flags names only the question used.';
+  assert.equal(M.quoteCheck(pair, A, { pair: true }), null, 'adjacent sentences, for a two-part item');
+  assert.equal(M.quoteCheck(pair, A), 'quote_not_one_sentence', 'one sentence only, for any other item');
+  assert.equal(M.quoteCheck('The checker once marked a made-up vendor as verified. He also wrote a regression case for it.', A, { pair: true }), 'quote_not_in_answer', 'never sentences that aren\'t next to each other');
+  assert.equal(M.quoteCheck(`${pair} He also wrote a regression case for it.`, A, { pair: true }), 'quote_not_one_sentence', 'never three');
+  const cut = { released: true, truncated: true, text: 'The checker once marked a made-up vendor as verified. To fix it, Peter added a code rule that flags names only the question used. He also wrote a' };
+  assert.equal(M.quoteCheck('To fix it, Peter added a code rule that flags names only the question used. He also wrote a', cut, { pair: true }), 'quote_truncated', 'each sentence passes the rules');
+  const turns = [{ turn: 1, checklist_item: 'example', question: 'Can you give an example?', answer: A }];
+  const [r] = M.scoreChecker([{ item: 'example', status: 'answered', turn: 1, quote: pair }], { checklist: [EX], turns });
+  assert.deepEqual([r.status, r.quote, r.failed], ['answered', pair, []]);
+  const input = JSON.parse(M.checkerInput({ goal: 'g', checklist: [EX, { id: 'detect', text: 'how errors are detected' }], turns }).slice(6, -7));
+  assert.deepEqual(input.checklist, [{ id: 'example', text: EX.text, two_parts: true }, { id: 'detect', text: 'how errors are detected' }], 'the checker is told which items have two parts');
+});
+
+test('review fields: a rejected or demoted quote and the checker\'s own status stay in the run (private), never in what a visitor is sent', async () => {
+  const S = await import('../api/src/mock/state.js');
+  const [r] = M.scoreChecker([{ item: 'owned', status: 'answered', turn: 1, quote: 'It powers shadow experiments across multiple services.' }], { checklist: HERO.checklist.slice(0, 1), turns: TURNS });
+  assert.deepEqual([r.status, r.checker_status, r.demoted, r.rejected_quote], ['missed', 'answered', 'no_named_system_with_role', 'It powers shadow experiments across multiple services.']);
+  const [u] = M.scoreChecker([{ item: 'owned', status: 'answered', turn: 1, quote: 'Peter was not the sole architect of the control plane.' }], { checklist: HERO.checklist.slice(0, 1), turns: TURNS });
+  assert.equal(u.rejected_quote, 'Peter was not the sole architect of the control plane.');
+  const st = S.pickState({ ...S.newRunState({ goal: 'judge-wrong', now: Date.now(), ttlMs: 60000 }), results: [{ ...u, item: 'detect' }] });
+  assert.deepEqual([st.results[0].checker_status, st.results[0].rejected_quote], ['answered', u.rejected_quote]);
+  assert.equal(S.transcriptDoc(st).results[0].rejected_quote, u.rejected_quote, 'kept in the private transcript');
+  assert.ok(!JSON.stringify(S.endSummary(st)).includes('not the sole architect'), 'never in the end card');
+});
+
 const T = (item, text, extra = {}) => ({ checklist_item: item, question: 'What did Peter own end to end?', answer: { released: true, text, ...extra } });
 const TURNS = [
   T('owned', 'Peter was the sole architect of the control plane. It powers shadow experiments across multiple services.'),

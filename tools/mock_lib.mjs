@@ -48,10 +48,10 @@ export const fileHash = (root, p) => textHash(readText(root, p));
 /* ---------------- the checker call ---------------- */
 
 /** The checker's lock and prompt; throws when the prompt no longer matches its lock. */
-export function checkerPrompt(root) {
-  const lock = JSON.parse(readText(root, CHECKER_LOCK));
+export function checkerPrompt(root, lockPath = CHECKER_LOCK) {
+  const lock = JSON.parse(readText(root, lockPath));
   const text = lf(readText(root, lock.prompt));
-  if (sha256(text) !== lock.sha256) throw new Error(`${lock.prompt} does not match ${CHECKER_LOCK}: a changed checker prompt needs a new version and lock`);
+  if (sha256(text) !== lock.sha256) throw new Error(`${lock.prompt} does not match ${lockPath}: a changed checker prompt needs a new version and lock`);
   return { lock, text };
 }
 
@@ -60,8 +60,8 @@ export function checkerPrompt(root) {
  * metered like every recorder call, with one retry when a call fails or its reply can't be read; then the code checks.
  * Returns { ok, attempts, error, results }.
  */
-export async function runChecker({ llm, deployment, root, goal, checklist, turns, ctx, ref = null, timeoutMs = 90000 }) {
-  const { lock, text } = checkerPrompt(root);
+export async function runChecker({ llm, deployment, root, goal, checklist, turns, ctx, ref = null, timeoutMs = 90000, lockPath = CHECKER_LOCK }) {
+  const { lock, text } = checkerPrompt(root, lockPath);
   const input = checkerInput({ goal, checklist, turns });
   if (input.length > CHECKER_MAX_INPUT_CHARS) return { ok: false, attempts: 0, error: 'input_too_large', results: scoreChecker(null, { checklist, turns }) };
   const messages = [{ role: 'system', content: text }, { role: 'user', content: input }];
@@ -335,6 +335,6 @@ export async function metered({ ledger, acct, spent }, { kind, model, usd, ref }
 export {
   MAX_TURNS, MAX_REGENERATIONS, QUESTION_MAX, STATUSES, OUTCOMES, INTERVIEWS, interviewFor, parseInterviewerReply, unresolvedReference,
   questionProblems, REJECTION_NOTES, releasedText, interviewerInput, checkerInput, plain, sentenceUnits, hasNegation, negationGuard,
-  quoteCheck, showsAbsence, turnTargets, parseCheckerReply, ITEM_RULES, scoreChecker, INFRA_TERMINATIONS, allCovered, outcomeOf,
+  quoteCheck, matchQuote, TWO_PART, twoParts, withoutContrast, showsAbsence, turnTargets, parseCheckerReply, ITEM_RULES, scoreChecker, INFRA_TERMINATIONS, allCovered, outcomeOf,
   visitorEvents, callReserveUsd, usageCost, WITHHELD,
 } from '../api/src/mock/core.js';

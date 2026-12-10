@@ -5,6 +5,7 @@
 //   node tools/run_mock_checker.mjs --eval-deployments                 # the 12 tuning cases
 //   node tools/run_mock_checker.mjs --eval-deployments --only <id>     # one tuning case
 //   node tools/run_mock_checker.mjs --eval-deployments --heldout --final   # the 8 held-out cases, once, at the end
+//   ... --lock <candidate lock> --out <file>    # a pre-registered candidate prompt, its results kept apart from the current one's
 // The held-out cases are frozen by hash (evals/mock_checker_heldout.sha256) and refused without --final. Every call
 // is reserved in the build ledger (data/mock/spend.json, the $2 ceiling) before it's made and settled after; these
 // are test calls on the eval-only deployments, not site traffic, so they don't touch the site's daily counters.
@@ -57,7 +58,8 @@ async function main(argv) {
     if (heldoutHash(ROOT) !== want) { console.log(`the held-out cases don't match ${HELDOUT_HASH}: they changed after they were frozen`); return 1; }
   }
   const { getClient, JUDGE_MODEL } = await import(pathToFileURL(join(ROOT, 'api', 'src', 'agent.js')).href);
-  const { lock } = checkerPrompt(ROOT);
+  const lockPath = val('lock') ?? undefined;
+  const { lock } = checkerPrompt(ROOT, lockPath);
   if (JUDGE_MODEL !== lock.model) { console.log(`the checker needs ${lock.model} (the judge deployment is ${JUDGE_MODEL})`); return 1; }
   const only = val('only');
   const cases = loadCases(ROOT, split).filter(c => !only || c.id === only);
@@ -72,18 +74,18 @@ async function main(argv) {
     if (ledger.total() - startTotal >= maxUsd) { console.log(`stopping: $${maxUsd} spent this run (--max-usd)`); break; }
     const spent = [];
     const checked = await runChecker({ llm, deployment: process.env.AZURE_OPENAI_JUDGE_DEPLOYMENT, root: ROOT, goal: c.goal, checklist: c.checklist, turns: c.turns,
-      ctx: { ledger, acct: noSiteAccounting, spent }, ref: c.id });
+      ctx: { ledger, acct: noSiteAccounting, spent }, ref: c.id, lockPath });
     const r = { ...caseReport(c, checked), usd: +spent.reduce((a, s) => a + s.usd, 0).toFixed(6) };
     reports.push(r);
     console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${c.id}  ${r.items.map(i => `${i.item}:${i.got}${i.match ? '' : `(want ${i.expected}; checker ${i.checker_status}${i.failed.length ? `; ${i.failed.join(',')}` : ''})`}`).join('  ')}  $${r.usd}`);
   }
   const usd = +(ledger.total() - startTotal).toFixed(6);
   if (!only) {
-    const file = join(ROOT, RESULTS);
+    const file = join(ROOT, val('out') ?? RESULTS);
     const doc = readJson(file, { _help: 'Mock-interview checker test results (tools/run_mock_checker.mjs), case by case: per checklist item the status written before any run, the status after the checker and its code checks, what the checker said and which code checks failed. No reliability statistic.' });
     doc[split] = { checker_version: lock.version, prompt_sha256: lock.sha256, model: lock.model, ran_at: ranAt, cases: reports.length, usd, results: reports };
     writeJson(file, doc);
-    console.log(`wrote ${RESULTS} (${split})`);
+    console.log(`wrote ${val('out') ?? RESULTS} (${split})`);
   }
   console.log(`${reports.filter(r => r.pass).length}/${reports.length} cases matched; $${usd} this run; build ledger total $${ledger.total()}`);
   return 0;

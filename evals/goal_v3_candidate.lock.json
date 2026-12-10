@@ -1,0 +1,10 @@
+{
+ "_help": "Candidate lock for goal-v3 (evals/goal_v3_preregistration.md), used only by tools/run_mock_checker.mjs --lock; the live site and the recorder read api/judge/goal.lock.json.",
+ "version": "goal-v3",
+ "prompt": "api/judge/goal-v3.md",
+ "sha256": "c445080ecb39e76f64f0914f941752d82617cc7c46e4a5d6ab878f3fb7c2b7d6",
+ "model": "gpt-5-mini",
+ "api_version": "2025-04-01-preview",
+ "effort": "low",
+ "max_completion_tokens": 4000
+}
