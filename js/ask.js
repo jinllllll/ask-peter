@@ -772,23 +772,32 @@ async function playRecorded(t) {
   const stale = () => gen !== playGen;
   setBusy(true);
   const run = { ...structuredClone(t), mode: 'recorded', id: `${t.id}_${String(++runSeq).padStart(2, '0')}`, sourceId: t.id, events: [] };
+  // Settles once the recording has loaded and its answer shows (true), or when it can't (false): js/ask.js openRunView.
+  let loaded;
+  run.loaded = new Promise(r => { loaded = r; });
   const agentMsg = startChat(run);
   const card = openCard(run);
   let full;
   try { full = await loadRun(t.id); } catch {
+    loaded(false);
     if (stale()) { dropRun(run); return; }
+    run.failed = true;
     stopRun(card, "couldn't load the recording");
     agentMsg.querySelector('.body').innerHTML = html`<p>Couldn't load this recorded run right now.</p>`;
+    if (activeTab() === 'calibration' && selectedId === run.id) renderJudgeChecks();
     setBusy(false);
     return;
   }
-  if (stale()) { dropRun(run); return; }
+  if (stale()) { loaded(false); dropRun(run); return; }
   run.meta = full.events.find(e => e.type === 'meta');
   showModels(run.meta);
   run.recorded = full.events.filter(e => KIND[e.type]);
   const judge = run.recorded.find(e => e.type === 'judge');
   if (judge) await settleAnswer(agentMsg, run, judge);
   finishMessage(agentMsg, run);
+  // The Judge report reads the whole recording, so it's complete now, while the trace still replays.
+  if (activeTab() === 'calibration' && selectedId === run.id) renderJudgeChecks();
+  loaded(true);
   // The recording's full length fixes the waterfall's axis, so bars land at their real offsets as it replays.
   const wfTotal = buildSpans(full.events).total;
   for (const ev of full.events) {
@@ -1227,7 +1236,12 @@ function renderJudgeChecks() {
   const run = selectedId && RUNS.get(selectedId);
   if (!run) { jrEl.innerHTML = html`<div class="empty"><p>Ask or pick a question to see what the judge checked in its answer.</p><p class="muted">How far to trust the judge itself: <a href="#/judge">judge validation</a> on the System card.</p></div>`; return; }
   const judge = shownEvents(run).find(e => e.type === 'judge');
-  if (!judge) { jrEl.innerHTML = html`<div class="empty"><p>${run.events.length ? 'The judge report appears when the judge finishes.' : 'This run stopped before the judge ran.'}</p></div>`; return; }
+  if (!judge) {
+    const why = run.mode === 'recorded' && !run.mock && !run.recorded ? (run.failed ? "Couldn't load this recorded run right now." : 'The judge report appears once the recording loads.')
+      : run.events.length ? 'The judge report appears when the judge finishes.' : 'This run stopped before the judge ran.';
+    jrEl.innerHTML = html`<div class="empty"><p>${why}</p></div>`;
+    return;
+  }
   const checks = answerChecks(run);
   const vd = VERDICTS[gateVerdict(judge)];
   const verdict = [vd.pill, vd.label];
@@ -1344,12 +1358,15 @@ const loadRun = id => {
 
 // The suggested-question chips: one per recorded run in data/traces/index.json (app.js passes the index it started
 // loading with the page).
+let indexDone = null;
+const indexReady = new Promise((res, rej) => { indexDone = { res, rej }; });
+indexReady.catch(() => {});
 export async function initChips(index) {
   // The agent eval card above the chips (index.html #eval-cta) plays the Ask interview (js/mock.js); its small index
   // loads alongside the chips', and the card hides when no take may show.
   import('./mock.js').then(m => m.loadIndex().then(() => m.setupCta()), () => false)
     .catch(() => false).then(shown => { if (!shown) $('#eval-cta')?.setAttribute('hidden', ''); });
-  TRACES = await (index ?? getJson('data/traces/index.json'));
+  try { TRACES = await (index ?? getJson('data/traces/index.json')); } catch (err) { indexDone.rej(err); throw err; }
   showModels({ model: TRACES.runs[0]?.model });
 
   const chips = $('#chips');
@@ -1358,6 +1375,7 @@ export async function initChips(index) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip';
+    b.dataset.chip = t.id;
     const meta = CHIP[t.id] || CHIP.default;
     b.innerHTML = html`<span class="chip-ic">${svg(meta.icon)}</span><span>${t.label}</span>`;
     b.addEventListener('mouseenter', () => loadRun(t.id).catch(() => {}), { once: true });
@@ -1370,15 +1388,11 @@ export async function initChips(index) {
         msg?.scrollIntoView({ ...motion(), block: WIDE.matches ? 'nearest' : 'start' });
         return;
       }
-      chips.querySelectorAll('.chip[aria-current]').forEach(c => c.removeAttribute('aria-current'));
-      b.setAttribute('aria-current', 'true');
-      b.classList.add('used');
-      chips.classList.remove('nudge');
-      chipToStart(b);
-      playRecorded(t);
+      playChip(t);
     });
     chips.appendChild(b);
   }
+  indexDone.res(TRACES);
   // A chip shows its recorded answer the moment it's pressed, so the recordings load while the page is idle.
   const prefetch = () => { TRACES.runs.forEach(t => loadRun(t.id).catch(() => {})); loadNext(); };
   if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 3000 }); else setTimeout(prefetch, 1500);
@@ -1410,10 +1424,98 @@ function chipToStart(b) {
   row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft)), behavior: REDUCED ? 'auto' : 'smooth' });
 }
 
-// The empty Trace tab's two links ("Try to make my AI lie about me · How it's built and checked"): when the second
-// wraps under the first, the "·" between them hides (styles.css .ask-more.wrapped).
-const askMore = document.querySelector('.ask-more');
-if (askMore && window.ResizeObserver) {
-  const [first, second] = askMore.querySelectorAll('a');
-  if (first && second) new ResizeObserver(() => askMore.classList.toggle('wrapped', second.offsetTop > first.offsetTop + 2)).observe(askMore);
+// A suggested question starts: its chip becomes the current one and its recorded run replays (the chip's click, and
+// the map's boxes when no run is selected).
+function playChip(t) {
+  const chips = $('#chips'), b = chips.querySelector(`.chip[data-chip="${CSS.escape(t.id)}"]`);
+  chips.querySelectorAll('.chip[aria-current]').forEach(c => c.removeAttribute('aria-current'));
+  chips.classList.remove('nudge');
+  if (b) {
+    b.setAttribute('aria-current', 'true');
+    b.classList.add('used');
+    chipToStart(b);
+  }
+  playRecorded(t);
+}
+
+/* ---------------- the "How this site works" map's boxes (js/site-map.js) ---------------- */
+
+const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+/** Opens the Ask page if another page is showing (the router runs on the hash change, then this resolves). */
+export async function toAsk() {
+  if (document.body.dataset.route === 'ask') return;
+  const changed = new Promise(r => addEventListener('hashchange', r, { once: true }));
+  location.hash = '#/';
+  await Promise.race([changed, sleep(1000)]);
+}
+/** The map's You box: the Ask box, focused. */
+export async function focusAskBox() {
+  await toAsk();
+  const q = $('#q');
+  if (!WIDE.matches) { await frame(); q.scrollIntoView({ ...motion(), block: 'center' }); }
+  q.focus({ preventScroll: true });
+}
+
+// The map's run is the "What is Peter building now?" chip's recording.
+const MAP_RUN = 'run_building_now';
+let mapOpening = null, mapView = null;
+/**
+ * The map's Agent, Judge and Answer boxes: shows the selected run in `view` ('trace', 'transcript' or 'calibration',
+ * with focus on that tab's panel; 'answer' focuses and highlights its answer in the chat). With no run selected it
+ * replays the recorded run_building_now chip run, exactly as its chip would: no model call, no /api request. It awaits
+ * the chips' index and opens the Ask page first. A click while one is in flight joins it (the latest view wins), and a
+ * run that's playing is shown, never restarted or cancelled. Resolves true once the run shows (a recording has loaded,
+ * so its Judge report is complete), false if the recording couldn't load.
+ */
+export function openRunView(view) {
+  mapView = view;
+  mapOpening ??= (async () => {
+    await toAsk();
+    let run = selectedId && RUNS.get(selectedId);
+    if (!run || run.failed) {
+      const index = await Promise.race([indexReady, sleep(15000).then(() => { throw new Error('index timeout'); })]);
+      const t = index.runs.find(r => r.id === MAP_RUN) || index.runs[0];
+      if (!t) return false;
+      playChip(t);
+      run = RUNS.get(currentRunId);
+    }
+    if (!run) return false;
+    // A recording that couldn't load is a failure; one replaced by a newer question meanwhile isn't (it's gone).
+    if (run.loaded && !(await run.loaded)) return !RUNS.has(run.id);
+    if (!RUNS.has(run.id)) return true;
+    await showRunView(run, mapView);
+    return true;
+  })().catch(() => false).finally(() => { mapOpening = null; });
+  return mapOpening;
+}
+async function showRunView(run, view) {
+  if (selectedId !== run.id) select(run.id, false);
+  // After the chat's own scroll to the new question (startChat), so the reader lands where the box points.
+  await frame(); await frame();
+  if (view === 'answer') return spotlightAnswer(run);
+  setTab(view);
+  const panel = document.getElementById(view === 'trace' ? 'runs' : view);
+  if (!WIDE.matches) document.querySelector('.pane.trace')?.scrollIntoView({ ...motion(), block: 'start' });
+  // A labelled tab panel takes focus, so screen readers announce it ("Trace, tab panel"); it leaves the tab order after.
+  if (!panel.hasAttribute('tabindex')) {
+    panel.setAttribute('tabindex', '-1');
+    panel.addEventListener('blur', () => panel.removeAttribute('tabindex'), { once: true });
+  }
+  panel.focus({ preventScroll: true });
+}
+// The Answer box: the run's answer in the chat, scrolled into view, focused for screen readers and briefly outlined.
+function spotlightAnswer(run) {
+  const msg = messagesEl.querySelector(`.msg.agent[data-run="${CSS.escape(run.id)}"]`);
+  if (!msg) return;
+  if (WIDE.matches) pinAnswer(msg);
+  else msg.scrollIntoView({ ...motion(), block: 'start' });
+  if (!msg.hasAttribute('tabindex')) {
+    msg.setAttribute('tabindex', '-1');
+    msg.addEventListener('blur', () => msg.removeAttribute('tabindex'), { once: true });
+  }
+  msg.focus({ preventScroll: true });
+  msg.classList.remove('is-spotlit');
+  void msg.offsetWidth;
+  msg.classList.add('is-spotlit');
+  setTimeout(() => msg.classList.remove('is-spotlit'), 2000);
 }

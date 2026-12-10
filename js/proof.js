@@ -5,7 +5,8 @@ import { html, REDUCED, WIDE, getJson } from './core.js';
 import { proofHtml } from './proof-lines.js';
 
 let cardP = null;
-const loadCard = () => (cardP ??= getJson('data/system_card.json').catch(e => { cardP = null; throw e; }));
+/** data/system_card.json, loaded once (the map in js/site-map.js quotes its headline too). */
+export const loadCard = () => (cardP ??= getJson('data/system_card.json').catch(e => { cardP = null; throw e; }));
 
 /**
  * Renders the card into `el` (it has a .proof-body). `card` is data/system_card.json if the caller already has it; `skip`
@@ -19,7 +20,8 @@ export async function renderProof(el, card, { skip = [] } = {}) {
   body.innerHTML = p ? proofHtml(p, { skip }) : html`<p class="muted">Couldn't load this right now.</p>`;
 }
 
-// A site link with a target (an incident in the Judge Lab's log) opens it once that page has rendered it.
+// A site link with a target (an incident in the Judge Lab's log) opens it once that page has rendered it, and keeps
+// it in place while the sections above it finish loading (4 s at most), unless the reader scrolls first.
 document.addEventListener('click', e => {
   const a = e.target.closest('a[data-proof-goto]');
   if (!a) return;
@@ -29,10 +31,20 @@ document.addEventListener('click', e => {
     if (!el || el.closest('[hidden]')) { if (Date.now() - t0 < 4000) setTimeout(show, 100); return; }
     for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
     // On desktop only the page's own view scrolls (scrollIntoView would also shift the fixed frame around it).
-    const box = WIDE.matches && el.closest('.view-page'), behavior = REDUCED ? 'auto' : 'smooth';
-    if (box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior });
-    else el.scrollIntoView({ behavior, block: 'start' });
+    const view = el.closest('.view-page'), box = WIDE.matches && view;
+    const align = behavior => {
+      if (box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior });
+      else el.scrollIntoView({ behavior, block: 'start' });
+    };
+    align(REDUCED ? 'auto' : 'smooth');
     el.focus({ preventScroll: true });
+    if (!view?.firstElementChild || !window.ResizeObserver) return;
+    let first = true;
+    const ro = new ResizeObserver(() => { if (first) first = false; else align('auto'); });
+    const stop = () => ro.disconnect();
+    ro.observe(view.firstElementChild);
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => window.addEventListener(t, stop, { once: true, passive: true }));
+    setTimeout(stop, 4000);
   };
   setTimeout(show, 50);
 });

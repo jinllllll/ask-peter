@@ -49,6 +49,8 @@
   <link rel="modulepreload" href="js/challenge-panel.js" fetchpriority="low">
   <link rel="modulepreload" href="js/proof.js" fetchpriority="low">
   <link rel="modulepreload" href="js/proof-lines.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/site-map.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/site-map-model.js" fetchpriority="low">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -134,8 +136,7 @@
                       <div class="pstrip-list" data-strip><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
                       <p class="pstrip-foot"><a class="btn primary sm" href="resume.pdf" download="Peter-Jin-Resume.pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download résumé (PDF)</a></p>
                     </section>
-                    <p class="how-pick">Pick a question to see its trace here.</p>
-                    <p class="ask-more"><a href="#/lab">Try to make my AI lie about me</a> <span aria-hidden="true">·</span> <a href="#/system-card">How it's built and checked</a></p>
+                    <div class="sm-host" id="site-map"><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
                   </div>
                 </div>
                 <div id="transcript" class="runs transcript" role="tabpanel" aria-labelledby="tab-transcript" hidden>
@@ -178,7 +179,7 @@
                 <div id="mock-lab-body"><div class="skel" role="status"><span class="sr-only">Loading the recorded agent evals…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
               </section>
               <details class="lab-incidents">
-                <summary>Incident log</summary>
+                <summary id="incident-log">Incident log</summary>
                 <p class="lab-sub">Real incidents and attack results by class, newest first, blameless.</p>
                 <div id="incidents" class="incidents"><div class="skel" role="status"><span class="sr-only">Loading the incident log…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
               </details>

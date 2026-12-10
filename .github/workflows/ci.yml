@@ -93,7 +93,7 @@ jobs:
         env:
           BASE: http://127.0.0.1:4280/
         run: python tests/e2e/chips_never_block.py
-      - name: Layout (the header name on one line and uncovered on every route; Beat the Judge keeps its height; phone chips never cut off)
+      - name: Layout (the header name on one line and uncovered on every route; Beat the Judge keeps its height; phone chips never cut off; the site map fits from 1440×900 to 360×740)
         env:
           BASE: http://127.0.0.1:4280/
         run: python tests/e2e/layout.py
@@ -142,6 +142,10 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/mock_live.py
+      - name: How this site works (the You → Agent → Judge → Answer map on Ask and the System card; each box and link to its target, the recorded chip run with no /api/ask call, focus, the Answer spotlight, pulse once, the quiet fallbacks; /api mocked)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/site_map.py
 
   semgrep:
     # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.
