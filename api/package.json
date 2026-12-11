@@ -12,6 +12,6 @@
     "@azure/data-tables": "13.3.2",
     "@azure/functions": "4.17.1",
     "@azure/identity": "4.14.1",
-    "openai": "7.64.0"
+    "openai": "7.71.0"
   }
 }
