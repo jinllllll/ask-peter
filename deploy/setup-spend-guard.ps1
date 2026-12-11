@@ -31,11 +31,14 @@ Step "create the managed identity $identity (no secret)" {
   $id = az identity create --subscription $Subscription -g $ResourceGroup -n $identity --query '{c:clientId,p:principalId}' -o json | ConvertFrom-Json
   $script:appId = $id.c; $script:principal = $id.p
 }
-Step "trust GitHub OIDC for repo:${Repo}:environment:$Environment only" {
-  if (-not (az identity federated-credential list --subscription $Subscription -g $ResourceGroup --identity-name $identity --query "[?name=='github-spend-guard'].name" -o tsv)) {
-    az identity federated-credential create --subscription $Subscription -g $ResourceGroup --identity-name $identity --name github-spend-guard `
-      --issuer 'https://token.actions.githubusercontent.com' --subject "repo:${Repo}:environment:$Environment" --audiences 'api://AzureADTokenExchange' --output none
-  }
+# GitHub's OIDC subject names the owner and repository with their immutable IDs (repo:owner@id/name@id:...), so a
+# renamed or re-created repository of the same name can't sign in.
+$owner, $name = $Repo.Split('/')
+$subject = "repo:$owner@$(gh api "repos/$Repo" --jq .owner.id)/$name@$(gh api "repos/$Repo" --jq .id):environment:$Environment"
+Step "trust GitHub OIDC for $subject only" {
+  $verb = if (az identity federated-credential list --subscription $Subscription -g $ResourceGroup --identity-name $identity --query "[?name=='github-spend-guard'].name" -o tsv) { 'update' } else { 'create' }
+  az identity federated-credential $verb --subscription $Subscription -g $ResourceGroup --identity-name $identity --name github-spend-guard `
+    --issuer 'https://token.actions.githubusercontent.com' --subject $subject --audiences 'api://AzureADTokenExchange' --output none
 }
 Step "Cost Management Reader on $ResourceGroup" {
   Retry { az role assignment create --subscription $Subscription --assignee-object-id $script:principal --assignee-principal-type ServicePrincipal --role 'Cost Management Reader' --scope $rg --output none }
