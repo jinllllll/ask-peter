@@ -283,6 +283,8 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .next-h { font-size: var(--fs-1); font-weight: 600; color: var(--muted); }
 .next-talk { margin-left: auto; min-height: 24px; border: 0; background: none; padding: 2px 0; font: 500 var(--fs-2) var(--font); color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (max-width: 899px) { .next-q, .next-talk { min-height: 44px; } }
+/* Once one is asked, an answer's "Ask next" chips are spent (js/ask.js askNext): the conversation went on below. */
+.next-q:disabled, .next-q:disabled:hover { color: var(--muted); border-color: var(--line); cursor: default; }
 
 /* ---------- ask box (the first action) ---------- */
 .ask-top { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); flex: none; }
