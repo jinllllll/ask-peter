@@ -379,7 +379,8 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .sm-go { display: none; flex: none; width: 7px; height: 7px; color: var(--muted); }
 .sm-go svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 @media (min-width: 600px) and (max-width: 899px), (min-width: 1200px) { .sm-go { display: block; } }
-.sm-arrow { position: absolute; top: 0; bottom: 0; left: 100%; width: var(--sm-gap); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-4); line-height: 1; }
+/* Above the next box, whose focus ring would otherwise paint over the arrowhead where the gap is tight. */
+.sm-arrow { position: absolute; z-index: 1; pointer-events: none; top: 0; bottom: 0; left: 100%; width: var(--sm-gap); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-4); line-height: 1; }
 .site-map .sm-cap { margin: 5px 0 0; font-size: var(--fs-1); line-height: 1.3; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .sm-nb { white-space: nowrap; }
 .site-map .sm-job { margin: 10px 0 0; font-size: var(--fs-2); color: var(--text-2); text-wrap: pretty; }
