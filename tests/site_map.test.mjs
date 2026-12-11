@@ -90,7 +90,8 @@ test('markup: escaped, no inline style or script, arrows hidden from screen read
 
 // The Ask page's right panel before any question: "Every answer is fact-checked", the map, the judge's four checks (one
 // line each, from the generated card) and the proof line, whose numbers are the System card headline's.
-const shown = s => String(s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// What a reader sees of markup the test built itself: the text between its tags.
+const shown = s => String(s).split(/<[^>]*>/).join('').replace(/\s+/g, ' ').trim();
 test("Ask: the judge's checks and the proof line come from the generated System card, never typed", () => {
   const ask = String(siteMapHtml(MAP, CARD, { where: 'ask', idp: 'sm-ask' }));
   assert.match(ask, /<h3 class="sm-h" id="sm-ask-h">Every answer is fact-checked<\/h3>/);
