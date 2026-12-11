@@ -5,7 +5,7 @@
 # live AI back on (by removing the setting). Cost Management lags a day or two, so this is a backstop: the real stops
 # are the in-code meters and the deployments' rate limits (README "Spend controls").
 #
-# Azure sign-in is OIDC (no stored secret) as a dedicated identity that can only read cost and read or write the site's
+# Azure sign-in is OIDC (no stored secret, through the runner's az CLI) as a dedicated managed identity that can only read cost and read or write the site's
 # app settings (deploy/setup-spend-guard.ps1). Its IDs are variables of the "spend-guard" environment, which only main
 # can use. Manual runs are dry runs unless dry_run is unticked, and a mocked cost (mock_cost_usd) never signs in to
 # Azure or writes anything.
@@ -57,12 +57,17 @@ jobs:
         with:
           node-version: 22
       - name: Sign in to Azure (OIDC)
+        # The runner's az CLI with a GitHub OIDC token (no stored secret, and no third-party action: this repository
+        # allows GitHub-owned actions only). The identity's federated credential trusts this environment only.
         if: env.MOCK_COST == ''
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+        env:
+          CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        run: |
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
+          echo "::add-mask::$token"
+          az login --service-principal --username "$CLIENT_ID" --tenant "$TENANT_ID" --federated-token "$token" --allow-no-subscriptions --output none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
       - name: Check this month's cost against the hard cap
         env:
           GH_TOKEN: ${{ github.token }}
