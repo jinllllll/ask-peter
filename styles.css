@@ -82,8 +82,8 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- components: one of each, every variant on the site maps onto one ----------
    Buttons: .btn.primary (solid) and .btn.soft (outline), both pills; .btn.sm is the smaller size of either.
-   Chip: .chip (and its kin below: the same pill, border and type). The agent eval card (#eval-cta) is the outline
-   button at card size. Tags: .pill is the neutral tag; a status tag adds
+   Chip: .chip (and its kin below: the same pill, border and type). The agent eval link under the chips (#eval-cta) is
+   a text link. Tags: .pill is the neutral tag; a status tag adds
    .t-green (pass), .t-red (fail) or .t-orange (withheld or flagged). Links: one style, blue and underlined. */
 .pill {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
@@ -157,11 +157,23 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .name .aka { display: inline-block; margin: 0 0 0 4px; vertical-align: 3px; font: 400 var(--fs-3) var(--font); letter-spacing: .03em; color: var(--muted); }
 .role { margin: 2px 0 0; font-size: var(--fs-3); letter-spacing: .01em; color: var(--muted); }
 .head-r { display: flex; gap: 10px; align-items: center; flex: none; flex-wrap: wrap; justify-content: flex-end; padding-top: 6px; }
+/* On Ask (desktop) the résumé button sits under Email Peter, on the role line's row, so the role line keeps the width
+   up to it; phones keep the button in their card. */
+.head-pdf { display: none; margin: 0; }
+@media (min-width: 900px) {
+  body[data-route="ask"] .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; }
+  body[data-route="ask"] .head-l { display: contents; }
+  body[data-route="ask"] .head .name { grid-area: 1 / 1; }
+  body[data-route="ask"] .head .role { grid-area: 2 / 1; align-self: center; }
+  body[data-route="ask"] .head-r { grid-area: 1 / 2; }
+  body[data-route="ask"] .head-pdf { display: flex; grid-area: 2 / 2; justify-content: flex-end; align-self: center; margin-top: 2px; }
+  .head-pdf .btn { gap: 7px; }
+  .head-pdf svg { width: 14px; height: 14px; }
+}
 
-/* "Built like production" (js/proof.js): proof points, each linking to its evidence. Under the panes on Ask (in view
-   before the first question on a tall desktop, below the fold otherwise), compact near the top of the System card. */
+/* "Built like production" (js/proof.js): proof points, each linking to its evidence, compact near the top of the
+   System card. */
 .proof { padding: 16px 20px 18px; }
-.view-ask > .proof { flex: none; margin-top: 16px; }
 .proof-h { margin: 0 0 10px; font: 500 var(--fs-4) var(--display); }
 .proof-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .proof-item { position: relative; min-width: 0; padding-left: 17px; overflow-wrap: anywhere; }
@@ -175,19 +187,14 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .system-card .sc-canary { margin: -6px 0 18px; font-size: var(--fs-2); color: var(--text-2); overflow-wrap: anywhere; }
 .system-card .sc-canary a { color: var(--blue-ink); text-underline-offset: 3px; }
 @media (max-width: 899px) {
-  .view-ask > .proof { margin-top: 0; padding: 16px 14px; }
   .proof-list { gap: 10px; }
 }
-/* Desktop: the Ask panes fill the view and the card sits under them, one scroll away. The scroll padding leaves only
-   the view's bottom 4rem as the place to scroll things into, so the panes' own scrollIntoView calls (runs, citations)
-   don't scroll the view down to the card, while focus and find-in-page still reveal it. */
+/* Desktop: the outcome lines under the header, then the Ask panes, which fill the rest of the view. Before the first
+   question they take only the room their content needs (never more than the view), and the judge panel ends close
+   under its links. */
 @media (min-width: 900px) {
-  .view-ask { overflow-y: auto; scroll-padding-top: calc(100% - 4rem); }
-  .view-ask > .panes { flex: 0 0 100%; }
-  /* Before the first question the panes take only the room their content needs (never more than the view), so on a
-     tall screen the card comes up into view under them. From the first question on they fill the view as above. */
-  body:not(.has-runs):not(.chips-compact) .view-ask > .panes:has(#runs:not([hidden]) > #empty) { flex: 0 0 auto; max-height: 100%; }
-  /* …and the empty Trace tab ends close under the map's links, so the card below has room in any font */
+  .view-ask > .panes { flex: 1 1 auto; }
+  body:not(.has-runs):not(.chips-compact) .view-ask > .panes:has(#runs:not([hidden]) > #empty) { flex: 0 1 auto; }
   body:not(.has-runs):not(.chips-compact) #runs:has(> #empty) { padding-bottom: 6px; }
   body:not(.has-runs):not(.chips-compact) #empty { padding-bottom: 4px; }
 }
@@ -333,9 +340,14 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .chips-compact .chips::after { content: ""; flex: 0 0 var(--chip-tail, 0px); }
 .messages { padding: 14px 20px 12px; }
 .messages:empty { display: none; }
-@media (min-width: 900px) { .panes > .chat:has(> .messages:empty) { align-self: start; } }
+/* Before the first question the chat pane is as tall as its content; if a short window cuts it off, it scrolls. */
+@media (min-width: 900px) { .panes > .chat:has(> .messages:empty) { align-self: start; max-height: 100%; overflow-y: auto; } }
 
 /* ---------- trace: empty ---------- */
+/* Before any run the right panel is the judge ("Every answer is fact-checked", js/site-map.js) on white, with no tabs:
+   they come with the first run (a question, a map box's replay or an agent eval's turns). */
+.pane.trace:has(> #runs:not(.mock-view) > #empty) > .pane-head { display: none; }
+.pane.trace:has(> #runs:not(.mock-view) > #empty) > #runs { background: none; border-top: 0; }
 .empty { padding: 16px 4px; color: var(--muted); }
 .empty p { margin: 0 0 12px; }
 .how { padding: 22px 10px; color: var(--text-2); }
@@ -370,13 +382,28 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .sm-arrow { position: absolute; top: 0; bottom: 0; left: 100%; width: var(--sm-gap); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: var(--fs-4); line-height: 1; }
 .site-map .sm-cap { margin: 5px 0 0; font-size: var(--fs-1); line-height: 1.3; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .sm-nb { white-space: nowrap; }
-.site-map .sm-job { margin: 10px 0 0; font-size: var(--fs-2); color: var(--text-2); }
+.site-map .sm-job { margin: 10px 0 0; font-size: var(--fs-2); color: var(--text-2); text-wrap: pretty; }
 .site-map .sm-links { margin: 6px 0 0; font-size: var(--fs-2); color: var(--muted); }
 .sm-links a { color: var(--blue-ink); text-underline-offset: 3px; white-space: nowrap; }
 .sm-dot.is-wrapped { visibility: hidden; }
 .site-map .sm-around { margin: 10px 0 0; font-size: var(--fs-2); color: var(--text-2); }
 .site-map .sm-status { margin: 0; font-size: var(--fs-2); color: var(--muted); }
 .site-map .sm-status:not(:empty) { margin-top: 8px; }
+/* On Ask the map is the panel: its title like the chat's, larger boxes, then the judge's checks and the proof line. */
+.how:has(> .sm-host > [data-where="ask"]) { padding-top: 16px; }
+.site-map[data-where="ask"] .sm-h { margin: 0 0 14px; font: 500 var(--fs-5) var(--display); letter-spacing: -.01em; text-transform: none; color: var(--text); }
+@media (min-width: 900px) {
+  .site-map[data-where="ask"] { --sm-gap: 12px; }
+  .site-map[data-where="ask"] .sm-box { min-height: 52px; padding: 6px 8px; font-size: var(--fs-4); }
+  .site-map[data-where="ask"] .sm-cap { margin-top: 6px; font-size: var(--fs-2); }
+}
+.sm-checks { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-3); line-height: 1.4; color: var(--text-2); }
+.sm-checks li { position: relative; padding-left: 22px; text-wrap: pretty; }
+.sm-checks strong { font-weight: 600; color: var(--text); }
+.sm-ok { position: absolute; left: 3px; top: 0; font-weight: 700; color: var(--pass-ink); }
+.site-map .sm-proof { margin: 14px 0 0; font-size: var(--fs-3); color: var(--muted); }
+.sm-lies { font-weight: 600; color: var(--text); }
+.sm-proof a { color: var(--blue-ink); text-underline-offset: 3px; white-space: nowrap; }
 .sm-host .sm-fallback { margin: 0; font-size: var(--fs-3); }
 /* One soft pulse along the flow, once per session (js/site-map.js); none with reduced motion. */
 @keyframes sm-pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 45% { border-color: var(--text-2); box-shadow: 0 0 0 4px var(--line-2); } }
@@ -391,19 +418,15 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .msg:focus:not(:focus-visible) { outline: none; }
 .msg.is-spotlit:focus { outline: 2px solid var(--blue-ink); }
 @media (prefers-reduced-motion: reduce) { .msg.is-spotlit { animation: none; } }
-/* Under the outcome lines in the empty Trace tab. On a short desktop panel js/site-map.js gives way one step at a
-   time: tighter spacing, then no captions, then no links row, then no day-job line. */
-.how .sm-host { margin-top: 2px; }
+/* On a short desktop panel js/site-map.js gives way one step at a time: tighter spacing, then no captions, then no
+   links row, then no day-job line. */
 #empty.sm-fit-caps .sm-cap { display: none; }
 #empty.sm-fit-links .sm-links { display: none; }
 #empty.sm-fit-tight { padding: 12px 10px 0; }
-#empty.sm-fit-tight .pstrip { margin-bottom: 10px; }
-#empty.sm-fit-tight .sm-host { margin-top: 0; }
-#empty.sm-fit-tight .pstrip-h { margin-bottom: 6px; }
-#empty.sm-fit-tight .sm-h { margin-bottom: 4px; }
-#empty.sm-fit-tight .pstrip-items { gap: 8px; }
-#empty.sm-fit-tight .pstrip-items li { padding: 8px 12px; }
-#empty.sm-fit-tight .pstrip-foot { margin-top: 8px; }
+#empty.sm-fit-tight .sm-h { margin-bottom: 8px; }
+#empty.sm-fit-tight .sm-checks { margin-top: 10px; gap: 3px; }
+#empty.sm-fit-tight .sm-proof { margin-top: 8px; }
+#empty.sm-fit-tight .sm-job { margin-top: 6px; }
 #runs:has(> #empty.sm-fit-tight) { padding-bottom: 4px; }
 .trace:has(#empty.sm-fit-tight) .pane-head { padding-block: 8px 6px; }
 #empty.sm-fit-job .sm-job { display: none; }
@@ -416,7 +439,6 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   .sm-box { padding-inline: 6px; }
   .sm-links a { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); }
   .site-map .sm-links { margin-top: 0; }
-  .how .sm-host { margin-top: 0; }
   .sc-map:not(:empty) { padding: 12px 12px 6px; }
   /* An empty tab (the map under Trace, a line under Transcript or the Judge report) ends close under its last line:
      the links' 44 px targets already leave room under their text. */
@@ -425,27 +447,31 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   .runs > .empty:last-child > :last-child { margin-bottom: 0; }
 }
 
-/* ---------- outcome lines (js/resume.js renderProofStrip): four lines from data/resume.json, above the fold ---------- */
-.pstrip .pstrip-h { margin: 0 0 10px; font: 600 var(--fs-1) var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.pstrip-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.pstrip-items li { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line); }
-.pstrip-line { font: 600 var(--fs-4)/1.3 var(--display); letter-spacing: -.005em; color: var(--text); text-wrap: balance; }
-.pstrip-who { margin-top: 2px; font-size: var(--fs-1); line-height: 1.3; color: var(--muted); }
-.pstrip-list .skel { min-height: 138px; }
+/* ---------- outcome lines (js/resume.js renderProofStrip): four lines from data/resume.json, under the header ----------
+   Desktop: in the header under its role line, two columns, each line with Peter's part in grey under it (the role line
+   is the header's own and the résumé button sits under Email Peter, so the card's copies hide). Phones: a card. */
+.view-ask > .pstrip-m { flex: none; margin: -6px 0 12px; padding: 0; }
+.pstrip-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 6px 40px; }
+.pstrip-items li { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.pstrip-line { font: 600 var(--fs-2)/1.4 var(--font); color: var(--text); }
+.pstrip-who { font-size: var(--fs-1); line-height: 1.3; color: var(--muted); }
+.pstrip-list .skel { min-height: 70px; }
 .pstrip .pstrip-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
 .pstrip-foot .btn { gap: 8px; text-decoration: none; color: var(--primary-text); }
 .pstrip-foot svg { width: 16px; height: 16px; }
-.how .pstrip { margin-bottom: 18px; }
-.pstrip-m { display: none; }
 .pstrip .pstrip-role { margin: 0 0 10px; font-size: var(--fs-3); color: var(--text-2); text-wrap: balance; }
+@media (min-width: 900px) {
+  body[data-route="ask"] .head { margin-bottom: 14px; }
+  .view-ask > .pstrip-m.card { background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .pstrip-m .pstrip-role, .pstrip-m .pstrip-foot { display: none; }
+}
 @media (max-width: 899px) {
-  .how .pstrip { display: none; }
-  .pstrip-m { display: block; margin-bottom: 12px; padding: 12px 14px 14px; }
+  .view-ask > .pstrip-m { margin: 0 0 12px; padding: 12px 14px 14px; }
   .pstrip .pstrip-role { font-size: var(--fs-2); }
   /* Phones: the lines stack in one column, each with Peter's part on its own line under it. */
   .pstrip-items { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .pstrip-items li { padding: 0; gap: 1px; border: 0; background: none; border-radius: 0; line-height: 1.28; }
-  .pstrip-line { font-size: var(--fs-3); text-wrap: pretty; }
+  .pstrip-items li { gap: 1px; line-height: 1.28; }
+  .pstrip-line { font: 600 var(--fs-3)/1.3 var(--display); letter-spacing: -.005em; text-wrap: pretty; }
   .pstrip-who { margin-top: 0; font-size: var(--fs-1); }
   .pstrip-list .skel { min-height: 84px; }
   .pstrip .pstrip-foot { margin-top: 12px; }
@@ -1438,35 +1464,17 @@ table.exp small { color: var(--muted); }
   body[data-route="fit"] .fp { display: block; }
 }
 
-/* ---------- the agent eval card on Ask (index.html #eval-cta, js/mock.js): one button above the chips, the whole card
-   clickable; it starts the live agent eval (js/mock-live.js) ---------- */
-/* The outline button (.btn.soft) at card size: its border, background and hover; rounded like a pill at its 56 px. */
-.eval-cta {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 14px; padding: 10px 16px 10px 12px;
-  border-radius: 28px; border: 1px solid var(--line-2); background: var(--card); color: var(--text); text-align: left; cursor: pointer;
-  transition: background .15s;
-}
-.eval-cta:hover { background: var(--card-2); }
-.eval-cta-ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--tag-bg); color: var(--tag-ink); }
-.eval-cta-ic svg { width: 16px; height: 16px; margin-left: 2px; }
-.eval-cta-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.eval-cta-title { font: 600 var(--fs-4)/1.3 var(--font); text-wrap: balance; }
-.eval-cta-sub { font-size: var(--fs-2); line-height: 1.4; color: var(--muted); text-wrap: balance; }
-/* "· about 1 min" stays whole: past two lines on phones, the clamp ends the sub-line at "every answer…" */
-.eval-cta-nb { white-space: nowrap; }
-.eval-cta + .try { margin-top: 12px; }
+/* ---------- the agent eval link on Ask (index.html #eval-cta, js/mock.js): a quiet text link under the chips; it
+   starts the live agent eval (js/mock-live.js) ---------- */
+.eval-cta { display: block; max-width: 100%; margin: 10px 0 0; padding: 2px 0; border: 0; background: none; font: 500 var(--fs-2)/1.5 var(--font); color: var(--muted); text-align: left; text-wrap: balance; cursor: pointer; }
+.eval-cta-ic { display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 1px; color: var(--blue-ink); }
+.eval-cta-ic svg { display: block; width: 100%; height: 100%; }
+.eval-cta-title { color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; }
+.eval-cta:hover .eval-cta-title { text-decoration-thickness: 2px; }
 /* aria-disabled while the visitor's own answer streams: still focusable, a click does nothing */
-.eval-cta[aria-disabled="true"] { cursor: default; color: var(--muted); background: var(--card); }
-.eval-cta[aria-disabled="true"] .eval-cta-ic { color: var(--muted); }
-/* On phones the play icon and the title share the first row and the sub-line takes the card's full width, at most two lines. */
-@media (max-width: 480px) {
-  .eval-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; margin-top: 12px; padding: 10px 12px; }
-  .eval-cta-t { display: contents; }
-  .eval-cta-ic { width: 28px; height: 28px; }
-  .eval-cta-title { align-self: center; }
-  .eval-cta-sub { grid-column: 1 / -1; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-}
-@media (prefers-reduced-motion: reduce) { .eval-cta { transition: none; } }
+.eval-cta[aria-disabled="true"] { cursor: default; }
+.eval-cta[aria-disabled="true"] :is(.eval-cta-ic, .eval-cta-title) { color: var(--muted); text-decoration: none; }
+@media (max-width: 899px) { .eval-cta { min-height: var(--tap); margin-top: 4px; } }
 
 /* ---------- the agent eval player (js/mock.js, js/mock-live.js): the card, its end card and the Lab cards ---------- *//* The card: no overflow clipping anywhere up its tree, or the sticky row stops sticking. */
 .mk { position: relative; margin: 4px 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--card-2); scroll-margin-top: 12px; }

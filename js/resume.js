@@ -89,8 +89,7 @@ export async function renderResume() {
 }
 
 // The outcome lines on Ask: four lines quoted from data/resume.json (js/resume-facts.js), each with Peter's part in grey,
-// above the fold on both widths (the trace pane's empty state on desktop, a card above the chat on phones, under the
-// header's role line).
+// under the header's role line on both widths (two columns in the header on desktop, a card above the chat on phones).
 export async function renderProofStrip() {
   const role = $('.head .role')?.textContent.trim();
   document.querySelectorAll('.pstrip-role').forEach(p => { p.textContent = role || ''; });

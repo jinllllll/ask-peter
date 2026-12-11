@@ -16,9 +16,10 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   lab.js           Judge Lab: Beat the Judge, Break the Gate, the incident log
  *   defenses.js      which defense layer fired in a run
  *   system-card.js   the System card
- *   proof.js         "Built like production": proof points on Ask and the System card (lines in proof-lines.js)
- *   site-map.js      "How this site works": the You → Agent → Judge → Answer map in Ask's empty Trace tab and on the
- *                    System card, from data/site_map.json (its pure parts: site-map-model.js)
+ *   proof.js         "Built like production": proof points on the System card (lines in proof-lines.js)
+ *   site-map.js      the You → Agent → Judge → Answer map: in Ask's right panel before any question ("Every answer is
+ *                    fact-checked", with the judge's checks) and on the System card, from data/site_map.json (its pure
+ *                    parts: site-map-model.js)
  *   resume.js        Résumé (and its one-page print/PDF layout), Timeline and the outcome lines on Ask
  *   resume-facts.js  the facts those quote from data/resume.json (the outcome lines, the Timeline's year range)
  *   router.js        hash routes
@@ -69,7 +70,8 @@ async function init() {
   route();
   applyPrefill();
   renderProofStrip();
-  // "How this site works" in the empty Trace tab: its data and the System card's headline only, no API.
+  // "Every answer is fact-checked" (the map and the judge's checks) in the right panel before any question: its data and
+  // the System card's only, no API.
   import('./js/site-map.js').then(m => m.renderSiteMap($('#site-map'), { where: 'ask' }), () => {
     const el = $('#site-map');
     if (el) el.innerHTML = html`<p class="sm-fallback">Pick a question to see its trace here.</p>`;
@@ -79,8 +81,6 @@ async function init() {
   Promise.all([getJson('data/stats.json'), judgeP]).then(([v, m]) => { S.stats = v; m.renderBotStats(); }).catch(() => {});
   getJson('data/energy_model.json').then(v => { S.energy ??= v; }).catch(() => {});
   judgeP.then(m => m.loadCalibration(false)).catch(() => {});
-  // "Built like production", below the fold on Ask: after the chips' index, so it never holds them up.
-  tracesP.catch(() => {}).then(() => import('./js/proof.js')).then(m => m.renderProof($('#proof')), () => { $('#proof .proof-body').innerHTML = html`<p class="muted">Couldn't load this right now.</p>`; });
   const { initChips } = await askP;
   await initChips(tracesP);
 }

@@ -511,12 +511,19 @@ function showSource(el) {
   el.setAttribute('aria-describedby', 'gq-pop');
 }
 const hideSource = () => { gqPop.hidden = true; document.querySelectorAll('.gq[aria-describedby]').forEach(n => n.removeAttribute('aria-describedby')); };
-messagesEl.addEventListener('mouseover', e => { const g = e.target.closest('.gq'); if (g) { loadTitles().then(() => showSource(g)); } });
-messagesEl.addEventListener('mouseout', e => { if (e.target.closest('.gq') && !e.relatedTarget?.closest?.('.gq')) hideSource(); });
+// Hover opens and closes it for a mouse only: a touch's pointerout when the finger lifts mustn't close what the tap opened.
+messagesEl.addEventListener('pointerover', e => { const g = e.pointerType === 'mouse' && e.target.closest('.gq'); if (g) { loadTitles().then(() => showSource(g)); } });
+messagesEl.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && e.target.closest('.gq') && !e.relatedTarget?.closest?.('.gq')) hideSource(); });
 messagesEl.addEventListener('focusin', e => { const g = e.target.closest('.gq'); if (g) loadTitles().then(() => showSource(g)); });
+// A tap always (re)opens it, also on a sentence that kept focus after a scroll closed its popup.
+messagesEl.addEventListener('click', e => { const g = e.target.closest('.gq'); if (g) loadTitles().then(() => showSource(g)); });
 messagesEl.addEventListener('focusout', e => { if (e.target.closest('.gq')) hideSource(); });
 messagesEl.addEventListener('scroll', hideSource, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideSource(); });
+// On a phone a tapped sentence keeps its popup (no mouseout, and a tap on plain text doesn't always move focus), so a
+// tap anywhere else or a scroll of the page closes it: it never sits over the answer.
+document.addEventListener('pointerdown', e => { if (!gqPop.hidden && !e.target.closest?.('.gq, #gq-pop')) hideSource(); }, { passive: true, capture: true });
+window.addEventListener('scroll', () => { if (!gqPop.hidden) hideSource(); }, { passive: true });
 
 // Source pills show the knowledge-base entry's title (from data/resume.json, loaded on first use); the id until then.
 let TITLE_OF = null, titlesLoading = null;
@@ -1070,7 +1077,7 @@ export async function playLive(question, opts = {}) {
 
 // While a mock interview runs, the Trace tab shows its current turn only (#runs.mock-view): one run card per turn,
 // drawn by the same steps, waterfall and summary as an /api/ask run and fed the same stream events (or a recorded
-// take's, at its replay pace). The visitor's own runs and the empty state (the proof card) wait underneath and come
+// take's, at its replay pace). The visitor's own runs and the empty state (the judge panel) wait underneath and come
 // back when the run ends or the visitor takes their turn. Turn cards stay, hidden, so an answer's "details" can bring
 // its turn back.
 const MOCK_WAIT = { start: 'connecting to the live agent…', replay: 'replaying the recorded turn…', judge: 'the judge is checking the draft…' };
@@ -1116,14 +1123,18 @@ export function showMockTrace(id) {
   select(id, false);
   runsEl.scrollTop = 0;
 }
-/** Back to the Trace tab as it was: the visitor's own runs, or the empty state with the proof card. */
+/** Back to the Trace tab as it was: the visitor's own runs, or the empty state with the judge panel. */
 export function endMockTrace() {
   if (!runsEl.classList.contains('mock-view')) return;
   runsEl.classList.remove('mock-view');
   runsEl.querySelectorAll('.mock-current').forEach(c => c.classList.remove('mock-current'));
   const own = [...runsEl.querySelectorAll('.run:not(.mock-turn)')].pop();
   if (own) select(own.id, false);
-  else { selectedId = null; document.querySelectorAll('.is-selected').forEach(n => n.classList.remove('is-selected')); }
+  else {
+    selectedId = null; document.querySelectorAll('.is-selected').forEach(n => n.classList.remove('is-selected'));
+    // With no run of the visitor's own, the panel is the judge again, which has no tabs: back on the one it lives in.
+    setTab('trace');
+  }
 }
 
 /* ---------------- tabs: Trace / Transcript / Judge report, all scoped to the selected run ---------------- */
@@ -1396,8 +1407,8 @@ let indexDone = null;
 const indexReady = new Promise((res, rej) => { indexDone = { res, rej }; });
 indexReady.catch(() => {});
 export async function initChips(index) {
-  // The agent eval card above the chips (index.html #eval-cta) plays the Ask interview (js/mock.js); its small index
-  // loads alongside the chips', and the card hides when no take may show.
+  // The agent eval link under the chips (index.html #eval-cta) plays the Ask interview (js/mock.js); its small index
+  // loads alongside the chips', and the link hides when no take may show.
   import('./mock.js').then(m => m.loadIndex().then(() => m.setupCta()), () => false)
     .catch(() => false).then(shown => { if (!shown) $('#eval-cta')?.setAttribute('hidden', ''); });
   try { TRACES = await (index ?? getJson('data/traces/index.json')); } catch (err) { indexDone.rej(err); throw err; }

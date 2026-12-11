@@ -23,14 +23,19 @@ judge version and run date; the pass rate isn't repeated as a section verdict; a
 question-clustered interval, and a tap on a jargon term (κ) shows what it means without opening the section whose
 title holds it.
 
-"How this site works" (the map in the empty Trace tab), at 1440×900, 1280×720, 1024×768, 900×700, 899×700, 390×844 and
-360×740: its four boxes on one row inside the panel (no wrap at 360 px); on desktop the page never scrolls and the map
-fits the panel, giving way in order on a short one (tighter spacing, then no captions, then no links row, then no
-day-job line; a sweep of shorter panels at 1280 px exercises each step); on phones nothing is hidden and every map
-target is 44 px tall; a "·" in its links row shows only between links on one line. At 1440×900, before any question,
-the panes take only the room they need, so "Built like production" is in view under them; after an answer the panes
-fill the view again, the card below it. On phones the Trace tab ends within 24 px of the map's links, and the empty
-Judge report tab within 40 px of its last line.
+The right panel before any question ("Every answer is fact-checked": the map, the judge's four checks and the proof
+line), at 1440×900, 1280×720, 1024×768, 900×700, 899×700, 390×844 and 360×740: no tabs until there's a run; the map's
+four boxes on one row inside the panel (no wrap at 360 px); on desktop the page never scrolls and the panel fits without
+scrolling, giving way in order on a short one (tighter spacing, then no captions, then no links row, then no day-job
+line; a sweep of shorter panels at 1280 px exercises each step); at 1440×900 and 1280×720 the heading, the map, the 4
+checks and the proof line ("N of M planted lies got through", N and M from data/system_card.json) are all in view, and
+so is the whole chat pane down to its "watch" link; on phones nothing is hidden and every map target is 44 px tall; a
+"·" in its links row shows only between links on one line. The outcome lines sit in the header on desktop, two columns.
+After an answer the tabs are back and the panes fill the rest of the view. On phones the panel ends within 24 px of the
+map's links. With the API down (its offline note in the chat pane) at 1280×720 the "watch" link stays reachable: in view
+or in the chat pane's own scroll.
+
+Claim popups on phones: a tap on another part of the page, or a scroll, closes a claim's source popup.
 
     pip install playwright && python -m playwright install chromium
     BASE=http://127.0.0.1:4280/ python tests/e2e/layout.py
@@ -106,17 +111,17 @@ SEP = """() => {
   return { ok: !bad.length, bad: bad.length };
 }"""
 
-# The empty Trace tab's map ("How this site works", js/site-map.js): its four boxes on one row, nothing past the panel.
-# Desktop: the page never scrolls and the map fits the panel without scrolling it, giving way one step at a time on a
-# short panel (tighter spacing, then no captions, then no links row, then no day-job line), and only as far as it
-# must. Where even the outcome lines above it overflow the panel (900 × 700), every step is taken and the map is in
-# the panel's scroll. Phones: every map target is 44 px tall.
+# The right panel before any question ("Every answer is fact-checked", js/site-map.js): the map's four boxes on one row,
+# nothing past the panel. Desktop: the page never scrolls and the panel fits without scrolling, giving way one step at a
+# time on a short one (tighter spacing, then no captions, then no links row, then no day-job line), and only as far as
+# it must. Where even the checks above them overflow the panel (900 × 700), every step is taken and the rest is in the
+# panel's scroll. Phones: every map target is 44 px tall.
 FIT_STEPS = ['sm-fit-tight', 'sm-fit-caps', 'sm-fit-links', 'sm-fit-job']
 MAP = """() => {
   const runs = document.getElementById('runs'), empty = document.getElementById('empty'), map = document.querySelector('#site-map .site-map');
   if (!map) return null;
   const rb = runs.getBoundingClientRect(), boxes = [...map.querySelectorAll('.sm-box')].map(b => b.getBoundingClientRect());
-  const shown = [...map.querySelectorAll('.sm-h, .sm-flow, .sm-cap, .sm-job, .sm-links')].filter(e => e.getClientRects().length);
+  const shown = [...map.querySelectorAll('.sm-h, .sm-flow, .sm-cap, .sm-checks, .sm-proof, .sm-job, .sm-links')].filter(e => e.getClientRects().length);
   const bottom = Math.max(...shown.map(e => e.getBoundingClientRect().bottom));
   const targets = [...map.querySelectorAll('a[href], button')].map(e => Math.round(e.getBoundingClientRect().height * 10) / 10);
   return { steps: FIT.filter(c => empty.classList.contains(c)), rows: new Set(boxes.map(b => Math.round(b.top))).size, n: boxes.length,
@@ -124,32 +129,64 @@ MAP = """() => {
            fits: bottom <= rb.bottom + 0.5 && runs.scrollTop === 0, reach: runs.scrollHeight >= bottom - rb.top + runs.scrollTop - 0.5,
            page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth, targets,
            under: Math.round(document.querySelector('.pane.trace').getBoundingClientRect().bottom - map.querySelector('.sm-links').getBoundingClientRect().bottom),
-           proof: Math.round(document.querySelector('#proof .proof-item')?.getBoundingClientRect().bottom ?? 1e4), view: Math.round(document.getElementById('view-ask').getBoundingClientRect().bottom) };
+           tabs: !!document.querySelector('.pane.trace .pane-head')?.getClientRects().length, view: Math.round(document.getElementById('view-ask').getBoundingClientRect().bottom) };
 }""".replace('FIT.', json.dumps(FIT_STEPS) + '.')
-# The Judge report tab with no run: the space under its last line, to the bottom of its panel.
-JR_EMPTY = """() => { const p = document.querySelector('.pane.trace').getBoundingClientRect(), last = document.querySelector('#calibration .empty > :last-child').getBoundingClientRect();
-  return Math.round(p.bottom - last.bottom); }"""
-# Desktop: the Ask panes and the view they sit in (after a first answer the panes fill the view, the card below it).
-PANES = """() => { const p = document.querySelector('.view-ask > .panes').getBoundingClientRect(), v = document.getElementById('view-ask');
-  return { panes: Math.round(p.height), view: v.clientHeight, proof: Math.round(document.getElementById('proof').getBoundingClientRect().top), bottom: Math.round(v.getBoundingClientRect().bottom),
-           page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# Desktop: the Ask panes and the view they sit in (after a first answer the panes fill the rest of the view, under the
+# outcome lines), and whether the tabs show.
+PANES = """() => { const p = document.querySelector('.view-ask > .panes').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect();
+  return { bottom: Math.round(p.bottom), view: Math.round(v.bottom), top: Math.round(p.top), wins: Math.round(document.querySelector('.view-ask > .pstrip-m').getBoundingClientRect().bottom),
+           tabs: !!document.querySelector('.pane.trace .pane-head')?.getClientRects().length, page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# Desktop, before any question: what must be in view (the panel's heading, map, checks and proof line, and the chat pane
+# down to its watch link), the room left under the lower of the two panes' content, and the outcome lines' columns.
+FOLD = """() => { const r = s => document.querySelector(s)?.getBoundingClientRect();
+  const v = r('#view-ask'), chat = document.querySelector('.pane.chat'), cta = r('#eval-cta'), c = chat.getBoundingClientRect();
+  const inView = e => e && e.top >= v.top - 0.5 && e.bottom <= v.bottom + 0.5 && e.height > 0;
+  const parts = ['#site-map .sm-h', '#site-map .sm-flow', '#site-map .sm-checks', '#site-map .sm-proof'].map(s => [s, inView(r(s))]);
+  const items = [...document.querySelectorAll('.view-ask > .pstrip-m .pstrip-items li')].map(li => li.getBoundingClientRect());
+  return { parts, checks: [...document.querySelectorAll('#site-map .sm-checks li')].map(li => li.innerText.replace(/^✓\\s*/, '').trim()),
+           proof: document.querySelector('#site-map .sm-proof')?.innerText.trim(), cta: inView(cta) && cta.bottom <= c.bottom + 0.5 && chat.scrollTop === 0,
+           room: Math.round(v.bottom - Math.max(cta.bottom, r('#site-map .sm-links').bottom)), page: document.scrollingElement.scrollHeight - innerHeight,
+           cols: new Set(items.map(b => Math.round(b.left))).size, rows: new Set(items.map(b => Math.round(b.top))).size, n: items.length,
+           winsAbove: Math.round(r('.view-ask > .pstrip-m').bottom) <= Math.round(r('.view-ask > .panes').top) };
+}"""
+# With the offline note in the chat pane: the watch link in view, or reachable in the chat pane's own scroll.
+REACH = """() => { const chat = document.querySelector('.pane.chat'), c = chat.getBoundingClientRect(), b = document.getElementById('eval-cta').getBoundingClientRect();
+  return { inView: b.bottom <= c.bottom + 0.5, scrolls: chat.scrollHeight > chat.clientHeight + 1 && getComputedStyle(chat).overflowY === 'auto',
+           reach: chat.scrollHeight - chat.clientHeight >= b.bottom - c.bottom - 0.5, page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+CAL = json.dumps({'btj': {'pp': 0, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 0}, 'judged_live': {'pp': 0, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 0}, 'feedback': {'up': 0, 'down': 0}})
+# The live API as it usually is on load: the calibration counts answer (so no offline note), everything else 503.
+def api_up(r):
+    if '/api/calibration' in r.request.url: return r.fulfill(status=200, content_type='application/json', body=CAL)
+    return r.fulfill(status=503, content_type='application/json', body='{}')
 # Phones: the name is the hero (Bebas at 32 px) and Email Peter beside it is the outline button, not solid black.
 HERO = """() => { const n = getComputedStyle(document.querySelector('.name-main')), m = document.querySelector('.head-r .btn-mail'), s = getComputedStyle(m);
   return { size: n.fontSize, bg: s.backgroundColor, border: s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none', color: s.color }; }"""
 
 def map_fit(b):
+    card = None
     for w, h in [(1440, 900), (1280, 720), (1024, 768), (900, 700), (899, 700), (390, 844), (360, 740)]:
         kw = dict(viewport={'width': w, 'height': h})
         if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
         pg = b.new_page(**kw)
         errors = []
         pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
-        pg.goto(BASE + '#/'); pg.wait_for_selector('#site-map .sm-box'); pg.wait_for_selector('#empty .pstrip-items', state='attached')
+        pg.route('**/api/**', api_up)
+        pg.goto(BASE + '#/'); pg.wait_for_selector('#site-map .sm-proof'); pg.wait_for_selector('.view-ask > .pstrip-m .pstrip-items', state='attached')
+        pg.wait_for_selector('#eval-cta[data-slug]')
         pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(600)
+        card = card or pg.evaluate("fetch('data/system_card.json').then(r => r.json())")
         m = pg.evaluate(MAP)
         tag = f'{w}×{h} map'
         check(m['n'] == 4 and m['rows'] == 1 and m['inside'] and m['wide'] <= w, f'{tag}: the four boxes on one row, inside the panel ({m["rows"]} rows, page {m["wide"]} px)')
+        check(not m['tabs'], f'{tag}: no Trace / Transcript / Judge report tabs before any run')
+        if (w, h) in [(1440, 900), (1280, 720)]:
+            fo = pg.evaluate(FOLD)
+            lead = card['headline']['lead']
+            check(all(ok for _, ok in fo['parts']) and fo['page'] <= 0, f'{tag}: "Every answer is fact-checked", the map, the checks and the proof line are all in view, the page unscrolled {fo["parts"]}')
+            check(fo['checks'] == [c['text'] for c in card['judge']['checks']] and len(fo['checks']) == 4, f'{tag}: the judge\'s 4 checks, one line each, from the card {fo["checks"]}')
+            check(fo['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →', f'{tag}: the proof line, its numbers from data/system_card.json ({fo["proof"]!r})')
+            check(fo['cta'], f'{tag}: the chat pane shows down to its watch link, nothing cut off ({fo["room"]} px to spare under the panes\' content)')
+            check(fo['n'] == 4 and fo['cols'] == 2 and fo['rows'] == 2 and fo['winsAbove'], f'{tag}: the 4 outcome lines in the header, 2 columns × 2 rows, above the panes {fo}')
         if w >= 900:
             check(m['page'] <= 0, f'{tag}: the page itself never scrolls ({m["page"]} px over)')
             check(m['steps'] == FIT_STEPS[:len(m['steps'])], f'{tag}: the map gives way in order {m["steps"]}')
@@ -157,18 +194,10 @@ def map_fit(b):
                 check(m['fits'], f'{tag}: the map fits the panel without scrolling it (bottom {m["bottom"]} px, panel {m["panel"]} px; {m["steps"]})')
             else:
                 check(m['fits'] or (m['steps'] == FIT_STEPS and m['reach']), f'{tag}: the map fits, or with every step taken is in the panel\'s scroll ({m["steps"]})')
-            if w == 1440: check(m['steps'] == [], f'{tag}: a tall panel shows the whole map, captions and links ({m["steps"]})')
-            if (w, h) == (1440, 900):
-                # Before the first question the panes take only the room they need, so "Built like production" comes
-                # into view under them (the page itself still doesn't scroll).
-                check(m['proof'] <= m['view'] and m['page'] <= 0, f'{tag}: "Built like production" is in view under the panes, its first line on screen (bottom {m["proof"]} px, view {m["view"]} px)')
+            if w in (1440, 1280): check(m['steps'] == [], f'{tag}: a tall panel shows the whole map, captions and links ({m["steps"]})')
         else:
             check(m['steps'] == [] and min(m['targets']) >= 43.5, f'{tag}: nothing hidden on a phone, and every map target is 44 px tall {m["targets"]}')
-            check(0 <= m['under'] <= 24, f'{tag}: the Trace tab ends close under the map\'s links ({m["under"]} px)')
-            pg.locator('#tab-calibration').click(); pg.wait_for_timeout(300)
-            gap = pg.evaluate(JR_EMPTY)
-            check(0 <= gap <= 40, f'{tag}: the empty Judge report tab has no tall empty block under its last line ({gap} px)')
-            pg.locator('#tab-trace').click(); pg.wait_for_timeout(300)
+            check(0 <= m['under'] <= 24, f'{tag}: the panel ends close under the map\'s links ({m["under"]} px)')
         if 'sm-fit-links' not in m['steps']:
             sep = pg.evaluate(SEP)
             check(sep['ok'], f'{tag}: a "·" in the links row shows only between links on one line {sep}')
@@ -184,12 +213,22 @@ def map_fit(b):
             check(any(n >= 3 for _, n in seen) and any(n == 2 for _, n in seen), f'1280 px: on short panels the captions, then the links row, give way {seen}')
             pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(300)
             check(pg.evaluate(MAP)['steps'] == [], '1280×900 map: back to the whole map when the panel grows again')
+        if (w, h) == (1280, 720):
+            # The API down: the chat pane's offline note makes it taller, and its watch link stays reachable.
+            off = b.new_page(viewport={'width': w, 'height': h})
+            off.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+            off.goto(BASE + '#/'); off.wait_for_selector('#eval-cta[data-slug]'); off.wait_for_function("() => document.body.classList.contains('api-offline')")
+            off.wait_for_function("() => document.fonts.status === 'loaded'"); off.wait_for_timeout(400)
+            r = off.evaluate(REACH)
+            check(r['page'] <= 0 and (r['inView'] or (r['scrolls'] and r['reach'])), f'{tag}, API down: the watch link is in view or in the chat pane\'s own scroll {r}')
+            off.close()
         if (w, h) == (1440, 900):
-            # After an answer the panes fill the view as they always did, the card one scroll below them.
+            # After an answer the tabs are back and the panes fill the rest of the view, under the outcome lines.
             pg.locator('.chip').first.click()
             pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(400)
             a = pg.evaluate(PANES)
-            check(abs(a['panes'] - a['view']) <= 1 and a['proof'] >= a['bottom'] and a['page'] <= 0, f'{tag}: after an answer the panes fill the view, the card below it {a}')
+            check(a['tabs'] and abs(a['bottom'] - a['view']) <= 1 and a['top'] >= a['wins'] and a['page'] <= 0, f'{tag}: after an answer the tabs are back and the panes fill the rest of the view {a}')
+            check(pg.locator('#tab-trace').get_attribute('aria-selected') == 'true' and pg.locator('#runs .run').count() >= 1, f'{tag}: the Trace tab shows the run, as before')
         check(not errors, f'{tag}: no page errors {errors[:2]}')
         pg.close()
 
@@ -290,6 +329,28 @@ with sync_playwright() as p:
                 vw = pg.evaluate('document.documentElement.clientWidth')
                 check(box is not None and box['x'] >= 11.5 and box['x'] + box['width'] <= vw - 11.5 and box['width'] >= vw - 25,
                       f'{w}px: claim {i + 1}\'s source popup spans the screen inside 12 px margins ({box}, viewport {vw})')
+            # It never stays over the answer: a tap elsewhere on the page closes it, and so does a scroll of the page
+            # (once the answers picked above have finished, so none re-renders under the taps).
+            pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(1500)
+            claims = pg.locator('.msg.agent').last.locator('.gq')
+            if claims.count():
+                g, pop = claims.first, pg.locator('#gq-pop')
+                def opened():
+                    # mid-screen, clear of the bottom tab bar
+                    # on its widest line: a claim that wraps has the paragraph's own text at its box's centre
+                    g.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(400)
+                    r = g.evaluate('e => { const r = [...e.getClientRects()].sort((a, b) => b.width - a.width)[0]; return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }')
+                    pg.touchscreen.tap(r['x'], r['y']); pg.wait_for_timeout(250)
+                    return pop.is_visible()
+                if opened():
+                    hb = pg.locator('.msg.user').last.bounding_box()
+                    pg.touchscreen.tap(hb['x'] + 8, hb['y'] + hb['height'] / 2); pg.wait_for_timeout(250)
+                    check(pop.is_hidden(), f'{w}px: a tap elsewhere on the page closes a claim\'s source popup')
+                    if opened():
+                        pg.evaluate('() => window.scrollBy(0, scrollY > 100 ? -60 : 60)'); pg.wait_for_timeout(250)
+                        check(pop.is_hidden(), f'{w}px: scrolling the page closes a claim\'s source popup')
+                    else: check(False, f'{w}px: a tap on a claim opens its source popup again')
+                else: check(False, f'{w}px: a tap on a claim opens its source popup')
         # Beat the Judge: one card height through a whole round (pass on every draft, then the end screen).
         pg.goto(BASE + '#/lab'); pg.wait_for_selector('.btj-card [data-call]'); pg.wait_for_timeout(300)
         card = lambda: round(pg.locator('.btj-card').bounding_box()['height'])

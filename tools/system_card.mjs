@@ -12,6 +12,7 @@ import { evalRates } from './eval_summary.mjs';
 import { answered } from './eval_check.mjs';
 import { alignClaim as ALIGN } from '../api/src/claims.js';
 import { proofSection, proofInputs } from './proof.mjs';
+import { PHASE_LABEL } from '../js/spans.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (p, root = ROOT) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
@@ -61,6 +62,25 @@ const DEFENSES = [
   ['rate_limit', 'Live questions are capped per visitor per hour, per IP address per hour and globally per day; a visitor is a salted hash of a random, server-signed cookie id, or of the IP (rotating daily) without one.'],
   ['spend_cap', 'A hard daily cap on measured model spend, reserved before each run; past it, live questions stop until the next UTC day.'],
 ];
+
+// The judge's four checks, one plain line each, for the Ask page's right panel before any question (js/site-map-model.js
+// judgeIntroHtml). Each is a step of the judge's span in a run's trace (js/spans.js PHASE_LABEL: "claim check",
+// "alignment", "code checks + gate") and sums up the defenses it names (DEFENSES above), so the lines can't drift from the
+// trace or the defense list; judgeChecks() throws if one does.
+const JUDGE_CHECKS = [
+  { id: 'claim_check', label: 'Claim check', line: 'every fact must match my record', phase: 'claim_check', defenses: ['judge'] },
+  { id: 'alignment', label: 'Alignment', line: 'code links each fact to its passage in my record', phase: 'alignment', defenses: [] },
+  { id: 'code_checks', label: 'Code checks', line: 'every source must be real and read in this run', phase: 'gate', defenses: ['citation_check', 'echo_filter'] },
+  { id: 'gate', label: 'Gate', line: 'unsupported sentences are cut, or the answer is withheld', phase: 'gate', defenses: ['judge'] },
+];
+export function judgeChecks(checks = JUDGE_CHECKS) {
+  const ids = new Set(DEFENSES.map(([id]) => id));
+  for (const c of checks) {
+    if (!PHASE_LABEL[c.phase]?.includes(c.label.toLowerCase())) throw new Error(`judge check ${c.id}: "${c.label}" isn't the trace's ${c.phase} step ("${PHASE_LABEL[c.phase]}")`);
+    for (const d of c.defenses) if (!ids.has(d)) throw new Error(`judge check ${c.id}: no defense ${d}`);
+  }
+  return checks.map(({ id, label, line, phase, defenses }) => ({ id, label, line, text: `${label}: ${line}`, phase, defenses }));
+}
 
 export function buildCard(root = ROOT) {
   const runs = readRecordedRuns(root);
@@ -422,6 +442,7 @@ function judgeSection(root) {
   return {
     ...pub(lock), lock: 'api/judge/judge.lock.json',
     candidates: Object.values(lock.candidates || {}).map(pub),
+    checks: judgeChecks(),
     claim_schema: { quote: 'exact clause from the answer', kind: 'fact | absence', supported: 'boolean', evidence_ids: 'entry ids the run returned (others are dropped)', reason_code: 'null | not_in_evidence | upgraded_role | stale_tense | inference | from_question' },
     alignment: 'Code aligns each supported fact claim to a span {field, start, end} of one of its evidence entries: best word coverage (≥ 0.6), with every number (normalized), role word, superlative and time unit of the claim in the span; tags are not evidence. An unaligned claim is flagged in the grounding map, never withheld for it.',
     evaluation: recs[0] ?? null,

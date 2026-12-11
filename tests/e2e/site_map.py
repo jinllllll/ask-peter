@@ -1,22 +1,24 @@
 """E2E: "How this site works" (js/site-map.js, data/site_map.json), on the built site with the production CSP, every /api
 call mocked or refused: no model call, and a spy on /api/ask proves no box ever makes one.
 
-- Ask, desktop: the map replaces the empty Trace tab's old line and links, under the outcome lines: the eyebrow, four
-  boxes in flow order (You → Agent → Judge ✓ gate → Answer), at least 44 px tall with 14 px labels, with their
-  captions, the Judge's caption the System card's generated headline.short ("0 of 136 got through") and its tooltip
-  headline.lead with the eval date, the day-job line and the links row (Fit check → · Incidents → · System card →).
-- Keyboard order follows the flow: the four boxes left to right, then the three links.
+- Ask, desktop: the map is the right panel before any question, with no tabs: its heading "Every answer is
+  fact-checked", four larger boxes in flow order (You → Agent → Judge ✓ gate → Answer), at least 52 px tall with 16 px
+  labels, with their captions, the Judge's caption the System card's generated headline.short ("0 of 136 got through")
+  and its tooltip headline.lead with the eval date, the judge's four checks, the proof line ("… planted lies got through
+  · System card →"), the day-job line and the links row (Fit check → · Incidents →).
+- Keyboard order follows the flow: the four boxes left to right, then the proof line's System card link, then the links.
 - You focuses the Ask box. With no run, Agent, Judge and Answer replay the recorded "What is Peter building now?" chip
   run (its chip becomes the current one) with no /api/ask request; Agent opens the Trace tab and Judge the Judge
   report (complete while the trace still replays), each with focus on that tab's panel; Answer lands on the released
   answer in the chat, not the replaying trace: the chips take their one row, and the answer card opens at the top of
   the chat, focused and briefly outlined, with the Trace tab as it was. Repeated clicks (three at once, and again from
   the System card while it plays) never restart or add a run.
-- Links: Fit check opens #/fit, Incidents the Judge Lab with the incident log open and on screen, System card #/system-card.
+- Links: Fit check opens #/fit, Incidents the Judge Lab with the incident log open and on screen, the proof line's System
+  card #/system-card.
 - The System card opens with the same map (no link to itself) and the "Around it" line, word for word, above its
   headline; its boxes open the Ask page and the run there.
-- Phones (390 px): Agent from the Trace tab's empty state focuses the trace panel and brings it on screen. At 390 and
-  360 px the Judge caption is at most two lines and never breaks mid-number.
+- Phones (390 px): Agent from the panel's empty state focuses the trace panel and brings it on screen. At 390 and
+  360 px the Judge caption is at most two lines and never breaks mid-number, and the boxes keep 14 px labels.
 - The small ▶ "replay" marks show from 600 px up where they fit (not 900-1199 px), never on phones, and never make a
   box wrap.
 - Quiet fallbacks: a malformed site_map.json (bad JSON, or JSON off the schema) leaves the old one-line empty state on
@@ -56,6 +58,7 @@ def serve():
 
 read = lambda *p: json.load(open(os.path.join(SITE, *p), encoding='utf-8'))
 CARD = read('data', 'system_card.json')['headline']
+CHECKS = read('data', 'system_card.json')['judge']['checks']
 MAP = read('data', 'site_map.json')
 RUN_Q = next(r['question'] for r in read('data', 'traces', 'index.json')['runs'] if r['id'] == 'run_building_now')
 AROUND = ('Fit check: job description → requirements → matched to my record → each row checked. Live agent eval: an AI '
@@ -96,26 +99,30 @@ def content(b, base):
         names: [...s.querySelectorAll('.sm-box')].map(b => b.getAttribute('aria-describedby') && document.getElementById(b.getAttribute('aria-describedby')).innerText.trim()),
         caps: [...s.querySelectorAll('.sm-cap')].map(c => c.innerText.trim()), tip: s.querySelector('[data-node=judge] .sm-box').title,
         job: s.querySelector('.sm-job').innerText.trim(), links: s.querySelector('.sm-links').innerText.replace(/\\s+/g, ' ').trim(),
-        under: s.getBoundingClientRect().top >= document.querySelector('#empty .pstrip-foot').getBoundingClientRect().bottom,
+        checks: [...s.querySelectorAll('.sm-checks li')].map(li => li.innerText.replace(/\\s+/g, ' ').trim()), proof: s.querySelector('.sm-proof')?.innerText.replace(/\\s+/g, ' ').trim(),
+        under: !document.querySelector('.pane.trace .pane-head').getClientRects().length && s.getBoundingClientRect().top - document.querySelector('.pane.trace').getBoundingClientRect().top < 40,
         xs: [...s.querySelectorAll('.sm-box')].map(b => Math.round(b.getBoundingClientRect().left)),
         hs: [...s.querySelectorAll('.sm-box')].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10),
         label: [...new Set([...s.querySelectorAll('.sm-label')].map(l => getComputedStyle(l).fontSize))],
         old: document.querySelectorAll('.ask-more, .how-pick').length }; }""")
-    check(m['eyebrow'] == 'HOW THIS SITE WORKS', f'Ask: the eyebrow reads "HOW THIS SITE WORKS" ({m["eyebrow"]!r})')
+    check(m['eyebrow'] == 'Every answer is fact-checked', f'Ask: the panel\'s heading reads "Every answer is fact-checked" ({m["eyebrow"]!r})')
     check(m['boxes'] == ['You', 'Agent', 'Judge ✓ gate', 'Answer'] and m['xs'] == sorted(m['xs']), f'Ask: four boxes, left to right in flow order {m["boxes"]}')
-    check(min(m['hs']) >= 44 and m['label'] == ['14px'], f'Ask: the boxes are at least 44 px tall with 14 px labels {m["hs"]} {m["label"]}')
+    check(min(m['hs']) >= 52 and m['label'] == ['16px'], f'Ask: the larger boxes, at least 52 px tall with 16 px labels {m["hs"]} {m["label"]}')
     check(m['caps'] == ['Ask', 'My record', CARD['short'], 'What you see'] and m['names'] == m['caps'],
           f'Ask: each box\'s caption under it (and as its description), the Judge\'s from headline.short {m["caps"]}')
     check(CARD['lead']['text'] in m['tip'] and CARD['ran'] in m['tip'], f'Ask: the Judge\'s tooltip is headline.lead with its eval date ({m["tip"]!r})')
     check(m['job'] == 'My day job in miniature: evaluate agents, gate what ships.', f'Ask: the day-job line ({m["job"]!r})')
-    check(m['links'] == 'Fit check → · Incidents → · System card →', f'Ask: the links row ({m["links"]!r})')
-    check(m['under'] and m['old'] == 0, 'Ask: the map sits under the outcome lines and the résumé button, in place of the old line and links')
+    check(m['links'] == 'Fit check → · Incidents →', f'Ask: the links row ({m["links"]!r})')
+    lead = CARD['lead']
+    check(m['checks'] == [f'✓ {c["text"]}' for c in CHECKS] and m['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →',
+          f'Ask: the judge\'s 4 checks and the proof line, from the card {m["checks"]} {m["proof"]!r}')
+    check(m['under'] and m['old'] == 0, 'Ask: the map is the panel, at its top, with no tabs before any run')
     # Keyboard: the boxes, then the links, in flow order.
     norm = lambda s: ' '.join(s.replace('→', '').replace('✓', '').split())
     box(pg, 'you').focus()
     order = [norm(pg.evaluate(ACTIVE)['text'])]
     for _ in range(6): pg.keyboard.press('Tab'); order.append(norm(pg.evaluate(ACTIVE)['text']))
-    check(order == ['You', 'Agent', 'Judge gate', 'Answer', 'Fit check', 'Incidents', 'System card'], f'Ask: Tab follows the flow: the four boxes, then the links {order}')
+    check(order == ['You', 'Agent', 'Judge gate', 'Answer', 'System card', 'Fit check', 'Incidents'], f'Ask: Tab follows the flow: the four boxes, the proof line\'s link, then the links {order}')
     box(pg, 'agent').focus(); pg.keyboard.press('Shift+Tab')
     ring = pg.evaluate("() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, s.outlineWidth, document.activeElement.matches(':focus-visible')]; }")
     check(ring[0] == 'solid' and ring[1] != '0px' and ring[2], f'Ask: a box focused from the keyboard shows a focus ring {ring}')
@@ -184,7 +191,7 @@ def links(b, base):
     ctx, pg = page(b)
     for label, want, sel in [('Fit check', '#/fit', '#view-fit'), ('Incidents', '#/lab', '#view-lab'), ('System card', '#/system-card', '#view-system-card')]:
         ask_page(pg, base)
-        pg.locator('#site-map .sm-links a', has_text=label).click()
+        pg.locator('#site-map :is(.sm-links, .sm-proof) a', has_text=label).click()
         pg.wait_for_function(f"() => location.hash === '{want}' && !document.querySelector('{sel}').hidden", timeout=5000)
         ok = True
         if label == 'Incidents':
@@ -249,7 +256,7 @@ def marks(b, base):
         m = pg.evaluate("""() => { const bs = [...document.querySelectorAll('#site-map .sm-box')];
           return { shown: bs.map(b => getComputedStyle(b.querySelector('.sm-go')).display !== 'none'), hs: bs.map(b => Math.round(b.getBoundingClientRect().height * 10) / 10) }; }""")
         check(len(m['shown']) == 4 and all(x == want for x in m['shown']), f'{w}px: the ▶ marks are {"shown" if want else "hidden"} ({m["shown"]})')
-        if want: check(max(m['hs']) <= 44.5, f'{w}px: with the marks, every box stays one 44 px line {m["hs"]}')
+        if want: check(max(m['hs']) <= (52.5 if w >= 900 else 44.5), f'{w}px: with the marks, every box stays one line ({52 if w >= 900 else 44} px) {m["hs"]}')
         ctx.close()
 
 def caption(b, base):

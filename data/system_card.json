@@ -996,6 +996,47 @@
     "few_shot_ids": []
    }
   ],
+  "checks": [
+   {
+    "id": "claim_check",
+    "label": "Claim check",
+    "line": "every fact must match my record",
+    "text": "Claim check: every fact must match my record",
+    "phase": "claim_check",
+    "defenses": [
+     "judge"
+    ]
+   },
+   {
+    "id": "alignment",
+    "label": "Alignment",
+    "line": "code links each fact to its passage in my record",
+    "text": "Alignment: code links each fact to its passage in my record",
+    "phase": "alignment",
+    "defenses": []
+   },
+   {
+    "id": "code_checks",
+    "label": "Code checks",
+    "line": "every source must be real and read in this run",
+    "text": "Code checks: every source must be real and read in this run",
+    "phase": "gate",
+    "defenses": [
+     "citation_check",
+     "echo_filter"
+    ]
+   },
+   {
+    "id": "gate",
+    "label": "Gate",
+    "line": "unsupported sentences are cut, or the answer is withheld",
+    "text": "Gate: unsupported sentences are cut, or the answer is withheld",
+    "phase": "gate",
+    "defenses": [
+     "judge"
+    ]
+   }
+  ],
   "claim_schema": {
    "quote": "exact clause from the answer",
    "kind": "fact | absence",
@@ -2009,7 +2050,7 @@
   "source": "https://arxiv.org/abs/2508.15734"
  },
  "generated_from": {
-  "sha256": "6816684cb071f9187429ea3711a4b519da4a02ef53d5ce98aa1a4d2b62f15014",
+  "sha256": "b7e3568601cd0c4939ba876f01f3855704d1877c25b52106f3ab1f639639c68d",
   "files": [
    ".github/workflows/uptime.yml",
    "api/data/kb.json",

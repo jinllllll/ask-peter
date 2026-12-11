@@ -60,6 +60,12 @@ test('five short lines, each with evidence, from committed data only', () => {
   for (const f of ['js/proof.js', 'js/proof-lines.js']) assert.doesNotMatch(text(f), /\/api\/|fetch\(|calibration/, `${f} calls no API`);
 });
 
+test('the card is on the System card only: not on Ask', () => {
+  assert.doesNotMatch(text('index.html'), /Built like production|class="card proof"|id="proof"/);
+  assert.doesNotMatch(text('app.js'), /renderProof\(/);
+  assert.match(text('js/system-card.js'), /<h3 class="proof-h" id="sc-proof-h">Built like production<\/h3>/);
+});
+
 test("the System card's copy leaves out the judge gate line, which would repeat its headline", () => {
   const ids = h => [...String(h).matchAll(/data-proof="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(ids(proofHtml(card.proof)), ['judge', 'incidents', 'leak-guard', 'ci', 'uptime']);
@@ -99,7 +105,7 @@ test("the card's source data, its markup and the built HTML hold no ids, host or
   const found = [
     ...leaks('data/system_card.json proof', JSON.stringify(card.proof)),
     ...leaks('the rendered card', String(proofHtml(card.proof))),
-    ...leaks('index.html, the card', text('index.html').match(/<section class="card proof"[\s\S]*?<\/section>/)[0]),
+    ...leaks('js/system-card.js, the card', text('js/system-card.js').match(/<section class="proof proof-sc"[\s\S]*?<\/section>/)[0]),
   ];
   const dist = mkdtempSync(join(tmpdir(), 'proof-dist-'));
   try {
