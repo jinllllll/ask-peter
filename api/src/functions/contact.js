@@ -1,5 +1,9 @@
 import { app } from '@azure/functions';
+import { declareSiteHost } from '../aoai.js';
 import { handleContact, handleContactClick, handleFormStart } from '../contact.js';
+
+// This process is the site: model calls use the plain client under the site's own meters (api/src/aoai.js).
+declareSiteHost();
 
 app.http('contact', {
   methods: ['POST'],

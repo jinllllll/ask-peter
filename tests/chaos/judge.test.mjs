@@ -102,6 +102,8 @@ test('fail closed: no judge deployment configured withholds everything', { skip 
       ? { choices: [{ message: { tool_calls: [{ id: 'c', type: 'function', function: { name: 'get_profile', arguments: '{}' } }] } }] }
       : { choices: [{ message: { content: 'Peter is an engineer [profile]. ${DRAFT_CANARY}' }, finish_reason: 'stop' }] }) } }; }
     mock.module(pathToFileURL(join(dirname(req.resolve('openai')), 'index.mjs')).href, { namedExports: { AzureOpenAI } });
+    // The site's configuration (as api/src/functions/ask.js declares it): the plain client, not the dev meter.
+    (await import(${JSON.stringify(new URL('../../api/src/aoai.js', import.meta.url).href)})).declareSiteHost();
     const { runAgent } = await import(${JSON.stringify(new URL('../../api/src/agent.js', import.meta.url).href)});
     const { visitorView } = await import(${JSON.stringify(new URL('../../api/src/gate_view.js', import.meta.url).href)});
     const evs = []; for await (const e of runAgent('What does Peter do?')) evs.push(e);

@@ -1,6 +1,5 @@
-import { AzureOpenAI } from 'openai';
-import { getBearerTokenProvider } from '@azure/identity';
-import { credential } from './credential.js';
+import { getClient, warmUp } from './aoai.js';
+import { PRICES } from './prices.js';
 import { WORD_LIMIT } from './limits.js';
 import { fold } from './textnorm.js';
 import { TOOL_SPECS, TOOL_IMPLS, idsIn, isEntryId, ENTRIES, planTerms, NAMES } from './tools.js';
@@ -19,11 +18,8 @@ export const MAX_STEPS = 5;          // LLM calls in the agent loop (the judge c
 const MAX_TOKENS = 450;              // per agent LLM call
 const MAX_TOOL_CALLS_PER_STEP = 4;
 const RUN_BUDGET_MS = 38000;         // finish (incl. judge) well inside the 45 s function timeout
-// USD per 1M tokens, Azure OpenAI Global Standard list prices; used for the spend cap and the shown estimate.
-export const PRICES = {
-  'gpt-4.1-mini': { in: 0.40, cached: 0.10, out: 1.60 }, 'gpt-5-mini': { in: 0.25, cached: 0.025, out: 2.00 },
-  'text-embedding-3-small': { in: 0.02, out: 0 },
-};
+// USD per 1M tokens (api/src/prices.js); used for the spend cap and the shown estimate.
+export { PRICES };
 // Worst case for one model call whose usage was never reported (a timeout, a dropped connection): about 12K input
 // and the output cap, priced at the dearer of the two models. Charged for every call started but not finished.
 export const MAX_CALL_USD = 0.008;
@@ -70,22 +66,8 @@ Rules:
 11. For why, motive or feeling questions (e.g. "Why did he switch from architecture?", "Does he enjoy leading?"), don't decline: say in one short sentence that the knowledge base records what he did, not his reasons or feelings, then give the relevant facts with citations.
 12. Questions about Peter's field, evaluating AI (e.g. "What's the hardest part of judging agent quality?", pitfalls of LLM-as-a-judge, designing evals, evaluating retrieval, what building this site taught him), are about his work even when they don't name him: don't decline them. Find the entries that record what he learned (e.g. search_work "judge lessons evaluation") and answer with what they say, as what Peter found in his own work (e.g. "On this site, Peter found ..."), with citations. Put the entry id after every sentence and every bullet, the first one too, e.g. "On this site, Peter found that the judge needs tests of its own [this-site-lessons]. He also found that small test sets can't settle close calls [this-site-lessons]."; in these answers, code removes any sentence without its own citation. Add no general advice or opinions of your own; if no entry covers the question, use rule 5.`;
 
-let client, tokenProvider;
-export function getClient() {
-  if (client) return client;
-  const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-  if (!endpoint) throw new Error('AZURE_OPENAI_ENDPOINT is not set');
-  const opts = { endpoint, apiVersion: process.env.AZURE_OPENAI_API_VERSION || '2025-04-01-preview', timeout: 20000, maxRetries: 1 };
-  if (process.env.AZURE_OPENAI_API_KEY) {
-    opts.apiKey = process.env.AZURE_OPENAI_API_KEY;
-  } else {
-    // Keyless: Entra ID (Azure CLI locally, managed identity where available).
-    tokenProvider = getBearerTokenProvider(credential(), 'https://cognitiveservices.azure.com/.default');
-    opts.azureADTokenProvider = tokenProvider;
-  }
-  client = new AzureOpenAI(opts);
-  return client;
-}
+// The model client (api/src/aoai.js): plain on the site, dev-metered on the eval deployments anywhere else.
+export { getClient };
 
 // gpt-5-family judges are reasoning models: they take max_completion_tokens + reasoning_effort, not temperature. The
 // token cap covers reasoning and the verdict (the lock's, when it has one: v4+ lists every claim, so 1,500 could cut a
@@ -765,7 +747,7 @@ async function* judgeAndGate(run, answer) {
 export async function* runAgent(question, { mode = 'live', llm: injected = null, meter = { started: 0, finished: 0 }, experiment = PRODUCTION_SETUP, agent = null, judge = null, shadowJudge = null, judgeVersion = JUDGE_VERSION } = {}) {
   const llm = injected || getClient();
   // Acquire (or reuse) the Entra token before the clock starts so step latencies measure the model, not auth.
-  if (!injected && tokenProvider) await tokenProvider();
+  if (!injected) await warmUp();
   const run = newRun(question, { mode, llm, meter, experiment, agent, judge, shadowJudge, judgeVersion });
   yield metaEvent(run);
   yield* prefetch(run);

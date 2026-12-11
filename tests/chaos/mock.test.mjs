@@ -1,6 +1,7 @@
 // Chaos for the mock-interview recorder (tools/record_mock.mjs): the real recorder, agent loop, gate, visitor view,
 // spend helpers and checker code checks, with only the outside world replaced: the Azure OpenAI client is a scripted
-// fake (module mock, so the recorder's own getClient() path is used), Table Storage is in memory, git and the guards
+// fake (module mock, so the recorder's own getClient() path is used: a tool's, metered on the monthly dev spend row
+// and mapped to the eval deployments, api/src/aoai.js), Table Storage is in memory, git and the guards
 // are stubs. No network, keys or model cost. The first case is the recorder's dry run: set MOCK_DRY_RUN_DIR to keep
 // its take file.
 //
@@ -20,13 +21,14 @@ const openai = requireApi('openai');
 
 Object.assign(process.env, {
   AZURE_OPENAI_ENDPOINT: 'https://chaos.invalid', AZURE_OPENAI_API_KEY: 'not-a-real-key',
-  AZURE_OPENAI_DEPLOYMENT: 'chaos-agent', AZURE_OPENAI_MODEL: 'gpt-4.1-mini',
-  AZURE_OPENAI_JUDGE_DEPLOYMENT: 'chaos-judge', AZURE_OPENAI_JUDGE_MODEL: 'gpt-5-mini',
+  AZURE_OPENAI_DEPLOYMENT: 'gpt-4.1-mini', AZURE_OPENAI_MODEL: 'gpt-4.1-mini',
+  AZURE_OPENAI_JUDGE_DEPLOYMENT: 'gpt-5-mini', AZURE_OPENAI_JUDGE_MODEL: 'gpt-5-mini',
+  RATE_STORAGE_CONNECTION_STRING: 'memory',
   RATE_SALT: 'chaos-salt',
 });
 
 // The scripted model behind every AzureOpenAI the code constructs.
-const world = { model: null };
+const world = { model: null, devTable: null };
 class FakeAzureOpenAI {
   constructor(opts) { this.opts = opts; this.chat = { completions: { create: (body, o) => world.model.chat.completions.create(body, o) } }; }
 }
@@ -34,6 +36,9 @@ if (MOCKS_AVAILABLE) {
   const openaiEsm = join(dirname(requireApi.resolve('openai')), 'index.mjs');
   assert.ok(existsSync(openaiEsm), `openai ESM entry not found at ${openaiEsm}`);
   mock.module(pathToFileURL(openaiEsm).href, { namedExports: { AzureOpenAI: FakeAzureOpenAI } });
+  // The dev spend meter's table (the recorder's own accounting gets its table passed in).
+  const tablesEsm = join(dirname(requireApi.resolve('@azure/data-tables')), '..', 'esm', 'index.js');
+  mock.module(pathToFileURL(tablesEsm).href, { namedExports: { TableClient: { fromConnectionString: () => world.devTable }, odata: String.raw } });
 }
 
 const H = await import('../mock_helpers.mjs');
@@ -59,6 +64,7 @@ async function record(name, script, { table = memoryTable() } = {}) {
   const s = scratch(`chaos-${name}`);
   R.writeFreeze({ root: ROOT, dataDir: s.dataDir, git: gitStub(), models: MODELS, agentCommit: 'HEAD' });
   world.model = scriptedModel(script);
+  world.devTable ??= memoryTable();
   try {
     const r = await R.recordTake({ slug: 'hero', root: ROOT, dataDir: s.dataDir, privateDir: s.privateDir, llm: agent.getClient(), acct: M.tableAccounting({ table, now: () => AT }),
       ledger: M.buildLedger(join(s.dataDir, 'spend.json')), guards: guardsStub(), git: gitStub(), models: MODELS,
@@ -77,7 +83,8 @@ function assertNoDraft(r, name) {
 test('dry run: a whole hero take through the real client path, scripted models only', { skip }, async () => {
   const r = await record('dry-run', { interviewer: interviewer(), drafts: DRAFTS, checker: [heroChecker()] });
   assert.deepEqual([r.take.outcome, r.take.termination, r.take.turns.length], ['completed', 'max_turns', 4]);
-  assert.ok(r.calls.every(b => ['chaos-agent', 'chaos-judge'].includes(b.model)), 'the interviewer uses the agent deployment, the checker the judge deployment');
+  assert.ok(r.calls.every(b => ['gpt-41-mini-eval', 'gpt-5-mini-eval'].includes(b.model)), 'a tool only reaches the eval deployments (the interviewer the agent\'s, the checker the judge\'s)');
+  assert.ok((world.devTable.row(`dev-${AT.toISOString().slice(0, 7).replace('-', '')}`, 'spend')?.microusd ?? 0) > 0, 'every call was also charged on the monthly dev spend row');
   assert.ok(r.ledger.calls.every(c => c.status === 'settled'));
   assert.equal(r.table.row(PK, 'all').count, 4);
   if (process.env.MOCK_DRY_RUN_DIR) { mkdirSync(process.env.MOCK_DRY_RUN_DIR, { recursive: true }); writeFileSync(join(process.env.MOCK_DRY_RUN_DIR, 'hero-take1.dry-run.json'), r.text); }

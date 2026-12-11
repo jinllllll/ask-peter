@@ -1,4 +1,5 @@
 import { app } from '@azure/functions';
+import { declareSiteHost } from '../aoai.js';
 import { runAgent, spendFor, MODEL } from '../agent.js';
 import { checkAndCount, addSpend, reserveSpend, secondsToUtcMidnight, LIMITS, checkAndCountCanary, reserveCanaryRun, settleCanaryRun,
   checkAndCountMockQuestion, reserveMockCall, settleMockCall } from '../ratelimit.js';
@@ -12,6 +13,9 @@ import { shareOffer } from '../share.js';
 import { isCanary, CANARY_HEADERS } from '../canary.js';
 import { visitorFromRequest, cookieHeaders, issueCookie } from '../visitor_cookie.js';
 import { MOCK, mockEnabled, mockTurnRequest, devReserve } from '../mock/live.js';
+
+// This process is the site: model calls use the plain client under the site's own meters (api/src/aoai.js).
+declareSiteHost();
 
 app.setup({ enableHttpStream: true });
 

@@ -43,6 +43,26 @@ export const CANARY_LIMITS = {
   // The canary's own spend budget, a slice of the daily cap above (which still applies to every canary run).
   dailyUsd: Number(process.env.CANARY_DAILY_USD_CAP) || 0.05,
 };
+/**
+ * The monthly hard stop: SPEND_HARD_STOP=on (set by .github/workflows/spend-guard.yml once the month's billed cost
+ * reaches MONTHLY_HARD_CAP_USD, and only ever cleared by hand) refuses every spend reservation and every live check, so
+ * visitors get the same recorded fallbacks as when the daily cap is reached. Read on each call, never cached.
+ */
+export const hardStopped = () => /^(on|true|1)$/i.test(String(process.env.SPEND_HARD_STOP || '').trim());
+/**
+ * Eval, build and dev tools (anything that calls a model outside the Functions host; api/src/aoai.js) share one monthly
+ * spend row, dev-<yyyymm>/spend, capped by DEV_MONTHLY_USD_CAP ($20 by default). A value that isn't a number of 0 or
+ * more refuses every reservation rather than falling back to the default.
+ */
+export const DEV_DEFAULT_MONTHLY_USD = 20;
+export function devMonthlyCapUsd() {
+  const v = process.env.DEV_MONTHLY_USD_CAP;
+  if (v == null || String(v).trim() === '') return DEV_DEFAULT_MONTHLY_USD;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw new Error('DEV_MONTHLY_USD_CAP must be a number of 0 or more');
+  return n;
+}
+export const monthKey = (at = new Date()) => at.toISOString().slice(0, 7).replace('-', '');
 export const dayKey = (at = new Date()) => at.toISOString().slice(0, 10).replace(/-/g, '');
 export const secondsToUtcMidnight = (at = new Date()) => Math.ceil((Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 1) - at.getTime()) / 1000);
 const TABLE = process.env.RATE_TABLE || 'ratelimits';
@@ -147,6 +167,7 @@ export async function checkAndCount(ip, at = new Date(), { visitorId = null, new
   const hour = day + at.toISOString().slice(11, 13);
 
   // Spend first: a visitor shouldn't burn their hourly allowance when the day's budget is gone.
+  if (hardStopped()) return { ok: false, limit: 'budget', retryAfter: secondsToUtcMidnight(at) };
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter: secondsToUtcMidnight(at) };
 
   const v = await countVisitor(`v-${hour}`, ip, day, visitorId, LIMITS.perVisitorPerHour, LIMITS.ipPerHour, at, t, newVisitorId);
@@ -164,6 +185,19 @@ export async function reserveSpend(usd, at = new Date(), { table: t = getTable()
   return reserveRow(t, `g-${dayKey(at)}`, 'spend', usd, LIMITS.dailyUsd);
 }
 
+/** Reserves `usd` on this month's dev spend row; false, reserving nothing, when it would pass the dev monthly cap. */
+export async function reserveDevCall(usd, at = new Date(), { table: t = getTable() } = {}) {
+  return reserveRow(t, `dev-${monthKey(at)}`, 'spend', usd, devMonthlyCapUsd());
+}
+/** Settles a call reserved with reserveDevCall(usd) at `at` (same month's row) to its measured cost. */
+export async function settleDevCall(cost, usd, at = new Date(), { table: t = getTable() } = {}) {
+  await adjustRow(t, `dev-${monthKey(at)}`, 'spend', cost - usd);
+}
+/** This month's dev spend and cap (USD). */
+export async function devSpend(at = new Date(), { table: t = getTable() } = {}) {
+  return { usd: (await readMicro(t, `dev-${monthKey(at)}`, 'spend')) / 1e6, capUsd: devMonthlyCapUsd(), month: monthKey(at) };
+}
+
 /** Adjusts today's spend counter (micro-USD, ETag-safe). Positive reserves/charges, negative releases; never below 0. */
 export async function addSpend(usd, at = new Date(), { table: t = getTable() } = {}) {
   return adjustRow(t, `g-${dayKey(at)}`, 'spend', usd);
@@ -171,6 +205,7 @@ export async function addSpend(usd, at = new Date(), { table: t = getTable() } =
 
 // A spend row (micro-USD): reserve refuses past capUsd, adjust adds or releases (never below 0). Both ETag-safe.
 async function reserveRow(t, pk, rk, usd, capUsd) {
+  if (hardStopped()) return false;   // the monthly hard stop refuses every reservation, site and dev alike
   const micro = Math.round(usd * 1e6);
   const capMicro = Math.round(capUsd * 1e6);
   for (let i = 0; i < 8; i++) {
@@ -220,6 +255,7 @@ export const canaryShareUsd = () => CANARY_LIMITS.dailyUsd / CANARY_LIMITS.perDa
 export async function checkAndCountCanary(at = new Date(), { table: t = getTable() } = {}) {
   const day = dayKey(at);
   const retryAfter = secondsToUtcMidnight(at);
+  if (hardStopped()) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'canary-spend') >= Math.round(CANARY_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   const k = await bump(`g-${day}`, 'canary', CANARY_LIMITS.perDay, t);
@@ -271,6 +307,7 @@ export async function checkAndCountFit(ip, at = new Date(), { visitorId = null, 
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
   const retryAfter = secondsToUtcMidnight(at);
+  if (hardStopped()) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'fit-spend') >= Math.round(FIT_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   const v = await countVisitor(`f-${hour}`, ip, day, visitorId, FIT_LIMITS.perVisitorPerHour, FIT_LIMITS.ipPerHour, at, t, newVisitorId);
@@ -328,6 +365,7 @@ export async function recorderHeadroom(at = new Date(), { table: t = getTable() 
 export async function checkAndCountRecorder(at = new Date(), { table: t = getTable() } = {}) {
   const day = dayKey(at);
   const retryAfter = secondsToUtcMidnight(at);
+  if (hardStopped()) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'recorder-spend') >= Math.round(RECORDER_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay, t);
@@ -377,6 +415,7 @@ export async function checkAndCountMock(ip, at = new Date(), { visitorId = null,
   const day = dayKey(at);
   const hour = day + at.toISOString().slice(11, 13);
   const retryAfter = secondsToUtcMidnight(at);
+  if (hardStopped()) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'spend') + Math.round(minUsd * 1e6) > Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'mock-spend') + Math.round(minUsd * 1e6) > Math.round(MOCK_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readCount(t, `g-${day}`, 'all') >= LIMITS.globalPerDay) return { ok: false, limit: 'global', retryAfter };
@@ -388,6 +427,7 @@ export async function checkAndCountMock(ip, at = new Date(), { visitorId = null,
 export async function checkAndCountMockQuestion(at = new Date(), { table: t = getTable() } = {}) {
   const day = dayKey(at);
   const retryAfter = secondsToUtcMidnight(at);
+  if (hardStopped()) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'spend') >= Math.round(LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   if (await readMicro(t, `g-${day}`, 'mock-spend') >= Math.round(MOCK_LIMITS.dailyUsd * 1e6)) return { ok: false, limit: 'budget', retryAfter };
   const g = await bump(`g-${day}`, 'all', LIMITS.globalPerDay, t);

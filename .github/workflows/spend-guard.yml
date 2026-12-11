@@ -1,0 +1,90 @@
+# Spend guard: the monthly hard stop (tools/spend_killswitch.mjs). Once a day it reads the site resource group's billed
+# cost for the month so far from Azure Cost Management. When that reaches MONTHLY_HARD_CAP_USD (a repository variable,
+# $60 by default) it sets the site's SPEND_HARD_STOP=on app setting, which turns live AI off (visitors get recorded
+# replays), and opens one "Spend hard stop: live AI is off" issue. It never deletes anything, and only a person turns
+# live AI back on (by removing the setting). Cost Management lags a day or two, so this is a backstop: the real stops
+# are the in-code meters and the deployments' rate limits (README "Spend controls").
+#
+# Azure sign-in is OIDC (no stored secret) as a dedicated identity that can only read cost and read or write the site's
+# app settings (deploy/setup-spend-guard.ps1). Its IDs are variables of the "spend-guard" environment, which only main
+# can use. Manual runs are dry runs unless dry_run is unticked, and a mocked cost (mock_cost_usd) never signs in to
+# Azure or writes anything.
+name: spend-guard
+on:
+  schedule:
+    - cron: '41 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: read the cost, write nothing'
+        type: boolean
+        default: true
+      mock_cost_usd:
+        description: 'Mocked month-to-date cost (USD): no Azure call at all'
+        type: string
+        default: ''
+permissions: {}
+concurrency:
+  group: spend-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: github.repository == 'jinllllll/ask-peter' && (github.event_name == 'schedule' || github.triggering_actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: spend-guard
+    permissions:
+      actions: write   # re-enable this workflow so the 60-day inactivity rule can't switch the schedule off
+      contents: read
+      id-token: write  # OIDC sign-in to Azure
+      issues: write    # the hard-stop issue, or a failure issue
+    env:
+      MONTHLY_HARD_CAP_USD: ${{ vars.MONTHLY_HARD_CAP_USD }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      MOCK_COST: ${{ github.event_name == 'workflow_dispatch' && inputs.mock_cost_usd || '' }}
+    steps:
+      - name: Keep the schedule enabled
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/spend-guard.yml/enable"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Sign in to Azure (OIDC)
+        if: env.MOCK_COST == ''
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Check this month's cost against the hard cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          if [ -n "$MOCK_COST" ]; then args+=(--dry-run --mock-cost "$MOCK_COST"); fi
+          node tools/spend_killswitch.mjs "${args[@]}"
+      - name: Report a failed check
+        if: failure() && env.MOCK_COST == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Spend guard failed"
+          body="The daily spend guard couldn't check this month's cost or apply the hard stop: $RUN_URL. Until it runs, only the in-code meters and the deployments' rate limits bound spend."
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

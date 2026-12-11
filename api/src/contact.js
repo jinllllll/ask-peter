@@ -4,9 +4,7 @@
 // and phone numbers removed), and sends it with Azure Communication Services Email. Nothing the visitor typed is
 // stored or logged; only counters are kept.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { AzureOpenAI } from 'openai';
-import { getBearerTokenProvider } from '@azure/identity';
-import { credential } from './credential.js';
+import { getClient } from './aoai.js';
 import { clientIp, crossSiteBlocked, readBody, BodyTooLarge } from './client.js';
 import { salt, LIMITS } from './ratelimit.js';
 import { contactLinkLine } from './telemetry.js';
@@ -254,16 +252,7 @@ export function parseShape(text, v = {}) {
   };
 }
 
-let aoai;
-function client() {
-  if (aoai) return aoai;
-  const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-  if (!endpoint) throw new Error('AZURE_OPENAI_ENDPOINT is not set');
-  const opts = { endpoint, apiVersion: process.env.AZURE_OPENAI_API_VERSION || '2025-04-01-preview', timeout: 10000, maxRetries: 0 };
-  if (process.env.AZURE_OPENAI_API_KEY) opts.apiKey = process.env.AZURE_OPENAI_API_KEY;
-  else opts.azureADTokenProvider = getBearerTokenProvider(credential(), 'https://cognitiveservices.azure.com/.default');
-  return (aoai = new AzureOpenAI(opts));
-}
+const client = () => getClient({ timeout: 10000, maxRetries: 0 });
 
 /** One model call. Returns the parsed shape (or null) and its measured cost. */
 export async function shapeWithAI(v) {

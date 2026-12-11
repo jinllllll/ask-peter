@@ -333,6 +333,20 @@ The "▶ Watch an AI agent interview my AI" button card on Ask runs the Ask inte
 - **Compare two eval runs** (`#/compare`, linked from the System card's Evaluation section): pick two logged runs of one question set and see, per question, passes in A and B, the flips (pass → fail, fail → pass) and the change in the judge's groundedness and relevance scores, with the pass-rate difference and a 95% CI from a paired bootstrap that resamples questions (`js/ab.js`, using `clusterBootstrapCI` from `stats.js`). Runs of different sets are never paired; a set that changed between runs is compared on the questions both have, and the page says so. It's static: `tools/runs_index.mjs` writes `data/runs_index.json` and `data/runs/<id>.json` from `evals/runs/*.jsonl` with outcomes and scores only (no question or answer text, quotes or hashes), and CI fails when they're stale (`--check`).
 - **Energy** (`data/energy_model.json`) is modeled, not measured: 0.24 Wh per model call (Google's reported median Gemini Apps text prompt, [arXiv:2508.15734](https://arxiv.org/abs/2508.15734)), times an uncertainty band of 0.5–4× for different models, times an assumed grid intensity of 0.125–0.4 gCO2e/Wh (low-carbon to typical grids).
 
+## Spend controls
+
+Three layers, from the one that acts first to the backstop. Only the first two stop spending as it happens.
+
+1. **In-code meters, reserved before every model call.** No reservation means no call, and an unreachable meter counts as no reservation.
+   - The site: the daily caps under [Spend limits](#how-it-works) (**$0.90/day** in total, with the fit check, the live mock interview and the canary each held to a smaller slice of it).
+   - Everything else (evals, builds, recorders, experiments, local scripts): one shared row with a **$20/month** cap (`DEV_MONTHLY_USD_CAP`). `api/src/aoai.js` is the only place a model client is made. Outside the Functions host it hands out a metered client: each call reserves its worst case (its input at about 3 characters a token plus its full output cap; a call without an output cap is given one), and settles to the measured cost after. A refused request (4xx) is released. A timeout or 5xx stays charged, and so does a call that returns no usage. Streaming is refused because it can't be settled. Tools reach only the eval deployments: production names map to their eval twins, and any other name is refused. `tests/spend_guard.test.mjs` fails CI if any other file imports the SDK, constructs a client, calls the endpoint itself, or loads the Functions entry points outside tests.
+2. **Small deployment rate limits** (pay-per-token, so capacity costs nothing standing). The site's agent and judge deployments are at **20K** and **10K** tokens a minute. The eval deployments are at **30K** each, and embeddings at **20K**. At those rates the eval deployments can bill at most about **$1.20/hour** if every token is input, or **$6.50/hour** if every token is output, before the monthly dev cap stops them. `deploy/aoai-capacity.ps1` shows or sets the limits.
+3. **Monthly hard stop, a lagging backstop.** `.github/workflows/spend-guard.yml` runs daily. If the month's billed cost for the site's resources has reached **$60** (`MONTHLY_HARD_CAP_USD`), it sets `SPEND_HARD_STOP=on` on the site and opens an issue.
+   - With the stop on, every live check answers as a spent day does, so visitors get the recorded replays, and every spend reservation and site model call is refused.
+   - It never deletes anything, and only a person turns live AI back on, by removing the setting.
+   - Billing data lags a day or two, so this layer can't stop a spike as it happens: layers 1 and 2 do.
+   - It signs in with OIDC as an identity that can only read cost and the site's settings (set-up: `deploy/setup-spend-guard.ps1`). Manual runs are dry runs by default, and `--mock-cost` never calls Azure.
+
 ## Run locally
 
 Prerequisites:
@@ -343,6 +357,8 @@ Prerequisites:
 - A storage account with a `ratelimits` table (the `labels` table is created on first use; locally it's `labelsdev` via `LABEL_TABLE`)
 
 Locally, auth is keyless: sign in with `az login`, and give your user **Cognitive Services OpenAI User** on the OpenAI resource and **Storage Table Data Contributor** on the storage account.
+
+Eval, build and dev tools (anything that calls a model outside the Functions host) reserve every call on the monthly dev spend row in that table first and use the eval deployments `gpt-41-mini-eval` and `gpt-5-mini-eval`. They stop with a clear error at `DEV_MONTHLY_USD_CAP` ($20 a month by default), or if the table can't be reached ([Spend controls](#spend-controls)). `swa start` runs the Functions host, so local questions count against the site's daily meter instead.
 
 ```sh
 cp api/local.settings.sample.json api/local.settings.json   # fill in endpoints (no keys needed)
@@ -446,6 +462,8 @@ node tools/sync_site_data.mjs   # writes data/resume.json and data/stats.json
 | `api/src/tools.js` | Read-only tools and their strict JSON schemas |
 | `api/src/ratelimit.js` | Per-visitor and global counters in Azure Table Storage |
 | `api/src/functions/ask.js` | `POST /api/ask`: validation, rate limit, NDJSON streaming, signed `label_ref` on the judge event |
+| `api/src/aoai.js`, `api/src/prices.js` | The only model client: plain on the site, metered on the monthly dev cap (eval deployments only) everywhere else ([Spend controls](#spend-controls)) |
+| `tools/spend_killswitch.mjs`, `.github/workflows/spend-guard.yml`, `deploy/setup-spend-guard.ps1`, `deploy/aoai-capacity.ps1` | The monthly hard stop, its identity set-up, and the deployments' rate limits |
 | `api/data/attacks.json`, `api/src/defenses.js` | Break the Gate presets (with the patterns that must never reach a visitor) and the "which defense fired" logic; `data/attacks.json` is the public copy |
 | `data/incidents.json` | The incident log |
 | `js/challenge.js`, `js/challenge-panel.js`, `tools/verify_break.mjs`, `data/hall_of_fame.json`, `data/breaks.json`, `.github/ISSUE_TEMPLATE/challenge.yml` | The Break the Gate challenge: share-id check and issue prefill, the panel, the owner-side break check, and the hall of fame and reported breaks (edit by hand) |
@@ -550,6 +568,7 @@ After the upload it waits until the live page serves `/v/<sha>/`, then polls `/a
 SWA Free managed functions can't use a managed identity, so set these as **SWA application settings**, which are encrypted at rest and never committed:
 - `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_JUDGE_DEPLOYMENT`
 - `RATE_STORAGE_CONNECTION_STRING`, `RATE_SALT` (required; use a long random value)
+- `SPEND_HARD_STOP` is set only by the spend guard ([Spend controls](#spend-controls)): `on` turns live AI off until a person removes it
 - optionally `RATE_VISITOR_PER_HOUR`, `RATE_IP_PER_HOUR` (20), `RATE_GLOBAL_PER_DAY`, `RATE_DAILY_USD_CAP`, `MAX_IN_FLIGHT`, `TRUSTED_PROXY_HOPS`, `LIVE_AGENT_ENABLED`, `ALLOWED_ORIGINS` (comma-separated; defaults to the site's own origins and the local emulator; production also lists the default `*.azurestaticapps.net` host)
 - optionally, for labels: `LABEL_TABLE` (default `labels`), `LABEL_RETENTION_DAYS`, `LABEL_VISITOR_PER_HOUR`, `LABEL_GLOBAL_PER_DAY`, `LABEL_RECORDED_PER_DAY`, `LABELS_ENABLED` (also switches off ratings and disputes)
 - optionally, for ratings and disputes: `FEEDBACK_IP_PER_HOUR` (30), `DISPUTE_IP_PER_HOUR` (10), `FEEDBACK_GLOBAL_PER_DAY` (1000), `DISPUTE_GLOBAL_PER_DAY` (200)
@@ -563,7 +582,7 @@ SWA Free managed functions can't use a managed identity, so set these as **SWA a
 Before going live:
 - The POST endpoints accept only JSON from the site itself (`Sec-Fetch-Site` plus an `Origin` allowlist), read at most 2,000 bytes (`/api/ask`, `/api/share`), 8,000 bytes (`/api/label`), 4,096 bytes (`/api/feedback`), 12,000 bytes (`/api/contact`), 40,000 bytes (`/api/fit`) or 512 bytes (`/api/contact/click`) of body before answering 413, and return generic error messages only. Security reports: see `SECURITY.md` and `/.well-known/security.txt`.
 - Visitors are keyed on the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` (default 1) from the right. On SWA Free the edge appends the client IP and then its own address, and forged entries land to the left, so they can't change the key. This was verified on the deployed site. Set `DEBUG_VISITOR_HEADERS=true` temporarily to re-check; the diagnostics expose no IPs.
-- Keep an Azure budget alert alongside the daily spend cap.
+- Keep an Azure budget alert alongside the daily spend cap, and set up the monthly hard stop ([Spend controls](#spend-controls)).
 
 ## License
 
