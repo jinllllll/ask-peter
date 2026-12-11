@@ -1,6 +1,7 @@
 {
  "version": 1,
  "title": "How this site works",
+ "ask_title": "Every answer is fact-checked",
  "nodes": [
   { "id": "you", "label": "You", "caption": "Ask", "action": "focusAsk" },
   { "id": "agent", "label": "Agent", "caption": "My record", "action": "openRunTab:trace" },

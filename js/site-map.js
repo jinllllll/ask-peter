@@ -1,5 +1,6 @@
-// "How this site works" (data/site_map.json, checked and drawn by js/site-map-model.js): four boxes (You → Agent →
-// Judge → Answer) and a links row, in the Ask page's empty Trace tab and at the top of the System card. Every box
+// The map (data/site_map.json, checked and drawn by js/site-map-model.js): four boxes (You → Agent → Judge → Answer)
+// and a links row. On Ask it's the right panel before any question ("Every answer is fact-checked", with the judge's
+// checks and the proof line from data/system_card.json); on the System card, "How this site works" at the top. Every box
 // action is $0: You focuses the Ask box, and the others open the selected run, or replay a recorded one, through
 // js/ask.js openRunView (never /api/ask). The links are plain hash links; "Incidents" opens the Lab's incident log
 // through js/proof.js's data-proof-goto.
@@ -77,7 +78,7 @@ function pulseOnce(flow) {
   io.observe(flow);
 }
 
-// Desktop: the map fits the Trace tab's empty state without scrolling it. When the panel is short, the map gives way
+// Desktop: the map fits the right panel's empty state without scrolling it. When the panel is short, the map gives way
 // one step at a time, only as far as it must: first the spacing tightens (nothing is lost), then the captions go,
 // then the links row, then the day-job line. On phones the page scrolls, so nothing is hidden.
 export const FIT_STEPS = ['sm-fit-tight', 'sm-fit-caps', 'sm-fit-links', 'sm-fit-job'];
@@ -100,7 +101,7 @@ function watchFit() {
   const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(later);
-    ['#runs', '#empty', '#empty .pstrip'].forEach(s => { const n = $(s); if (n) ro.observe(n); });
+    ['#runs', '#empty'].forEach(s => { const n = $(s); if (n) ro.observe(n); });
   }
   WIDE.addEventListener('change', later);
   document.fonts?.ready.then(later);

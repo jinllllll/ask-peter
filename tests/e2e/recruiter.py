@@ -7,20 +7,21 @@
 - The PDF résumé (tools/resume_pdf.py, from data/resume_pdf.md): the Résumé page links resume.pdf for download; the file
   is at most 2 pages, holds every line of the source as real text (no ligature characters), links peterjin.dev,
   LinkedIn and GitHub, carries the title and author and no file paths, and has the email (linked) only while
-  DIRECT_EMAIL_LIVE is on.
+  DIRECT_EMAIL_LIVE is on. The Résumé page's note beside the link says how many pages it is.
 - The outcome lines on Ask (js/resume.js, js/resume-facts.js), at 390, 360 and 1280 px with the API held: four lines quoted
-  from data/resume.json, each with Peter's part from its entry's role, and a "Download résumé (PDF)" button, above the fold; on a phone a compact card under the
-  approved role line; no footnote repeating the subtitle.
+  from data/resume.json, each with Peter's part from its entry's role, and a "Download résumé (PDF)" button, above the
+  fold; on desktop in the header under its role line, two columns with no eyebrow and no boxes, the button under Email
+  Peter; on a phone a compact card under the approved role line; no footnote repeating the subtitle.
 - Pages render before a slow API: with every /api/* call held for 5 s, each route shows its main content within
   1.5 s, no bare "Loading…" is left once it has, and what does wait on the API shows a skeleton.
 - Selected work (data/case_studies.json): at 1280 and 390 px the Résumé opens with one card per case study, no
   Decisions list while the data has none, the covered projects not repeated below, nothing wider than the page; each
   "Ask my AI about this" (and a #/?q= deep link) opens Ask with the question in the box and never calls /api/ask.
-- "Built like production" (js/proof.js), at 390 and 1280 px: on Ask with 5 proof points (below the fold on a phone; on
-  desktop, before any question, in view under the panes), and right under
-  the System card's headline with 4 (not the judge gate line, which would repeat the headline), nothing past the card's edges; a skeleton while data/system_card.json loads, then the same
-  lines whether /api is held or down (the card calls no API); no ids, host or resource names, settings or spend on it;
-  repo links name files in the repo (uptime: the workflow file only), and site links open their target.
+- "Built like production" (js/proof.js), at 390 and 1280 px: on the System card only, right under its headline with 4
+  proof points (not the judge gate line, which would repeat the headline), nothing past the card's edges; a skeleton
+  while data/system_card.json loads, then the same lines whether /api is held or down (the card calls no API); no ids,
+  host or resource names, settings or spend on it; repo links name files in the repo (uptime: the workflow file only),
+  and site links open their target. Not on Ask, and neither is its "Unanswerable questions answered" line.
 - Timeline labels the Copilot Studio start "on Copilot Studio since Dec 2024"; side projects (AgentDeck, runningPal)
   are named but never linked, on the Résumé or the Timeline.
 
@@ -61,7 +62,7 @@ view = json.loads(read(ROOT, 'data', 'resume_view.json'))
 by_id = {e['id']: e for e in resume['entries']}
 WORK = json.loads(read(ROOT, 'data', 'case_studies.json'))['studies']
 # The header's role line, as approved (index.html); the PDF prints the same line.
-ROLE = 'Senior Software Engineer · Tech lead, AI evaluation at Microsoft Copilot Studio (230,000+ organizations)'
+ROLE = 'Senior Software Engineer · Tech lead, AI evaluation at Microsoft Copilot Studio (used by 230,000+ organizations)'
 
 # ---------- the built folder: no address, no mailto for it ----------
 hits = []
@@ -245,85 +246,65 @@ REPO = 'https://github.com/jinllllll/ask-peter/blob/main/'
 FORBIDDEN = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|azurestaticapps|azurewebsites|\brg-|\bswa-|CONTACT_TO|RATE_SALT|subscription|\bbudget\b|headroom', re.I)
 
 def proof(b, base, w):
-    """"Built like production": on Ask (below the fold on a phone, in view under the panes on desktop before any question)
-    and right under the System card's headline, at phone and desktop
-    width, nothing past its edges; a skeleton while its committed data loads, and the same lines whether /api is slow,
-    down or up (it calls no API); nothing forbidden on it; every link resolves."""
+    """"Built like production": not on Ask (nor its "Unanswerable questions answered" line); right under the System
+    card's headline, at phone and desktop width, nothing past its edges; a skeleton while its committed data loads, and
+    the same lines whether /api is slow, down or up (it calls no API); nothing forbidden on it; every link resolves."""
     card = json.loads(read(ROOT, 'data', 'system_card.json'))['proof']
     kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
-    # The API held for the whole visit and the card's data slow: a skeleton, then the card, with the API still held.
+    # Ask: the panes and the judge panel, never the card.
     pg = b.new_page(**kw)
-    errors = watch(pg)
+    errs = [watch(pg)]
+    pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+    pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('#site-map .sm-proof'); pg.wait_for_timeout(300)
+    said = pg.locator('#view-ask').inner_text()
+    check(pg.locator('#proof, #view-ask .proof').count() == 0 and 'Built like production' not in said and 'Unanswerable questions answered' not in said,
+          f'{w}px Ask: no "Built like production" card and no "Unanswerable questions answered" line')
+    # The API held for the whole visit and the card's data slow: a skeleton, then the card, with the API still held.
+    pg.close()
+    pg = b.new_page(**kw)
+    errs.append(watch(pg))
     held, data = [], []
     pg.route('**/api/**', lambda r: held.append(r))
     pg.route('**/data/system_card.json*', lambda r: data.append(r))
-    pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('.chip')
-    tag = f'{w}px Ask'
-    check(pg.locator('#proof .proof-body .skel').count() == 1 and pg.locator('#proof .proof-item').count() == 0, f'{tag}: the card shows a skeleton while its data loads')
+    pg.goto(base + '#/system-card', wait_until='domcontentloaded'); pg.wait_for_selector('#system-card .skel')
+    tag = f'{w}px System card'
+    check(pg.locator('#system-card .skel').count() >= 1 and pg.locator('#sc-proof .proof-item').count() == 0, f'{tag}: a skeleton while its data loads')
+    pg.wait_for_timeout(300)
     for r in data: r.continue_()
     pg.unroute('**/data/system_card.json*')
-    pg.wait_for_selector('#proof .proof-item', state='attached', timeout=10000)
-    m = pg.evaluate(PROOF_BOX, '#proof')
-    check(m['items'] == 5 and pg.locator('#proof .skel').count() == 0, f'{tag}: the card has its 5 proof points while /api is still held')
-    if w >= 900:
-        # Desktop, before any question: the panes take only the room they need, so the card comes up into view under them.
-        check(m['top'] < m['port'] - 40, f'{tag}: before any question the card comes into view under the panes (top {m["top"]:.0f} px, fold {m["port"]:.0f} px)')
-    else:
-        check(m['top'] >= m['port'] - 0.5, f'{tag}: the card is below the fold (top {m["top"]:.0f} px, fold {m["port"]:.0f} px)')
-    check(not m['out'] and not m['scrolls'] and m['wide'] <= w, f'{tag}: nothing runs past the card or the page ({m["out"][:3]}, page {m["wide"]} px)')
-    slow = pg.locator('#proof .proof-list').inner_text()
-    h = json.load(open(os.path.join(ROOT, 'data', 'system_card.json'), encoding='utf-8'))['headline']
-    check(f"{h['lead']['text']} · {h['unanswerable']['text']}" in slow, f'{tag}: the judge line is the System card\'s trust line, word for word')
-    bad = FORBIDDEN.findall(pg.locator('#proof').evaluate('e => e.outerHTML'))
-    check(not bad, f'{tag}: no ids, host or resource names, settings or spend on the card {bad[:3]}')
-    if w >= 900:
-        # The panes' own scrolling (a run or a step brought into view) never scrolls the Ask view down to the card.
-        pg.evaluate("() => { const r = document.querySelector('#runs .empty, #runs .conf-row'); r && r.scrollIntoView({ block: 'start' }); document.querySelector('.try').scrollIntoView({ block: 'center' }); }")
-        check(pg.evaluate("document.getElementById('view-ask').scrollTop") == 0, f'{tag}: scrolling inside the panes never scrolls the Ask view down to the card')
-        pg.locator('#proof a').last.focus(); pg.wait_for_timeout(200)
-        a = pg.locator('#proof a').last.bounding_box()
-        check(a and a['y'] + a['height'] <= m['port'] + 0.5, f'{tag}: tabbing to a link in the card scrolls it into view')
+    pg.wait_for_selector('#sc-proof .proof-item', state='attached', timeout=10000)
+    s = pg.evaluate(PROOF_BOX, '#sc-proof')
+    check(s['items'] == 4 and pg.locator('#system-card > .sc-headline + #sc-proof').count() == 1 and pg.locator('#sc-proof [data-proof="judge"]').count() == 0,
+          f'{tag}: the card sits right under the headline, with its 4 proof points (no judge gate line repeating the headline), while /api is still held')
+    check(pg.locator('#sc-proof-h').text_content().strip() == 'Built like production', f'{tag}: titled "Built like production"')
+    check(not s['out'] and not s['scrolls'] and s['wide'] <= w, f'{tag}: nothing runs past the card or the page ({s["out"][:3]}, page {s["wide"]} px)')
+    slow = pg.locator('#sc-proof .proof-list').inner_text()
+    links = s['links']
     if SHOTS:
-        pg.evaluate("() => { document.activeElement?.blur(); const v = document.getElementById('view-ask'); v.scrollTop = v.scrollHeight; document.getElementById('proof').scrollIntoView({ block: 'end' }); }"); pg.wait_for_timeout(200)
-        pg.screenshot(path=os.path.join(SHOTS, f'proof-ask-{w}.png'))
-    links = m['links']
-    check(not errors, f'{tag}: no page errors or CSP violations {errors[:2]}')
+        pg.locator('#sc-proof').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+        pg.screenshot(path=os.path.join(SHOTS, f'proof-system-card-{w}.png'))
     pg.unroute_all(behavior='ignoreErrors')
     pg.close()
     # The API down: the same card.
     pg = b.new_page(**kw)
-    errors = watch(pg)
+    errs.append(watch(pg))
     pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
-    pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('#proof .proof-item', state='attached', timeout=10000)
-    check(pg.locator('#proof .proof-list').inner_text() == slow, f'{w}px Ask, /api down: the same card, word for word')
-    check(not errors, f'{w}px Ask, /api down: no page errors or CSP violations {errors[:2]}')
-    # The System card: the same card right under its headline, without the judge gate line (the headline says it).
-    pg.goto(base + '#/system-card'); pg.wait_for_selector('#sc-proof .proof-item')
-    s = pg.evaluate(PROOF_BOX, '#sc-proof')
-    tag = f'{w}px System card'
-    check(s['items'] == 4 and pg.locator('#system-card > .sc-headline + #sc-proof').count() == 1 and pg.locator('#sc-proof [data-proof="judge"]').count() == 0,
-          f'{tag}: the card sits right under the headline, with its 4 proof points (no judge gate line repeating the headline)')
-    check(not s['out'] and not s['scrolls'] and s['wide'] <= w, f'{tag}: nothing runs past the card or the page ({s["out"][:3]}, page {s["wide"]} px)')
-    check(s['links'] == [l for l in links if l['href'] != '#/judge'], f'{tag}: the same links as on Ask, but the judge report\'s')
-    if SHOTS:
-        pg.locator('#sc-proof').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
-        pg.screenshot(path=os.path.join(SHOTS, f'proof-system-card-{w}.png'))
-    # Every link resolves: repo files exist, the API route is registered, and site links land on their target.
+    pg.goto(base + '#/system-card', wait_until='domcontentloaded'); pg.wait_for_selector('#sc-proof .proof-item', state='attached', timeout=10000)
+    check(pg.locator('#sc-proof .proof-list').inner_text() == slow, f'{tag}, /api down: the same card, word for word')
+    # Every link resolves: repo files exist and site links land on their target.
     repo = [l for l in links if l['href'].startswith(REPO)]
     missing = [l['href'] for l in repo if not os.path.isfile(os.path.join(ROOT, *l['href'][len(REPO):].split('/')))]
     check(len(repo) >= 5 and not missing and all('noopener' in l['rel'] for l in repo), f'{tag}: {len(repo)} repo links, each to a file in the repo {missing}')
-    check(all(l['href'].startswith((REPO, '#/')) for l in links), f'{tag}: every link is a repo file or a site page')
+    check(all(l['href'].startswith((REPO, '#/')) for l in links) and any(l['href'].startswith('#/') for l in links), f'{tag}: every link is a repo file or a site page')
     check([l['href'] for l in links if 'uptime' in l['href']] == [REPO + card['uptime']['workflow']], f'{tag}: uptime links the public workflow file only')
     bad = FORBIDDEN.findall(pg.locator('#sc-proof').evaluate('e => e.outerHTML'))
     check(not bad, f'{tag}: no ids, host or resource names, settings or spend on the card {bad[:3]}')
     if w >= 900:
         for l in [l for l in links if l['href'].startswith('#')]:
-            # The judge report link is on Ask's card only.
-            home, box = ('', '#proof') if l['href'] == '#/judge' else ('#/system-card', '#sc-proof')
-            pg.goto(base + home); pg.wait_for_selector(f'{box} .proof-item')
-            pg.locator(f'{box} a[href="{l["href"]}"]').click()
-            goal = l['target'] or ('sc-judge' if l['href'] == '#/judge' else None)
+            pg.goto(base + '#/system-card'); pg.wait_for_selector('#sc-proof .proof-item')
+            pg.locator(f'#sc-proof a[href="{l["href"]}"]').click()
+            goal = l['target']
             ok = False
             try:
                 pg.wait_for_function("""id => { const e = document.getElementById(id); if (!e || e.closest('[hidden]')) return false;
@@ -337,6 +318,7 @@ def proof(b, base, w):
                     .slice(0, 6).map(e => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}#${e.id}:${Math.round(e.getBoundingClientRect().bottom)}`);
                   return { top: d.scrollTop, height: d.scrollHeight, view: d.clientHeight, frame: [Math.round(f.top), Math.round(f.bottom)], over }; }""")
                 check(sc['top'] == 0, f'{tag}: "{l["href"]}" scrolls only the page\'s own view, not the frame around it {sc if sc["top"] else ""}')
+    errors = [e for x in errs for e in x]
     check(not errors, f'{tag}: no page errors or CSP violations {errors[:2]}')
     pg.close()
 
@@ -345,7 +327,9 @@ STRIP = """() => {
   const s = [...document.querySelectorAll('.pstrip')].find(vis);
   if (!s) return null;
   const fold = innerWidth < 900 ? document.querySelector('.rail').getBoundingClientRect().top : innerHeight;
-  const items = [...s.querySelectorAll('.pstrip-items li')], pdf = s.querySelector('a[href="resume.pdf"][download]');
+  // The résumé button: in the card on a phone, under Email Peter in the header on desktop.
+  const items = [...s.querySelectorAll('.pstrip-items li')], pdf = [s.querySelector('a[href="resume.pdf"][download]'), document.querySelector('.head-pdf a[href="resume.pdf"][download]')].find(vis);
+  const role = document.querySelector('.head .role'), mail = document.querySelector('.head-r .btn-mail').getBoundingClientRect();
   const out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 1 && (b.left < -0.5 || b.right > innerWidth + 0.5); }).length;
   return { n: items.length, texts: items.map(li => li.innerText.replace(/\\s+/g, ' ').trim()), fold, out, height: Math.round(s.getBoundingClientRect().height),
            figures: items.map(li => li.querySelector('.pstrip-line')?.textContent.trim() ?? ''),
@@ -353,14 +337,19 @@ STRIP = """() => {
            ownLine: items.every(li => { const a = li.querySelector('.pstrip-line'), b = li.querySelector('.pstrip-who'); return a && b && b.getBoundingClientRect().top >= a.getBoundingClientRect().bottom - 1; }),
            bottom: Math.round(Math.max(...[...items, pdf].filter(Boolean).map(e => e.getBoundingClientRect().bottom))),
            pdf: vis(pdf) ? pdf.innerText.trim() : null, pdfH: pdf ? pdf.getBoundingClientRect().height : 0,
-           role: s.querySelector('.pstrip-role')?.textContent.trim() ?? null, headRole: document.querySelector('.head .role').textContent.trim(),
+           role: s.querySelector('.pstrip-role')?.textContent.trim() ?? null, headRole: role.textContent.trim(),
+           cols: new Set(items.map(li => Math.round(li.getBoundingClientRect().left))).size,
+           underRole: s.getBoundingClientRect().top >= (vis(role) ? role.getBoundingClientRect().bottom : document.querySelector('.head').getBoundingClientRect().bottom) - 0.5,
+           eyebrow: [...document.querySelectorAll('.view-ask *')].some(e => vis(e) && !e.closest('.sr-only') && /^at microsoft copilot studio$/i.test(e.textContent.trim())),
+           boxes: items.some(li => { const c = getComputedStyle(li); return c.borderTopStyle !== 'none' && parseFloat(c.borderTopWidth) > 0 || c.backgroundColor !== 'rgba(0, 0, 0, 0)'; }),
+           pdfUnderMail: !!pdf && pdf.closest('.head-pdf') !== null && Math.abs(pdf.getBoundingClientRect().right - mail.right) < 1 && pdf.getBoundingClientRect().top >= mail.bottom,
            wide: document.documentElement.scrollWidth };
 }"""
 
 def strip(b, base, w):
     """The outcome lines on Ask: four lines quoted from data/resume.json and a "Download résumé (PDF)" button, above the
-    fold at 390 and 1280 px (in the trace pane on desktop, a compact card above the chat on phones, under the role line),
-    even with the API held."""
+    fold at 390 and 1280 px (in the header on desktop, two columns under the role line with the button under Email Peter;
+    a compact card above the chat on phones, under the role line), even with the API held."""
     tag = f'{w}px outcome lines'
     kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -382,9 +371,13 @@ def strip(b, base, w):
     check(m['pdf'] == 'Download résumé (PDF)' and (w >= 900 or m['pdfH'] >= 44), f'{tag}: a "Download résumé (PDF)" button ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
     check(m['headRole'] == ROLE, f'{tag}: the header\'s role line is the approved one ({m["headRole"]!r})')
     if w < 900:
-        # Each grey role sits on its own line under its bold line, so the card runs ~340-360 px with Windows fonts; Linux
-        # CI's fonts run ~26% taller, so the cap is looser there. Above-the-fold is checked above.
-        check(m['role'] == ROLE and m['height'] <= (470 if os.environ.get('CI') else 380), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
+        # Each grey role sits on its own line under its bold line, so the card runs ~360-385 px with Windows fonts (the
+        # role line takes three lines at 360 px); Linux CI's fonts run ~26% taller, so the cap is looser there.
+        # Above-the-fold is checked above.
+        check(m['role'] == ROLE and m['height'] <= (490 if os.environ.get('CI') else 395), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
+    else:
+        check(m['cols'] == 2 and m['underRole'] and not m['eyebrow'] and not m['boxes'], f'{tag}: in the header under the role line, 2 columns, no "At Microsoft Copilot Studio" eyebrow, no boxes ({m["cols"]} columns)')
+        check(m['pdfUnderMail'], f'{tag}: the résumé button sits under Email Peter')
     check(m['ownLine'], f'{tag}: each grey role sits on its own line under its bold line')
     want = ['founding engineer, offline eval platform', 'founding engineer, online eval platform', 'sole architect, agent config control plane', 'tech lead']
     check([p.lstrip('· ').strip() for p in m['parts']] == want and all('contributors' in t for t in m['texts'] if 'grew to' in t), f'{tag}: each line names Peter\'s part in grey, and the headcount reads as contributors {m["texts"]}')
@@ -401,6 +394,10 @@ def pages(b, base):
     pg.goto(base + '#/resume', wait_until='domcontentloaded'); pg.wait_for_selector('#resume .r-role')
     dl = pg.locator('#view-resume a[href="resume.pdf"][download]')
     check(dl.count() == 1 and dl.is_visible() and 'Download résumé (PDF)' in dl.inner_text(), 'the Résumé page has a "Download résumé (PDF)" link')
+    # The note beside it says how many pages the PDF is (it was "One page" on a 2-page PDF).
+    n = page_count(open(pdf_path, 'rb').read()) if os.path.isfile(pdf_path) else None
+    note = pg.locator('#view-resume .r-pdf .muted').inner_text().strip()
+    check(n is not None and note == ('One page' if n == 1 else f'{n} pages'), f'the Résumé page\'s note matches the PDF: {note!r} for {n} pages')
     res = pg.request.get(base + 'resume.pdf')
     check(res.ok and res.body().startswith(b'%PDF'), f'resume.pdf is served ({res.status})')
     with pg.expect_download() as d:

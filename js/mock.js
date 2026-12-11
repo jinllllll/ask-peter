@@ -1,7 +1,7 @@
 // The recorded agent eval player (design §3 and §12): a recorded take of an AI recruiter questioning my AI, played
 // in the Ask chat as one collapsible group card from its permalinks (#/mock/<slug>, opened paused) and the Judge Lab,
-// with its end card and the Lab's "Recorded agent evals" card. The Ask page's button card ("▶ Watch an AI agent
-// interview my AI") runs the interview live
+// with its end card and the Lab's "Recorded agent evals" card. The Ask page's watch link ("▶ Or watch an AI recruiter
+// interview my AI", under the chips) runs the interview live
 // (js/mock-live.js, which falls back to the recorded take through its own UI when live runs are capped or off). The
 // player makes no network call beyond static files and the anonymous "Talk to Peter about this" click count.
 // The pure parts (pacing, the review overlay, the end card's text, Copy summary) are in js/mock-model.js.
@@ -74,7 +74,7 @@ let titlesP = null;
 export const loadTitles = () => (titlesP ??= getJson('data/resume.json').then(r => { S.resume ??= r; return Object.fromEntries(r.entries.map(e => [e.id, e.title])); })
   .catch(() => { titlesP = null; return {}; }));
 
-/* ---------------- the Ask page's button card ("▶ Watch an AI agent interview my AI") and its busy state ---------------- */
+/* ---------------- the Ask page's watch link ("▶ Or watch an AI recruiter interview my AI") and its busy state ---------------- */
 
 let liveBusy = false;
 const TIP_ID = 'mock-busy-tip';
@@ -98,7 +98,7 @@ document.addEventListener('ask:live', e => {
 const askSlug = () => (typeof INDEX?.ask === 'string' ? INDEX.ask : null);
 let ctaSub = null;
 /**
- * Readies the Ask page's button card (index.html #eval-cta, drawn with the page so nothing moves; its title is its
+ * Readies the Ask page's watch link (index.html #eval-cta, drawn with the page so nothing moves; its title is its
  * accessible name, its sub-line its description): it plays the Ask interview, or hides when no take may show. Returns
  * whether it shows.
  */

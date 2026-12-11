@@ -6,7 +6,7 @@ import { withheldNotice } from './verdict.js';
 // Every visitor-facing string of the player, in one place (design §12.5).
 export const MOCK_COPY = {
   play: s => `▶ Play · ${s} s`,
-  // The Ask page's button card (index.html #eval-cta, its copy there) waits with this while the visitor's answer streams.
+  // The Ask page's watch link (index.html #eval-cta, its copy there) waits with this while the visitor's answer streams.
   chipBusy: 'Ready after this answer.',
   // A live run's card is a live agent eval; a recorded take (the fallback, a permalink, the Lab) is never called live.
   titleLive: 'Live agent eval',
