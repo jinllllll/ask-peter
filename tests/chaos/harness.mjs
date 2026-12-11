@@ -108,6 +108,11 @@ if (MOCKS_AVAILABLE) {
       checkAndCountMockQuestion: async () => { storage.counted.push('mock-question'); return storage.mockLimits?.question?.() ?? { ok: true, visitorRemaining: 0 }; },
       reserveMockCall: async (usd, at) => storage.mockLimits?.reserve ? storage.mockLimits.reserve(usd, at) : true,
       settleMockCall: async (cost, usd, at) => storage.mockLimits?.settle?.(cost, usd, at),
+      // Spend controls (api/src/aoai.js): the site never uses the dev meter; the hard stop is off unless a test sets it.
+      hardStopped: () => process.env.SPEND_HARD_STOP === 'on',
+      devMonthlyCapUsd: () => 20,
+      reserveDevCall: async () => { throw new Error('the site must not use the dev meter'); },
+      settleDevCall: async () => { throw new Error('the site must not use the dev meter'); },
     },
   });
   mock.module(new URL('src/labels.js', api).href, {

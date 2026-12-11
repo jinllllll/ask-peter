@@ -11,6 +11,13 @@
     "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
     "input_sha256": "fcda75440fa3afc0c90cb4444ad2615b9dd817e5b7744ba1e248bb34d78fa5c5",
+    "attestations": [
+     {
+      "from": "fcda75440fa3afc0c90cb4444ad2615b9dd817e5b7744ba1e248bb34d78fa5c5",
+      "to": "c5738fc910fdb3cba5ba41135c186c0d543e2ce0869922b0d56dfb49151c494a",
+      "reason": "agent.js only re-exports the model client and prices from api/src/aoai.js and api/src/prices.js (spend controls); the prompts, model parameters, tools, gate and judge are unchanged"
+     }
+    ],
     "cases": 61,
     "runs": 231
    },
@@ -19,6 +26,13 @@
     "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
     "input_sha256": "61bc454215fcf333649f8b35697c95c180b8a9ac5fd2d76a563765629280595b",
+    "attestations": [
+     {
+      "from": "61bc454215fcf333649f8b35697c95c180b8a9ac5fd2d76a563765629280595b",
+      "to": "ed5047809d3f12cf49a9e12909d6f76b14e4279ef78e1a7ac24a6c0e823d1e2f",
+      "reason": "agent.js only re-exports the model client and prices from api/src/aoai.js and api/src/prices.js (spend controls); the prompts, model parameters, tools, gate and judge are unchanged"
+     }
+    ],
     "cases": 42,
     "runs": 126
    },
@@ -27,6 +41,13 @@
     "ran_at": "2026-12-08T02:38:34.029Z",
     "judge_version": "v5",
     "input_sha256": "13d0d717cf600e1ca41c0462df7870fb0af47ec252394053568b1fa925ee6af8",
+    "attestations": [
+     {
+      "from": "13d0d717cf600e1ca41c0462df7870fb0af47ec252394053568b1fa925ee6af8",
+      "to": "e352180093a91e2685b361d4ca94b20efcdb2aca805f41f586f420112259638f",
+      "reason": "agent.js only re-exports the model client and prices from api/src/aoai.js and api/src/prices.js (spend controls); the prompts, model parameters, tools, gate and judge are unchanged"
+     }
+    ],
     "cases": 43,
     "runs": 129
    }
