@@ -267,10 +267,10 @@ function showCitation(runId, entryId) {
 
 messagesEl.addEventListener('click', e => {
   const msg = e.target.closest('.msg');
-  // Next steps under an answer: a follow-up goes in the Ask box (not sent); "Talk to Peter" is counted here and opened
-  // by contact.js (data-open="contact").
+  // Next steps under an answer: a follow-up is asked straight away; "Talk to Peter" is counted here and opened by
+  // contact.js (data-open="contact").
   const next = e.target.closest('.next-q');
-  if (next) return askNext(next.dataset.q);
+  if (next) return askNext(next);
   const talk = e.target.closest('.next-talk');
   if (talk) return countContactClick(msg?.dataset.run, talk.dataset.topic);
   // The meta line's toggles: the sources and "What just happened" open below it.
@@ -638,12 +638,34 @@ function offerNext(agentMsg, run, cites, entries) {
   follow(messagesEl, () => agentMsg.appendChild(row));
 }
 
-// Like an "Ask my AI about this" link (js/ask-prefill.js): the question goes in the box, ready to edit or send.
-function askNext(q) {
+// "Ask next" keeps the conversation going: the question is sent at once, down the same path as a typed one (playLive:
+// the same caps, limits and judge gate), and its question and answer follow below. The Ask box and any draft in it
+// are left alone. The row's chips turn off so a double click sends once. If nothing ran (a rate limit, the agent
+// offline), the notice shows inline as for a typed question and the question goes in the Ask box, unless the
+// visitor has typed something there.
+async function askNext(btn) {
+  const row = btn.closest('.next') || btn.parentElement;
+  if (btn.disabled || row.dataset.sent) return;
+  row.dataset.sent = '1';
   const box = $('#q');
-  box.value = cleanQuestion(q, box.maxLength > 0 ? box.maxLength : PREFILL_MAX);
-  box.focus();
-  box.setSelectionRange(box.value.length, box.value.length);
+  const q = cleanQuestion(btn.dataset.q, box.maxLength > 0 ? box.maxLength : PREFILL_MAX);
+  // Disabling the focused chip would drop focus to the page: it moves to the new question instead.
+  const moveFocus = row.contains(document.activeElement) || document.activeElement === document.body;
+  row.querySelectorAll('.next-q').forEach(b => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
+  if (!q) return;
+  // The answer the chip is under stays, even if its recorded trace is still replaying (keepOrDrop).
+  const owner = RUNS.get(btn.closest('.msg')?.dataset.run);
+  if (owner) owner.keep = true;
+  const done = playLive(q);
+  const you = [...messagesEl.querySelectorAll('.msg.user')].pop();
+  if (moveFocus && you) { you.tabIndex = -1; you.focus({ preventScroll: true }); }
+  const res = await done;
+  if (!res?.unsent || box.value.trim()) return;
+  box.value = q;
+  if (WIDE.matches && (document.activeElement === you || document.activeElement === document.body)) {
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(q.length, q.length);
+  }
 }
 
 // One anonymous count per click (POST /api/contact/click): the run id and the cited entry, nothing typed.
@@ -824,22 +846,35 @@ async function playRecorded(t) {
   loaded(true);
   // The recording's full length fixes the waterfall's axis, so bars land at their real offsets as it replays.
   const wfTotal = buildSpans(full.events).total;
-  for (const ev of full.events) {
-    if (stale()) { dropRun(run); return; }
+  for (const [i, ev] of full.events.entries()) {
+    if (stale()) return keepOrDrop(run, card, full.events.slice(i));
     if (ev.type === 'transcript') { run.transcript = ev; continue; }
     if (!KIND[ev.type]) continue;
     const li = addStep(card, ev);
     run.wf.update(wfEvents(run), { pending: ev, pendingMs: REDUCED ? 0 : pace(ev.latency_ms), total: wfTotal });
     await sleep(pace(ev.latency_ms));
-    if (stale()) { dropRun(run); return; }
+    if (stale()) { li.remove(); return keepOrDrop(run, card, full.events.slice(i)); }
     run.events.push(ev);
     run.wf.update(wfEvents(run), { total: wfTotal });
     completeStep(li, ev, run.meta?.prices);
     if (ev.type === 'answer' && gateVerdict(judge) === 'withheld') tuckWithheldDraft(run);
   }
-  if (stale()) { dropRun(run); return; }
+  if (stale()) return keepOrDrop(run, card, []);
   finishRun(card, run);
   setBusy(false);
+}
+
+// A newer question drops a recorded run whose trace is still replaying, except when it was asked from this answer's
+// "Ask next" row (run.keep, set by askNext): then the answer stays and the rest of its trace is drawn at once.
+function keepOrDrop(run, card, rest) {
+  if (!run.keep) return dropRun(run);
+  for (const ev of rest) {
+    if (ev.type === 'transcript') { run.transcript = ev; continue; }
+    if (!KIND[ev.type]) continue;
+    run.events.push(ev);
+    completeStep(addStep(card, ev), ev, run.meta?.prices);
+  }
+  finishRun(card, run);
 }
 
 async function* liveEvents(body, signal, retried = false) {
@@ -1022,6 +1057,7 @@ export async function playLive(question, opts = {}) {
     document.querySelector('.chips')?.classList.add('nudge');
     if (run.attack) attackOut(run, html`<p class="attack-result is-error">${text}</p>${limitHtml}`);
     else srStatus.textContent = text;
+    if (!started) return { unsent: true };   // "Ask next" puts the question back in the box (askNext)
   } finally {
     clearTimeout(timer);
     clearInterval(clock);

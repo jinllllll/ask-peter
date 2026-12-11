@@ -2,8 +2,13 @@
 /api call mocked: no model call, no email.
 
 Desktop and a 390 px phone, against the site served with the production CSP from staticwebapp.config.json:
-- a released recorded (chip) answer gets an "Ask next" row with two follow-up questions; clicking one puts it in the
-  Ask box and focuses it without calling /api/ask
+- a released recorded (chip) answer gets an "Ask next" row with two follow-up questions; clicking one asks it at once
+  (one /api/ask with that question), below the answer; with the agent offline the notice shows there and the question
+  falls back to the Ask box, focused on desktop; the answer it was asked from stays even while its trace replays
+- "Ask next" keeps the conversation going: a double click sends one /api/ask with that question, its question and
+  answer follow below the previous answer (earlier messages stay put) and come into view, focus moves to the new
+  question (from the keyboard), the Ask box stays empty and that row's chips turn off; a draft typed in the box is never cleared or
+  overwritten; on a 429 the notice shows inline and the question goes in the empty Ask box
 - "Talk to Peter about this" shows under the second released answer (not the first); no answer has its own "Email
   Peter" link (the header has it). The link opens the message form with "Re: <topic>" and a blank line in Message and
   no intent chosen, counts the click with one beacon to /api/contact/click ({run, topic} only), and never replaces
@@ -111,11 +116,17 @@ def recorded(pg, name, base, mobile):
     check(a1.locator('.next-h').inner_text().strip() == 'Ask next' and qs == want, f'{name}: a released chip answer gets "Ask next" with one question from each of the first two cited entries ({qs})')
     check(a1.locator('.next-talk').count() == 0 and a1.locator('.msg-mail, .msg-foot [data-open="contact"]').count() == 0,
           f'{name}: no "Talk to Peter" under the first answer, and no per-answer "Email Peter" link (the header has it)')
-    users = pg.locator('.msg.user').count()
+    users, r1 = pg.locator('.msg.user').count(), a1.get_attribute('data-run')
     a1.locator('.next-q').first.click()
-    pg.wait_for_timeout(300)
-    check(pg.locator('#q').input_value() == qs[0] and pg.evaluate("document.activeElement.id") == 'q', f'{name}: a follow-up goes in the Ask box, focused')
-    check(not asks and pg.locator('.msg.user').count() == users, f'{name}: and is not sent ({len(asks)} /api/ask calls)')
+    pg.wait_for_selector('.msg.agent.notice', timeout=10000); idle(pg)
+    sent = [json.loads(a or '{}').get('question') for a in asks]
+    check(sent == [qs[0]] and pg.locator('.msg.user').count() == users + 1 and pg.locator('.msg.user').last.inner_text().endswith(qs[0]),
+          f'{name}: a follow-up is asked at once: one /api/ask with that question ({sent})')
+    m = pg.evaluate(MSGS)
+    check(m[-2]['cls'] == 'msg user' and 'notice' in m[-1]['cls'] and 'offline' in m[-1]['text'] and m[-3]['run'] == r1,
+          f'{name}: with the agent offline, the notice shows below the answer ({[x["cls"] for x in m]})')
+    check(pg.locator('#q').input_value() == qs[0] and (mobile or pg.evaluate("document.activeElement.id") == 'q'),
+          f'{name}: and the question falls back to the Ask box{"" if mobile else ", focused"}')
     pg.locator('#q').fill('')
     idle(pg)
     if mobile:
@@ -152,6 +163,65 @@ def recorded(pg, name, base, mobile):
     check(pg.locator('#cf-message').input_value() == 'My own words', f'{name}: the link never replaces typed text')
     pg.keyboard.press('Escape')
     check(not dlg.is_visible(), f'{name}: Escape closes the form')
+
+MSGS = """() => [...document.querySelectorAll('#messages .msg')].map(m => ({ cls: m.className.replace(/ is-selected/, ''), run: m.dataset.run, text: m.innerText }))"""
+IN_VIEW = """m => { const r = m.getBoundingClientRect(), p = m.closest('#messages').getBoundingClientRect(), wide = matchMedia('(min-width: 900px)').matches;
+  const top = wide ? Math.max(0, p.top) : 0, bottom = wide ? Math.min(innerHeight, p.bottom) : innerHeight;
+  return r.top >= top - 1 && r.top < bottom - 40; }"""
+RATE = json.dumps({'error': 'rate_limited', 'limit': 'visitor', 'retry_after_s': 1200, 'limits': {'perVisitorPerHour': 5}})
+
+def ask_next(pg, name, base, mobile):
+    asks, clicks, posts = [], [], []
+    mocks(pg, asks, clicks, posts)
+    queue = [(200, live('released')), (429, RATE), (429, RATE)]
+    def ask(r):
+        asks.append(json.loads(r.request.post_data or '{}').get('question'))
+        status, body = queue.pop(0)
+        r.fulfill(status=status, content_type='application/x-ndjson' if status == 200 else 'application/json', body=body)
+    pg.route('**/api/ask', ask)
+    pg.goto(base); pg.wait_for_selector('.chip')
+    pg.locator('.chip').nth(0).click()
+    pg.wait_for_selector('.msg.agent .next .next-q', timeout=10000)   # its trace is still replaying
+    a1 = pg.locator(f'.msg.agent[data-run="{pg.locator(".msg.agent").last.get_attribute("data-run")}"]')
+    q1 = a1.locator('.next-q').first.inner_text().strip()
+    before = pg.evaluate(MSGS)
+    a1.locator('.next-q').first.dblclick()
+    pg.wait_for_function("() => document.querySelectorAll('#messages .msg.agent .next').length >= 2", timeout=10000); idle(pg)
+    pg.wait_for_timeout(800)
+    check(asks == [q1], f'{name}: a double click on "Ask next" sends one /api/ask with that question ({asks})')
+    after = pg.evaluate(MSGS)
+    r1 = before[-1]['run']
+    check(after[:len(before)] == before and len(after) == len(before) + 2 and pg.locator(f'#runs .run.done[id="{r1}"]').count() == 1,
+          f'{name}: earlier messages stay put, and the replaying trace of the answer it was asked from finishes ({len(before)} -> {len(after)})')
+    r2 = after[len(before)]['run']
+    you, a2 = pg.locator(f'.msg.user[data-run="{r2}"]'), pg.locator(f'.msg.agent[data-run="{r2}"]')
+    check(after[len(before)]['cls'] == 'msg user' and after[len(before)]['text'].endswith(q1) and 'agent' in after[-1]['cls'] and ANSWER in after[-1]['text'],
+          f'{name}: its question and answer follow below the previous answer')
+    check(a2.evaluate(IN_VIEW) if not mobile else you.evaluate(IN_VIEW), f'{name}: and the chat scrolled to them')
+    check(pg.locator('#q').input_value() == '', f'{name}: the Ask box stays empty')
+    st = a1.locator('.next-q').evaluate_all("bs => bs.map(b => [b.disabled, b.getAttribute('aria-disabled')])")
+    check(st and all(s == [True, 'true'] for s in st), f'{name}: that answer\'s "Ask next" chips are turned off ({st})')
+    a1.locator('.next-q').last.click(force=True); pg.wait_for_timeout(300)
+    check(len(asks) == 1, f'{name}: a turned-off chip sends nothing ({len(asks)})')
+
+    pg.locator('#q').fill('My own draft')
+    q2 = a2.locator('.next-q').first.inner_text().strip()
+    a2.locator('.next-q').first.focus(); pg.keyboard.press('Enter')
+    pg.wait_for_selector('.msg.agent.notice', timeout=10000); idle(pg)
+    notice = pg.locator('.msg.agent.notice').last.inner_text()
+    check(asks[1:] == [q2] and 'live questions this hour' in notice, f'{name}: on a 429 the rate-limit notice shows inline ({asks[1:]})')
+    check(pg.locator('#q').input_value() == 'My own draft', f'{name}: a draft in the Ask box is never cleared or overwritten')
+    check(pg.evaluate("() => document.activeElement === [...document.querySelectorAll('.msg.user')].pop()"), f'{name}: Enter on a chip moves focus to the new question')
+
+    pg.locator('#q').fill('')
+    pg.locator('.chip').nth(1).click()
+    pg.wait_for_function("() => document.querySelectorAll('#messages .msg.agent .next .next-q:not(:disabled)').length > 0", timeout=15000); idle(pg)
+    a3 = pg.locator(f'.msg.agent[data-run="{pg.locator(".msg.agent").last.get_attribute("data-run")}"]')
+    q3 = a3.locator('.next-q').first.inner_text().strip()
+    a3.locator('.next-q').first.click()
+    pg.wait_for_function("() => document.querySelectorAll('.msg.agent.notice').length >= 2", timeout=10000); idle(pg)
+    check(asks[2:] == [q3] and pg.locator('#q').input_value() == q3, f'{name}: on a 429 the question goes in the empty Ask box ({pg.locator("#q").input_value()!r})')
+    if not mobile: check(pg.evaluate("document.activeElement.id") == 'q', f'{name}: focused')
 
 def live_runs(pg, name, base, mobile):
     asks, clicks, posts = [], [], []
@@ -245,7 +315,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for name, mobile, kw in [('desktop', False, dict(viewport={'width': 1440, 'height': 900})),
                              ('mobile', True, dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True))]:
-        for part in (recorded, live_runs, chips):
+        for part in (recorded, ask_next, live_runs, chips):
             errs.clear()
             ctx = b.new_context(**kw)
             part(ctx.new_page(), name, base, mobile)
