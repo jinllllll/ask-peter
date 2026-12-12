@@ -9,9 +9,10 @@
   LinkedIn and GitHub, carries the title and author and no file paths, and has the email (linked) only while
   DIRECT_EMAIL_LIVE is on. The Résumé page's note beside the link says how many pages it is.
 - The outcome lines on Ask (js/resume.js, js/resume-facts.js), at 390, 360 and 1280 px with the API held: four lines quoted
-  from data/resume.json, each with Peter's part from its entry's role, and a "Download résumé (PDF)" button, above the
-  fold; on desktop in the header under its role line, two columns with no eyebrow and no boxes, the button under Email
-  Peter; on a phone a compact card under the approved role line; no footnote repeating the subtitle.
+  from data/resume.json, each with Peter's part from its entry's role, and a résumé download, above the fold; on desktop
+  in the header under its role line, two columns with no eyebrow and no boxes, and "Résumé" (the PDF) beside Email Peter
+  on the name's row; on a phone a compact card under the approved role line with "Download résumé (PDF)"; no footnote
+  repeating the subtitle.
 - Pages render before a slow API: with every /api/* call held for 5 s, each route shows its main content within
   1.5 s, no bare "Loading…" is left once it has, and what does wait on the API shows a skeleton.
 - Selected work (data/case_studies.json): at 1280 and 390 px the Résumé opens with one card per case study, no
@@ -327,8 +328,8 @@ STRIP = """() => {
   const s = [...document.querySelectorAll('.pstrip')].find(vis);
   if (!s) return null;
   const fold = innerWidth < 900 ? document.querySelector('.rail').getBoundingClientRect().top : innerHeight;
-  // The résumé button: in the card on a phone, under Email Peter in the header on desktop.
-  const items = [...s.querySelectorAll('.pstrip-items li')], pdf = [s.querySelector('a[href="resume.pdf"][download]'), document.querySelector('.head-pdf a[href="resume.pdf"][download]')].find(vis);
+  // The résumé button: in the card on a phone, beside Email Peter in the header on desktop.
+  const items = [...s.querySelectorAll('.pstrip-items li')], pdf = [s.querySelector('a[href="resume.pdf"][download]'), document.querySelector('.head-r a.btn-pdf[href="resume.pdf"][download]')].find(vis);
   const role = document.querySelector('.head .role'), mail = document.querySelector('.head-r .btn-mail').getBoundingClientRect();
   const out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 1 && (b.left < -0.5 || b.right > innerWidth + 0.5); }).length;
   return { n: items.length, texts: items.map(li => li.innerText.replace(/\\s+/g, ' ').trim()), fold, out, height: Math.round(s.getBoundingClientRect().height),
@@ -342,14 +343,14 @@ STRIP = """() => {
            underRole: s.getBoundingClientRect().top >= (vis(role) ? role.getBoundingClientRect().bottom : document.querySelector('.head').getBoundingClientRect().bottom) - 0.5,
            eyebrow: [...document.querySelectorAll('.view-ask *')].some(e => vis(e) && !e.closest('.sr-only') && /^at microsoft copilot studio$/i.test(e.textContent.trim())),
            boxes: items.some(li => { const c = getComputedStyle(li); return c.borderTopStyle !== 'none' && parseFloat(c.borderTopWidth) > 0 || c.backgroundColor !== 'rgba(0, 0, 0, 0)'; }),
-           pdfUnderMail: !!pdf && pdf.closest('.head-pdf') !== null && Math.abs(pdf.getBoundingClientRect().right - mail.right) < 1 && pdf.getBoundingClientRect().top >= mail.bottom,
+           pdfBesideMail: !!pdf && pdf.closest('.head-r') !== null && pdf.nextElementSibling?.classList.contains('btn-mail') && Math.abs(pdf.getBoundingClientRect().top - mail.top) < 1 && Math.round(pdf.getBoundingClientRect().height) === Math.round(mail.height),
            wide: document.documentElement.scrollWidth };
 }"""
 
 def strip(b, base, w):
-    """The outcome lines on Ask: four lines quoted from data/resume.json and a "Download résumé (PDF)" button, above the
-    fold at 390 and 1280 px (in the header on desktop, two columns under the role line with the button under Email Peter;
-    a compact card above the chat on phones, under the role line), even with the API held."""
+    """The outcome lines on Ask: four lines quoted from data/resume.json and a résumé download, above the fold at 390
+    and 1280 px (in the header on desktop, two columns under the role line, with "Résumé" beside Email Peter; a compact
+    card above the chat on phones, under the role line, with "Download résumé (PDF)"), even with the API held."""
     tag = f'{w}px outcome lines'
     kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -368,7 +369,7 @@ def strip(b, base, w):
     unsaid = [n for p in m['parts'] for n in re.findall(r'\d+', p) if n != '1' and n not in said]
     check(not unsaid, f'{tag}: each line naming Peter\'s part only uses numbers his entries state {m["parts"]} {unsaid}')
     check(m['bottom'] <= m['fold'], f'{tag}: the numbers and the PDF button are above the fold (bottom {m["bottom"]} px, fold {m["fold"]} px)')
-    check(m['pdf'] == 'Download résumé (PDF)' and (w >= 900 or m['pdfH'] >= 44), f'{tag}: a "Download résumé (PDF)" button ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
+    check(m['pdf'] == ('Résumé' if w >= 900 else 'Download résumé (PDF)') and m['pdfH'] >= 44, f'{tag}: a résumé download button ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
     check(m['headRole'] == ROLE, f'{tag}: the header\'s role line is the approved one ({m["headRole"]!r})')
     if w < 900:
         # Each grey role sits on its own line under its bold line, so the card runs ~360-385 px with Windows fonts (the
@@ -377,7 +378,7 @@ def strip(b, base, w):
         check(m['role'] == ROLE and m['height'] <= (490 if os.environ.get('CI') else 395), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
     else:
         check(m['cols'] == 2 and m['underRole'] and not m['eyebrow'] and not m['boxes'], f'{tag}: in the header under the role line, 2 columns, no "At Microsoft Copilot Studio" eyebrow, no boxes ({m["cols"]} columns)')
-        check(m['pdfUnderMail'], f'{tag}: the résumé button sits under Email Peter')
+        check(m['pdfBesideMail'], f'{tag}: "Résumé" sits beside Email Peter, on its row and at its height')
     check(m['ownLine'], f'{tag}: each grey role sits on its own line under its bold line')
     want = ['founding engineer, offline eval platform', 'founding engineer, online eval platform', 'sole architect, agent config control plane', 'tech lead']
     check([p.lstrip('· ').strip() for p in m['parts']] == want and all('contributors' in t for t in m['texts'] if 'grew to' in t), f'{tag}: each line names Peter\'s part in grey, and the headcount reads as contributors {m["texts"]}')

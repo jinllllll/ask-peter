@@ -306,7 +306,7 @@ function addMessage(cls, run, markup) {
 
 function addRunCard(run, { mock = false } = {}) {
   // A visitor's own run ends the mock interview's view of the Trace tab; a mock turn keeps the empty state underneath.
-  if (!mock) { $('#empty')?.remove(); runsEl.classList.remove('mock-view'); }
+  if (!mock) { placeCta(true); $('#empty')?.remove(); runsEl.classList.remove('mock-view'); }
   RUNS.set(run.id, run);
   run.n = ++runCount;
   const card = document.createElement('article');
@@ -1073,6 +1073,30 @@ export async function playLive(question, opts = {}) {
   }
 }
 
+/* ---------------- the Watch card's place (index.html #eval-cta; js/mock.js runs it) ---------------- */
+
+// One card, one entry point. On desktop, before any run, it sits in the judge panel under the checks (the map's
+// .sm-cta-slot, js/site-map-model.js); on phones, and once a run has replaced that panel, in its home in the chat pane
+// right after the chips. Until the panel is drawn the desktop card waits unshown (body:not(.cta-placed)), so it never
+// jumps from one pane to the other; if the map can't load it stays in the chat pane.
+const ctaHome = $('#eval-cta-home');
+export function placeCta(home = false) {
+  const b = $('#eval-cta');
+  if (!b || !ctaHome) return;
+  const slot = !home && WIDE.matches ? document.querySelector('#empty .sm-cta-slot') : null;
+  if (!home && !slot && WIDE.matches && $('#empty') && !document.body.dataset.siteMap) return;
+  const host = slot || ctaHome;
+  if (b.parentElement !== host) {
+    const focused = document.activeElement === b;
+    host.appendChild(b);
+    if (focused) b.focus({ preventScroll: true });
+  }
+  document.body.classList.add('cta-placed');
+}
+document.addEventListener('sitemap:ask', () => placeCta());
+WIDE.addEventListener('change', () => placeCta());
+placeCta();
+
 /* ---------------- the live mock interview's turns in the Trace tab (js/mock-live.js) ---------------- */
 
 // While a mock interview runs, the Trace tab shows its current turn only (#runs.mock-view): one run card per turn,
@@ -1407,8 +1431,8 @@ let indexDone = null;
 const indexReady = new Promise((res, rej) => { indexDone = { res, rej }; });
 indexReady.catch(() => {});
 export async function initChips(index) {
-  // The agent eval link under the chips (index.html #eval-cta) plays the Ask interview (js/mock.js); its small index
-  // loads alongside the chips', and the link hides when no take may show.
+  // The Watch card (index.html #eval-cta, placed by placeCta) plays the Ask interview (js/mock.js); its small index
+  // loads alongside the chips', and the card hides when no take may show.
   import('./mock.js').then(m => m.loadIndex().then(() => m.setupCta()), () => false)
     .catch(() => false).then(shown => { if (!shown) $('#eval-cta')?.setAttribute('hidden', ''); });
   try { TRACES = await (index ?? getJson('data/traces/index.json')); } catch (err) { indexDone.rej(err); throw err; }

@@ -6,7 +6,8 @@ call mocked or refused: no model call, and a spy on /api/ask proves no box ever 
   labels, with their captions, the Judge's caption the System card's generated headline.short ("0 of 136 got through")
   and its tooltip headline.lead with the eval date, the judge's four checks, the proof line ("… planted lies got through
   · System card →"), the day-job line and the links row (Fit check → · Incidents →).
-- Keyboard order follows the flow: the four boxes left to right, then the proof line's System card link, then the links.
+- Keyboard order follows the flow: the four boxes left to right, the Watch card under the checks, then the proof line's
+  System card link, then the links.
 - You focuses the Ask box. With no run, Agent, Judge and Answer replay the recorded "What is Peter building now?" chip
   run (its chip becomes the current one) with no /api/ask request; Agent opens the Trace tab and Judge the Judge
   report (complete while the trace still replays), each with focus on that tab's panel; Answer lands on the released
@@ -22,7 +23,7 @@ call mocked or refused: no model call, and a spy on /api/ask proves no box ever 
 - The small ▶ "replay" marks show from 600 px up where they fit (not 900-1199 px), never on phones, and never make a
   box wrap.
 - Quiet fallbacks: a malformed site_map.json (bad JSON, or JSON off the schema) leaves the old one-line empty state on
-  Ask and no map on the System card; a recording or the chips' index that can't load leaves a quiet message.
+  Ask (the Watch card in the chat pane, after the chips) and no map on the System card; a recording or the chips' index that can't load leaves a quiet message.
 - One soft pulse along the boxes per session, starting at least 600 ms after the map shows and over within 1.2 s;
   none on reload or another page in the same session, and none under prefers-reduced-motion.
 - No page errors or CSP violations anywhere.
@@ -121,8 +122,9 @@ def content(b, base):
     norm = lambda s: ' '.join(s.replace('→', '').replace('✓', '').split())
     box(pg, 'you').focus()
     order = [norm(pg.evaluate(ACTIVE)['text'])]
-    for _ in range(6): pg.keyboard.press('Tab'); order.append(norm(pg.evaluate(ACTIVE)['text']))
-    check(order == ['You', 'Agent', 'Judge gate', 'Answer', 'System card', 'Fit check', 'Incidents'], f'Ask: Tab follows the flow: the four boxes, the proof line\'s link, then the links {order}')
+    for _ in range(7): pg.keyboard.press('Tab'); order.append(norm(pg.evaluate(ACTIVE)['text']))
+    check(order[:4] == ['You', 'Agent', 'Judge gate', 'Answer'] and order[4].startswith('Watch an AI recruiter interview my AI') and order[5:] == ['System card', 'Fit check', 'Incidents'],
+          f'Ask: Tab follows the flow: the four boxes, the Watch card, the proof line\'s link, then the links {order}')
     box(pg, 'agent').focus(); pg.keyboard.press('Shift+Tab')
     ring = pg.evaluate("() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, s.outlineWidth, document.activeElement.matches(':focus-visible')]; }")
     check(ring[0] == 'solid' and ring[1] != '0px' and ring[2], f'Ask: a box focused from the keyboard shows a focus ring {ring}')
@@ -178,7 +180,8 @@ def answer(b, base):
                top: Math.round(r.top - box.top), inView: r.top >= 0 && r.top < innerHeight - 250, room: Math.round(box.bottom - r.top), inTrace: !!m.closest('.pane.trace'),
                released: m.querySelector('.who-tag .verdict-tag')?.innerText.trim() || '', compact: document.body.classList.contains('chips-compact') }; }""")
     check(s['lit'] and s['outline'] == 'solid' and s['onScreen'] and not s['inTrace'], f'Answer, no run: the answer in the chat is focused, on screen and outlined {s}')
-    check(s['top'] <= 20 and s['inView'] and s['room'] >= 250 and s['compact'],
+    # (The Watch card sits between the chips and the chat after a run, as it did before PR BB, so the room is a little less.)
+    check(s['top'] <= 20 and s['inView'] and s['room'] >= 220 and s['compact'],
           f'Answer: the card opens at the top of the chat (chips in their one row), with room for the answer under it ({s["top"]} px from the chat top, {s["room"]} px of room)')
     check(len(s['body']) > 40 and 'thinking' not in s['body'] and s['released'].startswith('✓'), f'Answer: it is the released answer of the recorded run ({s["released"]}: {s["body"][:40]!r}…)')
     check(tab(pg) == 'tab-trace', f'Answer: doesn\'t open Transcript ({tab(pg)})')
@@ -282,6 +285,8 @@ def fallbacks(b, base):
         ask_page(pg, base, '#site-map .sm-fallback')
         t = pg.locator('#site-map').inner_text().strip()
         check(t.startswith('Pick a question to see its trace here.') and pg.locator('.sm-box').count() == 0, f'site_map.json with {what}: Ask keeps the quiet one-line empty state ({t!r})')
+        pg.wait_for_selector('#eval-cta[data-slug]')
+        check(pg.locator('#eval-cta-home > #eval-cta').is_visible(), f'site_map.json with {what}: the Watch card stays in the chat pane, after the chips')
         pg.goto(base + '#/system-card'); pg.wait_for_selector('.sc-headline'); pg.wait_for_timeout(500)
         check(pg.locator('#sc-map').inner_html().strip() == '' and pg.locator('#sc-proof .proof-item').count() > 0, f'site_map.json with {what}: the System card shows without the map')
         ctx.close()

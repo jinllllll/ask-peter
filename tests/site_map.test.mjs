@@ -104,7 +104,8 @@ test("Ask: the judge's checks and the proof line come from the generated System 
   assert.equal(liesLine(CARD), `${escaped} of ${runs} planted lies got through`);
   // Order: title, boxes, checks, proof line, day-job line, links (Fit check and Incidents; the System card is on the proof line).
   const at = s => ask.indexOf(s);
-  assert.ok(at('sm-h') < at('sm-flow') && at('sm-flow') < at('sm-checks') && at('sm-checks') < at('sm-proof') && at('sm-proof') < at('sm-job') && at('sm-job') < at('sm-links'));
+  assert.ok(at('sm-h') < at('sm-flow') && at('sm-flow') < at('sm-checks') && at('sm-checks') < at('sm-cta-slot') && at('sm-cta-slot') < at('sm-proof') && at('sm-proof') < at('sm-job') && at('sm-job') < at('sm-links'));
+  assert.equal(ask.match(/<div class="sm-cta-slot"><\/div>/g).length, 1, 'one empty slot for the Watch card (js/ask.js placeCta), under the checks');
   assert.deepEqual([...ask.slice(at('sm-links')).matchAll(/<a href="([^"]+)"/g)].map(m => m[1]), ['#/fit', '#/lab']);
   // Another card, other numbers and checks: the panel follows the data.
   const other = structuredClone(CARD);
@@ -124,7 +125,7 @@ test("Ask: the judge's checks and the proof line come from the generated System 
 test('Ask: the System card keeps its own title, no checks and "planted claims"; "planted lies" is said on the Ask panel only', () => {
   const sc = String(siteMapHtml(MAP, CARD, { where: 'system-card', idp: 'sm-sc' }));
   assert.match(sc, /<h3 class="sm-h" id="sm-sc-h">How this site works<\/h3>/);
-  assert.ok(!/sm-checks|sm-proof|planted lies/.test(sc));
+  assert.ok(!/sm-checks|sm-proof|sm-cta-slot|planted lies/.test(sc));
   const root = new URL('../', import.meta.url);
   const files = ['index.html', 'app.js', ...readdirSync(new URL('js/', root)).filter(f => f.endsWith('.js')).map(f => `js/${f}`), 'data/system_card.json', 'data/site_map.json'];
   const where = files.filter(f => /planted lies/i.test(readFileSync(new URL(f, root), 'utf8')));
