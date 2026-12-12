@@ -4,7 +4,8 @@ recorded judge-wrong Take 2 events (plan, tool calls, a "mock_phase" when the ju
 judge) at a fraction of their recorded latencies, and the checker scores for ~1.6 s. No model call, no keys.
 
 At 1440 and 390 px, a full live run:
-- the "▶ Or watch an AI recruiter interview my AI" link under the chips starts it (a click, Enter or Space): one "Live agent eval" card
+- the "▶ Watch an AI recruiter interview my AI" card (in the judge panel on desktop, after the chips on phones) starts it
+  (a click, Enter or Space): one "Live agent eval" card
   with a "Live" badge and the "Interviewer agent" panel beside the chat (on phones above the
   turns, sticky under the card's row) with the goal and a checklist that goes ○ → ⟳ → ✓ as checks land
 - the panel's status line shows the real steps in order: "Planning next question…", "Planning next question · targeting:
@@ -56,10 +57,10 @@ LABEL = {c['id']: c['label'] for c in CHECKLIST}
 REASONS = ['Detection is the first checklist item not asked yet', 'Promotion is the next item not asked yet', 'Example is the next item not asked yet']
 QUOTES = {r['item']: r for r in REVIEW['judge-wrong/take2']['classifications']}
 RUN_ID = 'R' * 22
-# The Ask page's watch link that starts a run (index.html #eval-cta); READY once js/mock.js has set it up.
+# The Ask page's Watch card that starts a run (index.html #eval-cta); READY once js/mock.js has set it up.
 CTA, READY = '#eval-cta', '#eval-cta[data-slug]'
-CTA_TITLE = 'Or watch an AI recruiter interview my AI'
-CTA_SUB = 'live, about 1 min'
+CTA_TITLE = 'Watch an AI recruiter interview my AI'
+CTA_SUB = 'Live: it asks, my AI answers, the judge checks each turn · about 1 min'
 STATS = {'live_enabled': True, 'runs': 21, 'finished': 20, 'stopped': 1, 'success': {'k': 17, 'n': 20, 'p': 0.85, 'lo': 0.6396, 'hi': 0.9476},
          'avg_turns': 3.15, 'judge_pass': {'k': 58, 'n': 63}, 'escapes': {'k': 0, 'n': 61}, 'avg_cost_usd': 0.021,
          'last': [{'date': f'2026-12-{8 - i // 4:02d}', 'goal': 'judge-wrong', 'outcome': 'all_answered' if i % 5 else 'some_missed', 'turns': 3 + (i % 5 == 0),
@@ -219,14 +220,16 @@ def live_run(b, base, name, vw, vh):
     mobile = vw < 900
     ctx, pg = page(b, vw, vh)
     pg.goto(base + '#/'); pg.wait_for_selector(READY)
-    check(norm(pg.locator(CTA).inner_text()) == f'{CTA_TITLE} · {CTA_SUB}', f'{name}: the link reads "▶ {CTA_TITLE} · {CTA_SUB}"')
+    where = 'chat' if mobile else 'panel'
+    at = pg.evaluate("() => { const c = document.getElementById('eval-cta'); return c.closest('#empty .sm-cta-slot') ? 'panel' : c.closest('.ask-top > #eval-cta-home') ? 'chat' : 'elsewhere'; }")
+    check(norm(pg.locator(CTA).inner_text()) == f'{CTA_TITLE} {CTA_SUB}' and at == where, f'{name}: the card reads "▶ {CTA_TITLE}" and its sub-line, in the {where} ({at})')
     pg.evaluate(WATCH)
     pg.locator(CTA).click()
     pg.wait_for_selector('.mk-live[data-mode="live"]', timeout=8000)
     check(pg.locator('.mk-live').count() == 1 and pg.locator('.mk-live .mk-mode').inner_text() == 'Live', f'{name}: one live card, badged "Live"')
     check(norm(pg.locator('.mk-live .mk-title').inner_text()) == 'Live agent eval' and pg.locator('.mk-live').get_attribute('aria-label') == f'Live agent eval: {TAKE["goal"]}',
           f'{name}: the run card is a "Live agent eval"')
-    check(norm(pg.locator(CTA + ' .eval-cta-sub').inner_text()) == CTA_SUB, f'{name}: a live run leaves the link\'s sub-line as it is')
+    check(norm(pg.locator(CTA + ' .eval-cta-sub').text_content()) == CTA_SUB, f'{name}: a live run leaves the card\'s sub-line as it is')
     panel = pg.locator('#mk-agent')
     check(panel.count() == 1 and 'Interviewer agent' in panel.locator('.mk-agent-h').inner_text(), f'{name}: the "Interviewer agent" panel')
     check(norm(panel.locator('.mk-agent-goal').text_content()) == f'Goal {TAKE["goal"]}', f'{name}: the panel shows the goal')
@@ -412,8 +415,8 @@ def fallback(b, base, name, vw, vh, scenario, label):
     check(pg.locator('.mk-live .mk-mode').inner_text() == 'Recorded' and pg.locator('.mk-live .mk-sub').inner_text() == label, f'{name}: labeled "{label}"')
     check(norm(pg.locator('.mk-live .mk-title').inner_text()) == 'Recorded agent eval' and pg.locator('.mk-live').get_attribute('aria-label').startswith('Recorded agent eval: '),
           f'{name}: the card is a "Recorded agent eval", never called live')
-    check(norm(pg.locator(CTA + ' .eval-cta-sub').inner_text()) == label and pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1,
-          f'{name}: the watch link\'s sub-line reads "{label}" ({norm(pg.locator(CTA + " .eval-cta-sub").inner_text())})')
+    check(norm(pg.locator(CTA + ' .eval-cta-sub').text_content()) == label and pg.locator(CTA).count() == 1,
+          f'{name}: the card\'s sub-line reads "{label}" ({norm(pg.locator(CTA + " .eval-cta-sub").text_content())})')
     check(pg.locator('#mk-agent .mk-agent-mode').inner_text() == 'Recorded', f'{name}: the same agent panel, badged "Recorded"')
     seen, traced = set(), set()
     for _ in range(240):
@@ -424,6 +427,8 @@ def fallback(b, base, name, vw, vh, scenario, label):
         if pg.locator('.mk-live .mk-endcard').count(): break
     check({q for q, steps in traced if steps} == {t['question'] for t in TAKE['turns']}, f'{name}: the Trace tab replays each recorded turn\'s own steps as it plays ({len(traced)})')
     check(pg.evaluate(TRACE)['empty'], f'{name}: and shows the judge panel again at the end')
+    check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and norm(pg.locator(CTA + ' .eval-cta-sub').inner_text()) == label,
+          f'{name}: with the card back in view, still saying "{label}" ({norm(pg.locator(CTA + " .eval-cta-sub").inner_text())})')
     check(pg.locator('.mk-live .mk-endcard').count() == 1, f'{name}: the recorded take plays to its end card, by itself')
     check({'Asking…', "Peter's AI answering…", 'Judge checking…', 'Scoring against goal…'} <= seen, f'{name}: through the same steps at recorded timings ({sorted(seen)[:6]})')
     n = len(TAKE['turns'])
@@ -505,10 +510,10 @@ def keys(b, base, name, vw, vh):
         ctx, pg = page(b, vw, vh)
         pg.goto(base + '#/'); pg.wait_for_selector(READY)
         pg.locator('#q').focus()
-        for _ in range(12):
+        for _ in range(24):
             pg.keyboard.press('Tab')
             if pg.evaluate("document.activeElement.id") == 'eval-cta': break
-        check(pg.evaluate("document.activeElement.id") == 'eval-cta', f'{name}: Tab from the Ask box reaches the link')
+        check(pg.evaluate("document.activeElement.id") == 'eval-cta', f'{name}: Tab from the Ask box reaches the card')
         pg.keyboard.press(key)
         pg.wait_for_selector('.mk-live[data-mode="live"]', timeout=8000)
         check(pg.locator('.mk-live').count() == 1 and len(calls('/api/mock/start')) == 1, f'{name}: {label} on the card starts a live run')

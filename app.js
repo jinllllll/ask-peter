@@ -75,6 +75,8 @@ async function init() {
   import('./js/site-map.js').then(m => m.renderSiteMap($('#site-map'), { where: 'ask' }), () => {
     const el = $('#site-map');
     if (el) el.innerHTML = html`<p class="sm-fallback">Pick a question to see its trace here.</p>`;
+    document.body.dataset.siteMap = 'failed';
+    document.dispatchEvent(new CustomEvent('sitemap:ask'));
   });
   // The question box works straight away; nothing below blocks it.
   if (WIDE.matches && document.body.dataset.route === 'ask' && location.hash !== '#/judge' && !location.hash.startsWith('#/mock/') && document.activeElement === document.body) $('#q').focus({ preventScroll: true });

@@ -1,14 +1,17 @@
 """E2E: the recorded mock interview (js/mock.js), against the site served with the production CSP; /api is mocked, so
-no model call. The Ask page's watch link ("▶ Or watch an AI recruiter interview my AI") runs the interview live (js/mock-live.js,
+no model call. The Ask page's Watch card ("▶ Watch an AI recruiter interview my AI") runs the interview live (js/mock-live.js,
 tested in tests/e2e/mock_live.py, with the recorded fallback); here it is checked as the entry point, and the recorded player is opened from its permalinks. Expectations come from the served data (data/mock/index.json, review.json and the takes), so they hold
 as takes are re-recorded and reviewed. One pass adds a review-redacted third judge-wrong take from
 tests/fixtures/mock/judge-wrong-take3.json by intercepting data/mock/index.json, review.json and take3.json.
 
 At 1440, 390 and 360 px:
-- the "▶ Or watch an AI recruiter interview my AI · live, about 1 min" link sits under the "Try one" chips: a secondary
-  text-style button (no border; one line on desktop, not full width; at most 2 and ≥ 44 px tall on phones), named by
-  its title and described by its sub-line, and is for the Ask interview (index.json "ask": judge-wrong), never hero; the
-  chip row holds only the suggested questions, and the link stays under it once the chips shrink to one row
+- the "▶ Watch an AI recruiter interview my AI" card, with "Live: it asks, my AI answers, the judge checks each turn ·
+  about 1 min" under it: on desktop, before any run, in the "Every answer is fact-checked" panel between the judge's
+  checks and the proof line; on phones right after the "Try one" chips; after a run, right after the chips on both. At
+  least as big as the card before PR BB: the full width of its column, outlined, at least 56 px tall (44 on phones),
+  the play-icon circle, a 16 px semibold title and a 13 px grey sub-line (at most 2 lines on phones), the whole card one
+  button named by its title and described by its sub-line; it's for the Ask interview (index.json "ask": judge-wrong),
+  never hero, and the chip row holds only the suggested questions
 - while the visitor's own live answer streams it is aria-disabled with "Ready after this answer.", stays focusable, and a
   click starts nothing
 - "Ask next" never offers the interview (the card is always on Ask)
@@ -131,18 +134,23 @@ OVERFLOW = """() => { const vw = document.documentElement.clientWidth;
   const bar = document.querySelector('.mk-bar');
   return { wide: document.documentElement.scrollWidth > vw + 1, bad, bar: bar ? bar.scrollWidth - bar.clientWidth : 0 }; }"""
 TARGETS = """() => [...document.querySelectorAll('.mk-bar button')].map(b => { const r = b.getBoundingClientRect(); return [b.className, Math.round(r.width), Math.round(r.height)]; })"""
-# The Ask page's watch link: where it sits against the Ask box and the chips, its size, its text's lines, its
-# accessible description, and what the chip row holds.
+# The Ask page's Watch card: where it sits (the judge panel or after the chips), its size and type against the card
+# before PR BB, its sub-line's lines, its accessible description, and what the chip row holds.
 CTA = '#eval-cta'
-CTA_TITLE = 'Or watch an AI recruiter interview my AI'
-CTA_SUB = 'live, about 1 min'
+CTA_TITLE = 'Watch an AI recruiter interview my AI'
+CTA_SUB = 'Live: it asks, my AI answers, the judge checks each turn · about 1 min'
 CARD = """() => { const c = document.getElementById('eval-cta'), s = c.querySelector('.eval-cta-sub'), r = c.getBoundingClientRect();
   const form = document.getElementById('ask').getBoundingClientRect(), fine = document.getElementById('fine-note').getBoundingClientRect(), tr = document.querySelector('.try').getBoundingClientRect();
-  const col = document.querySelector('.ask-top'), cs = getComputedStyle(col), inner = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const lh = parseFloat(getComputedStyle(s).lineHeight);
-  const tops = [c.querySelector('.eval-cta-title'), s].flatMap(e => [...e.getClientRects()]).map(b => Math.round(b.top));
+  const col = c.parentElement.closest('.ask-top, .site-map'), cs = getComputedStyle(col), inner = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const lh = parseFloat(getComputedStyle(s).lineHeight), t = c.querySelector('.eval-cta-title'), ic = c.querySelector('.eval-cta-ic').getBoundingClientRect();
+  const checks = document.querySelector('#empty .sm-checks')?.getBoundingClientRect(), proof = document.querySelector('#empty .sm-proof')?.getBoundingClientRect();
   return { top: r.top, bottom: r.bottom, h: r.height, w: r.width, inner, formBottom: form.bottom, fineBottom: fine.bottom, tryTop: tr.top, tryBottom: tr.bottom,
-    lines: new Set(tops).size, text: c.innerText.replace(/\s+/g, ' ').trim(),
+    where: c.closest('#empty .sm-cta-slot') ? 'panel' : c.closest('.ask-top > #eval-cta-home') ? 'chat' : 'elsewhere',
+    afterTry: c.parentElement.previousElementSibling === document.querySelector('.ask-top > .try'),
+    betweenChecksAndProof: !!checks && !!proof && r.top >= checks.bottom - 0.5 && r.bottom <= proof.top + 0.5,
+    lines: Math.round(s.getBoundingClientRect().height / lh), clamped: s.scrollHeight > s.clientHeight + 1,
+    titleFont: [getComputedStyle(t).fontSize, getComputedStyle(t).fontWeight], subFont: [getComputedStyle(s).fontSize, getComputedStyle(s).color],
+    icon: [Math.round(ic.width), Math.round(ic.height), getComputedStyle(c.querySelector('.eval-cta-ic')).borderRadius],
     title: c.querySelector('.eval-cta-title').textContent, sub: s.textContent.replace(/\\s+/g, ' ').trim(),
     desc: (c.getAttribute('aria-describedby') || '').split(' ').map(id => document.getElementById(id)?.textContent.replace(/\\s+/g, ' ').trim()),
     border: getComputedStyle(c).borderTopWidth, tag: c.tagName, inChips: !!c.closest('#chips'), hidden: c.hidden,
@@ -203,13 +211,17 @@ def main_pass(b, base, name, vw, vh):
     pg.goto(base + '#/'); pg.wait_for_selector(f'{CTA}[data-slug]'); pg.wait_for_selector('#chips .chip')
     chip = pg.locator(CTA)
     c = pg.evaluate(CARD)
-    check(c['tag'] == 'BUTTON' and c['title'] == CTA_TITLE and c['sub'] == CTA_SUB and not c['hidden'] and c['text'] == f'{CTA_TITLE} · {CTA_SUB}',
-          f'{name}: the link reads "▶ {CTA_TITLE} · {CTA_SUB}" ({c["text"]!r})')
-    check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and c['desc'] == [CTA_SUB], f'{name}: one button named by its title and described by its sub-line ({c["desc"]})')
-    check(c['top'] >= c['tryBottom'] - 0.5 and c['top'] > c['formBottom'] and not c['inChips'],
-          f'{name}: the link sits under the "Try one" chips ({c["tryBottom"]:.0f} ≤ {c["top"]:.0f})')
-    check(c['border'] == '0px' and (mobile or c['w'] < c['inner'] - 1) and c['lines'] <= (2 if mobile else 1) and (c['h'] >= 44 if mobile else c['h'] <= 32),
-          f'{name}: a secondary text-style link, not a card ({c["w"]:.0f}/{c["inner"]:.0f} px wide, {c["h"]:.0f} px tall, {c["lines"]} line(s), border {c["border"]})')
+    check(c['tag'] == 'BUTTON' and c['title'] == CTA_TITLE and c['sub'] == CTA_SUB and not c['hidden'], f'{name}: the card reads "▶ {CTA_TITLE}" with its sub-line ({c["title"]} / {c["sub"]})')
+    check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and pg.locator(CTA).count() == 1 and c['desc'] == [CTA_SUB],
+          f'{name}: one entry point: one button named by its title and described by its sub-line ({c["desc"]})')
+    if mobile:
+        check(c['where'] == 'chat' and c['afterTry'] and c['top'] >= c['tryBottom'] - 0.5 and not c['inChips'], f'{name}: on a phone the card sits right after the "Try one" chips ({c["tryBottom"]:.0f} ≤ {c["top"]:.0f})')
+    else:
+        check(c['where'] == 'panel' and c['betweenChecksAndProof'], f'{name}: before any run the card is in the judge panel, under the checks and above the proof line ({c["where"]})')
+    check(abs(c['w'] - c['inner']) <= 1 and c['h'] >= (44 if mobile else 56) and c['border'] != '0px' and c['lines'] <= 2,
+          f'{name}: a full-size card: the full width of its column ({c["w"]:.0f}/{c["inner"]:.0f} px), outlined, {c["h"]:.0f} px tall, sub-line {c["lines"]} line(s){" (clamped)" if c["clamped"] else ""}')
+    check(c['titleFont'] == ['16px', '600'] and c['subFont'][0] == '13px' and c['subFont'][1] != 'rgb(15, 17, 21)' and c['icon'][0] >= 28 and c['icon'][0] == c['icon'][1] and c['icon'][2] == '50%',
+          f'{name}: as bold as before PR BB: a 16 px semibold title, a 13 px grey sub-line and the play-icon circle {c["titleFont"]} {c["subFont"]} {c["icon"]}')
     check(chip.get_attribute('data-slug') == ASK == 'judge-wrong' and not c['rowKids'], f'{name}: the card is for the Ask interview ({ASK}); no hero; the chip row holds only suggested questions ({c["rowKids"]})')
     if vw in (1440, 390, 360):
         if mobile: pg.evaluate("() => scrollTo(0, document.querySelector('.ask-top').getBoundingClientRect().top + scrollY - 8)")
@@ -238,7 +250,7 @@ def main_pass(b, base, name, vw, vh):
     pg.wait_for_selector('.msg.agent >> nth=1', timeout=10000); pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
     pg.wait_for_timeout(500)
     c2 = pg.evaluate(CARD)
-    check(c2['top'] >= c2['tryBottom'] - 0.5 and c2['top'] > c2['formBottom'] and (c2['h'] >= 44 or not mobile), f'{name}: once the chips shrink to one row the link stays under them ({c2["top"]:.0f}–{c2["bottom"]:.0f})')
+    check(c2['where'] == 'chat' and c2['afterTry'] and c2['top'] >= c2['tryBottom'] - 0.5 and c2['h'] >= 44, f'{name}: after a run the card sits right after the chips, in their one row ({c2["where"]}, {c2["top"]:.0f}–{c2["bottom"]:.0f})')
     if not mobile and pg.evaluate("() => { const r = document.querySelector('#chips'); return r.scrollWidth > r.clientWidth; }"):
         pg.locator('#chips .chip').last.click(); pg.wait_for_timeout(900)
         gap = pg.evaluate("""() => { const r = document.querySelector('#chips').getBoundingClientRect(), c = document.querySelector('#chips .chip[aria-current]').getBoundingClientRect(); return c.left - r.left; }""")

@@ -1,4 +1,4 @@
-// The live agent eval on Ask (design: PR T). The "▶ Or watch an AI recruiter interview my AI" link starts a live run,
+// The live agent eval on Ask (design: PR T). The "▶ Watch an AI recruiter interview my AI" card starts a live run,
 // orchestrated here as short requests (api/src/mock/live.js): POST /api/mock/start, then per turn POST /api/mock/next
 // (the interviewer plans
 // the question), POST /api/ask with the turn's signed token (the real agent, gate and stream), POST /api/mock/check (the
@@ -27,7 +27,7 @@ const MAX_TURNS = 4;
 
 let current = null, seq = 0;
 
-/** The Ask page's watch link: a running card comes back into view and plays on; otherwise a new run starts. */
+/** The Ask page's Watch card: a running card comes back into view and plays on; otherwise a new run starts. */
 export async function chipClicked(slug) {
   if (current && !current.ended && current.el?.isConnected) {
     current.expand();
@@ -758,9 +758,9 @@ export async function renderLiveLab(el) {
   const disputes = disputeLine(s?.disputes);
   el.innerHTML = html`<div class="mk-lab mk-live-lab">
     <ul class="mk-method">
-      <li>The "▶ Or watch an AI recruiter interview my AI" link on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
+      <li>The "▶ Watch an AI recruiter interview my AI" button on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
       <li>My AI answers through the same agent, judge and release gate as a typed question; then the goal checker scores that turn, with code verifying every quote.</li>
-      <li>Each run keeps only its outcome here, with no text. Live runs are capped (one an hour per visitor, a small daily budget); past a cap the link plays the recorded take, labeled.</li>
+      <li>Each run keeps only its outcome here, with no text. Live runs are capped (one an hour per visitor, a small daily budget); past a cap the button plays the recorded take, labeled.</li>
     </ul>
     ${statsHtml(s)}
     ${disputes ? html`<p class="mk-disputes">${disputes}. <span class="muted">Each verdict has a "Disagree?" once its run ends; Peter reviews disputes, and a verdict is never changed automatically.</span></p>` : ''}

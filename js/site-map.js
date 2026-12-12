@@ -16,17 +16,26 @@ export async function renderSiteMap(el, { where = 'ask', card = null } = {}) {
   if (!el) return;
   const [m, c] = await Promise.all([loadMap().catch(() => null), card || loadCard().catch(() => null)]);
   if (!el.isConnected) return;
+  // The Watch card never goes down with a redraw: it waits in its home in the chat pane.
+  const cta = el.querySelector('#eval-cta');
+  if (cta) document.getElementById('eval-cta-home')?.appendChild(cta);
   if (!m) {
     // Quiet: the Ask page keeps its old one-line empty state; the System card goes without the map.
     el.innerHTML = where === 'ask' ? SITE_MAP_FALLBACK : '';
-    if (where === 'ask') watchFit();
+    if (where === 'ask') { watchFit(); askMapDone('failed'); }
     return;
   }
   el.innerHTML = siteMapHtml(m, c, { where, idp: `sm-${where}` });
   if (!el.dataset.wired) { el.dataset.wired = '1'; el.addEventListener('click', onClick); }
   watchDots(el.querySelector('.sm-links'));
   pulseOnce(el.querySelector('.sm-flow'));
-  if (where === 'ask') watchFit();
+  if (where === 'ask') { watchFit(); askMapDone('ok'); }
+}
+/** Tells js/ask.js (placeCta) that the Ask panel is drawn, so the Watch card can take its place in it (or stay in the
+ *  chat pane when the map couldn't load). */
+export function askMapDone(state) {
+  document.body.dataset.siteMap = state;
+  document.dispatchEvent(new CustomEvent('sitemap:ask'));
 }
 
 async function onClick(e) {

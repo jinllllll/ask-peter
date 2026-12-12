@@ -91,7 +91,8 @@ export function liesLine(card) {
 /**
  * The map's markup. `where` is 'ask' or 'system-card'; `idp` prefixes element ids, so the map can show on two pages at
  * once. On Ask it's the right panel before any question: its own title ("Every answer is fact-checked"), the boxes, the
- * judge's checks and the proof line (which links the System card, so the links row doesn't). The System card leaves out
+ * judge's checks, a slot for the Watch card (index.html #eval-cta, which js/ask.js placeCta moves in) and the proof line
+ * (which links the System card, so the links row doesn't). The System card leaves out
  * its own link and adds the "Around it" line.
  */
 export function siteMapHtml(m, card, { where = 'ask', idp = 'sm' } = {}) {
@@ -112,6 +113,7 @@ export function siteMapHtml(m, card, { where = 'ask', idp = 'sm' } = {}) {
     <h3 class="sm-h" id="${idp}-h">${ask && m.ask_title ? m.ask_title : m.title}</h3>
     <ol class="sm-flow">${m.nodes.map(node)}</ol>
     ${checks.length ? html`<ul class="sm-checks">${checks.map(c => html`<li data-check="${c.id}"><span class="sm-ok" aria-hidden="true">✓</span> <strong>${c.label}:</strong> ${c.line}</li>`)}</ul>` : ''}
+    ${ask ? html`<div class="sm-cta-slot"></div>` : ''}
     ${lies ? html`<p class="sm-proof"><span class="sm-lies">${capHtml(lies)}</span> <span class="sm-sep" aria-hidden="true">·</span> <a href="#/system-card">System card <span aria-hidden="true">→</span></a></p>` : ''}
     <p class="sm-job">${m.day_job}</p>
     ${links.length ? html`<p class="sm-links">${links.map((l, i) => html`${i ? html` <span class="sm-dot" aria-hidden="true">·</span> ` : ''}${link(l)}`)}</p>` : ''}

@@ -24,16 +24,22 @@ question-clustered interval, and a tap on a jargon term (κ) shows what it means
 title holds it.
 
 The right panel before any question ("Every answer is fact-checked": the map, the judge's four checks and the proof
-line), at 1440×900, 1280×720, 1024×768, 900×700, 899×700, 390×844 and 360×740: no tabs until there's a run; the map's
+line, with the Watch card under the checks), at 1440×900, 1280×720, 1024×768, 900×700, 899×700, 390×844 and 360×740: no tabs until there's a run; the map's
 four boxes on one row inside the panel (no wrap at 360 px); on desktop the page never scrolls and the panel fits without
 scrolling, giving way in order on a short one (tighter spacing, then no captions, then no links row, then no day-job
 line; a sweep of shorter panels at 1280 px exercises each step); at 1440×900 and 1280×720 the heading, the map, the 4
-checks and the proof line ("N of M planted lies got through", N and M from data/system_card.json) are all in view, and
-so is the whole chat pane down to its "watch" link; on phones nothing is hidden and every map target is 44 px tall; a
+checks, the Watch card and the proof line ("N of M planted lies got through", N and M from data/system_card.json) are all
+in view, and so is the whole chat pane; on phones nothing is hidden and every map target is 44 px tall; a
 "·" in its links row shows only between links on one line. The outcome lines sit in the header on desktop, two columns.
 After an answer the tabs are back and the panes fill the rest of the view. On phones the panel ends within 24 px of the
-map's links. With the API down (its offline note in the chat pane) at 1280×720 the "watch" link stays reachable: in view
-or in the chat pane's own scroll.
+map's links. With the API down (its offline note in the chat pane) at 1280×720 the Watch card is still in view.
+
+Header (desktop, every route, 1280 and 1440 px): GitHub and LinkedIn as 44 px logo buttons (aria-label and title), then
+Résumé and Email Peter, all one height and on the name's row, nothing under them. Phones keep name + Email Peter, and
+GitHub, LinkedIn and the résumé are in the Ask page's hero card.
+
+Wide screens (1920×1080, 2560×1440): the frame is at most 1600 px wide, centered (equal margins ±2 px), and the page
+doesn't scroll.
 
 Claim popups on phones: a tap on another part of the page, or a scroll, closes a claim's source popup.
 
@@ -121,9 +127,9 @@ MAP = """() => {
   const runs = document.getElementById('runs'), empty = document.getElementById('empty'), map = document.querySelector('#site-map .site-map');
   if (!map) return null;
   const rb = runs.getBoundingClientRect(), boxes = [...map.querySelectorAll('.sm-box')].map(b => b.getBoundingClientRect());
-  const shown = [...map.querySelectorAll('.sm-h, .sm-flow, .sm-cap, .sm-checks, .sm-proof, .sm-job, .sm-links')].filter(e => e.getClientRects().length);
+  const shown = [...map.querySelectorAll('.sm-h, .sm-flow, .sm-cap, .sm-checks, .sm-cta-slot .eval-cta, .sm-proof, .sm-job, .sm-links')].filter(e => e.getClientRects().length);
   const bottom = Math.max(...shown.map(e => e.getBoundingClientRect().bottom));
-  const targets = [...map.querySelectorAll('a[href], button')].map(e => Math.round(e.getBoundingClientRect().height * 10) / 10);
+  const targets = [...map.querySelectorAll('a[href], button')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height * 10) / 10);
   return { steps: FIT.filter(c => empty.classList.contains(c)), rows: new Set(boxes.map(b => Math.round(b.top))).size, n: boxes.length,
            inside: boxes.every(b => b.left >= rb.left - 0.5 && b.right <= rb.right + 0.5), bottom: Math.round(bottom), panel: Math.round(rb.bottom),
            fits: bottom <= rb.bottom + 0.5 && runs.scrollTop === 0, reach: runs.scrollHeight >= bottom - rb.top + runs.scrollTop - 0.5,
@@ -136,23 +142,36 @@ MAP = """() => {
 PANES = """() => { const p = document.querySelector('.view-ask > .panes').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect();
   return { bottom: Math.round(p.bottom), view: Math.round(v.bottom), top: Math.round(p.top), wins: Math.round(document.querySelector('.view-ask > .pstrip-m').getBoundingClientRect().bottom),
            tabs: !!document.querySelector('.pane.trace .pane-head')?.getClientRects().length, page: document.scrollingElement.scrollHeight - innerHeight }; }"""
-# Desktop, before any question: what must be in view (the panel's heading, map, checks and proof line, and the chat pane
-# down to its watch link), the room left under the lower of the two panes' content, and the outcome lines' columns.
+# Desktop, before any question: what must be in view (the panel's heading, map, checks, Watch card and proof line, and
+# the whole chat pane), the room left under the lower of the two panes' content, and the outcome lines' columns.
 FOLD = """() => { const r = s => document.querySelector(s)?.getBoundingClientRect();
   const v = r('#view-ask'), chat = document.querySelector('.pane.chat'), cta = r('#eval-cta'), c = chat.getBoundingClientRect();
   const inView = e => e && e.top >= v.top - 0.5 && e.bottom <= v.bottom + 0.5 && e.height > 0;
-  const parts = ['#site-map .sm-h', '#site-map .sm-flow', '#site-map .sm-checks', '#site-map .sm-proof'].map(s => [s, inView(r(s))]);
+  const parts = ['#site-map .sm-h', '#site-map .sm-flow', '#site-map .sm-checks', '#site-map .sm-cta-slot #eval-cta', '#site-map .sm-proof'].map(s => [s, inView(r(s))]);
+  const t = r('.ask-top');
   const items = [...document.querySelectorAll('.view-ask > .pstrip-m .pstrip-items li')].map(li => li.getBoundingClientRect());
   return { parts, checks: [...document.querySelectorAll('#site-map .sm-checks li')].map(li => li.innerText.replace(/^✓\\s*/, '').trim()),
-           proof: document.querySelector('#site-map .sm-proof')?.innerText.trim(), cta: inView(cta) && cta.bottom <= c.bottom + 0.5 && chat.scrollTop === 0,
-           room: Math.round(v.bottom - Math.max(cta.bottom, r('#site-map .sm-links').bottom)), page: document.scrollingElement.scrollHeight - innerHeight,
+           proof: document.querySelector('#site-map .sm-proof')?.innerText.trim(), chat: inView(t) && t.bottom <= c.bottom + 0.5 && chat.scrollTop === 0,
+           room: Math.round(v.bottom - Math.max(t.bottom, r('#site-map .sm-links').bottom)), page: document.scrollingElement.scrollHeight - innerHeight,
            cols: new Set(items.map(b => Math.round(b.left))).size, rows: new Set(items.map(b => Math.round(b.top))).size, n: items.length,
            winsAbove: Math.round(r('.view-ask > .pstrip-m').bottom) <= Math.round(r('.view-ask > .panes').top) };
 }"""
-# With the offline note in the chat pane: the watch link in view, or reachable in the chat pane's own scroll.
-REACH = """() => { const chat = document.querySelector('.pane.chat'), c = chat.getBoundingClientRect(), b = document.getElementById('eval-cta').getBoundingClientRect();
-  return { inView: b.bottom <= c.bottom + 0.5, scrolls: chat.scrollHeight > chat.clientHeight + 1 && getComputedStyle(chat).overflowY === 'auto',
-           reach: chat.scrollHeight - chat.clientHeight >= b.bottom - c.bottom - 0.5, page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# With the offline note in the chat pane: the Watch card, in the judge panel, still in view.
+REACH = """() => { const v = document.getElementById('view-ask').getBoundingClientRect(), b = document.getElementById('eval-cta').getBoundingClientRect();
+  return { inView: b.top >= v.top - 0.5 && b.bottom <= v.bottom + 0.5 && b.height > 0, inPanel: !!document.getElementById('eval-cta').closest('#empty .sm-cta-slot'),
+           page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# Desktop header: the actions on the name's row, each one height, nothing under them; the logo buttons' names.
+HEADER = """() => { const r = e => e.getBoundingClientRect(), name = r(document.querySelector('.name-main'));
+  const acts = [...document.querySelectorAll('.head-r > *')].filter(e => e.getClientRects().length);
+  const bs = acts.map(r), icons = [...document.querySelectorAll('.head-r .btn-icon')];
+  return { labels: acts.map(e => e.getAttribute('aria-label') || e.innerText.trim()), heights: [...new Set(bs.map(b => Math.round(b.height)))],
+           row: Math.max(...bs.map(b => Math.abs((b.top + b.bottom) / 2 - (name.top + name.bottom) / 2))) <= 4,
+           under: [...document.querySelectorAll('.head *')].some(e => e.getClientRects().length && e.matches('a, button') && r(e).top >= Math.max(...bs.map(b => b.bottom)) - 0.5),
+           icons: icons.map(e => [e.getAttribute('aria-label'), e.title, Math.round(r(e).width), Math.round(r(e).height), !!e.querySelector('svg path'), e.target, e.href]) }; }"""
+# Wide screens: the frame's width, its margins and whether the page scrolls.
+FRAME = """() => { const f = document.querySelector('.frame').getBoundingClientRect();
+  return { width: Math.round(f.width), left: Math.round(f.left), right: Math.round(innerWidth - f.right), page: document.scrollingElement.scrollHeight - innerHeight,
+           wide: document.documentElement.scrollWidth - innerWidth }; }"""
 CAL = json.dumps({'btj': {'pp': 0, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 0}, 'judged_live': {'pp': 0, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 0}, 'feedback': {'up': 0, 'down': 0}})
 # The live API as it usually is on load: the calibration counts answer (so no offline note), everything else 503.
 def api_up(r):
@@ -182,10 +201,10 @@ def map_fit(b):
         if (w, h) in [(1440, 900), (1280, 720)]:
             fo = pg.evaluate(FOLD)
             lead = card['headline']['lead']
-            check(all(ok for _, ok in fo['parts']) and fo['page'] <= 0, f'{tag}: "Every answer is fact-checked", the map, the checks and the proof line are all in view, the page unscrolled {fo["parts"]}')
+            check(all(ok for _, ok in fo['parts']) and fo['page'] <= 0, f'{tag}: "Every answer is fact-checked", the map, the checks, the Watch card and the proof line are all in view, the page unscrolled {fo["parts"]}')
             check(fo['checks'] == [c['text'] for c in card['judge']['checks']] and len(fo['checks']) == 4, f'{tag}: the judge\'s 4 checks, one line each, from the card {fo["checks"]}')
             check(fo['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →', f'{tag}: the proof line, its numbers from data/system_card.json ({fo["proof"]!r})')
-            check(fo['cta'], f'{tag}: the chat pane shows down to its watch link, nothing cut off ({fo["room"]} px to spare under the panes\' content)')
+            check(fo['chat'], f'{tag}: the whole chat pane shows, nothing cut off ({fo["room"]} px to spare under the panes\' content)')
             check(fo['n'] == 4 and fo['cols'] == 2 and fo['rows'] == 2 and fo['winsAbove'], f'{tag}: the 4 outcome lines in the header, 2 columns × 2 rows, above the panes {fo}')
         if w >= 900:
             check(m['page'] <= 0, f'{tag}: the page itself never scrolls ({m["page"]} px over)')
@@ -214,13 +233,13 @@ def map_fit(b):
             pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(300)
             check(pg.evaluate(MAP)['steps'] == [], '1280×900 map: back to the whole map when the panel grows again')
         if (w, h) == (1280, 720):
-            # The API down: the chat pane's offline note makes it taller, and its watch link stays reachable.
+            # The API down: the chat pane's offline note makes it taller; the Watch card, in the judge panel, stays in view.
             off = b.new_page(viewport={'width': w, 'height': h})
             off.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
             off.goto(BASE + '#/'); off.wait_for_selector('#eval-cta[data-slug]'); off.wait_for_function("() => document.body.classList.contains('api-offline')")
             off.wait_for_function("() => document.fonts.status === 'loaded'"); off.wait_for_timeout(400)
             r = off.evaluate(REACH)
-            check(r['page'] <= 0 and (r['inView'] or (r['scrolls'] and r['reach'])), f'{tag}, API down: the watch link is in view or in the chat pane\'s own scroll {r}')
+            check(r['page'] <= 0 and r['inView'] and r['inPanel'], f'{tag}, API down: the Watch card is still in view, in the judge panel {r}')
             off.close()
         if (w, h) == (1440, 900):
             # After an answer the tabs are back and the panes fill the rest of the view, under the outcome lines.
@@ -232,8 +251,23 @@ def map_fit(b):
         check(not errors, f'{tag}: no page errors {errors[:2]}')
         pg.close()
 
+def wide(b):
+    for w, h in [(1920, 1080), (2560, 1440)]:
+        pg = b.new_page(viewport={'width': w, 'height': h})
+        pg.route('**/api/**', api_up)
+        for route in ['#/', '#/system-card']:
+            pg.goto(BASE + route); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(500)
+            fr = pg.evaluate(FRAME)
+            check(fr['width'] <= 1600 and abs(fr['left'] - fr['right']) <= 2 and fr['page'] <= 0 and fr['wide'] <= 0,
+                  f'{w}×{h} {route}: the frame is at most 1600 px wide, centered, and the page doesn\'t scroll {fr}')
+        pg.goto(BASE + '#/'); pg.wait_for_selector('#eval-cta[data-slug]'); pg.wait_for_timeout(400)
+        v = pg.evaluate(FOLD)
+        check(all(ok for _, ok in v['parts']), f'{w}×{h}: the judge panel and its Watch card are in view {v["parts"]}')
+        pg.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    wide(b)
     map_fit(b)
     for w in [390, 360, 1280]:
         kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
@@ -255,11 +289,24 @@ with sync_playwright() as p:
             if w >= 900:
                 tall = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
                 check(tall <= 0, f'{tag}: the page itself never scrolls on desktop, only its view inside the frame ({tall} px over)')
+                hd = pg.evaluate(HEADER)
+                gh = ['GitHub', 'GitHub', 44, 44, True, '_blank', 'https://github.com/jinllllll']
+                li = ['LinkedIn', 'LinkedIn', 44, 44, True, '_blank', 'https://www.linkedin.com/in/peter-jin-410a00200/']
+                check(hd['labels'] == ['GitHub', 'LinkedIn', 'Résumé', 'Email Peter'] and hd['heights'] == [44] and hd['row'] and not hd['under'] and hd['icons'] == [gh, li],
+                      f'{tag}: the header actions are GitHub and LinkedIn logos, Résumé and Email Peter, all 44 px, on the name\'s row, nothing under them {hd}')
         pg.goto(BASE + '#/'); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
         if w >= 900:
+            # A logo button focused from the keyboard shows the focus ring.
+            pg.locator('.head-r .btn-icon').first.focus(); pg.keyboard.press('Shift+Tab'); pg.keyboard.press('Tab')
+            ring = pg.evaluate("() => { const e = document.activeElement, s = getComputedStyle(e); return [e.getAttribute('aria-label'), s.outlineStyle, s.outlineWidth, e.matches(':focus-visible')]; }")
+            check(ring[0] == 'GitHub' and ring[1] == 'solid' and ring[2] != '0px' and ring[3], f'{w}px: the GitHub logo button shows a focus ring from the keyboard {ring}')
             pads = pg.evaluate(RAIL_PADS)
             check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')
         if w < 900:
+            # GitHub, LinkedIn and the résumé stay reachable on a phone: in the Ask page's hero card where the header hides them.
+            reach = pg.evaluate("""() => ['a[href="https://github.com/jinllllll"]', 'a[href*="linkedin.com/in/"]', 'a[href="resume.pdf"]'].map(s =>
+              [...document.querySelectorAll(s)].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => Math.round(e.getBoundingClientRect().height)))""")
+            check(all(len(x) >= 1 and min(x) >= 44 for x in reach), f'{w}px: GitHub, LinkedIn and the résumé are on the page, 44 px targets {reach}')
             hero = pg.evaluate(HERO)
             check(hero['size'] == '32px' and hero['border'] and hero['bg'] == 'rgb(255, 255, 255)',
                   f'{w}px: the name is the hero (Bebas at {hero["size"]}) and Email Peter beside it is the outline button {hero}')
