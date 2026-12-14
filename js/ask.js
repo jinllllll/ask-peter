@@ -556,6 +556,15 @@ function verdictPill(run, judge) {
   return html`<button type="button" class="checks-pill verdict-tag ${ok ? 'is-pass' : 'is-flag'}" aria-label="${text.replace(' · ', ', ')}: open the Judge report"><span aria-hidden="true">${mark}</span> ${text}</button>`;
 }
 const headHtml = (run, judge) => html`agent · ${run.mode === 'recorded' ? 'recorded · ' : ''}${verdictPill(run, judge)}`;
+// A released answer the judge passed (the header's "✓ N checks passed": the gate's verdict is passed and no check on
+// this answer flagged) gets a small "✓ CHECKED" stamp in its top-right corner. Decorative: the header already says it.
+const stampOk = (run, judge) => gateVerdict(judge) === 'passed' && !answerChecks(run).some(c => !c.ok);
+function stampAnswer(agentMsg, run, judge) {
+  agentMsg.querySelector(':scope > .stamp')?.remove();
+  const on = !run.attack && stampOk(run, judge);
+  agentMsg.classList.toggle('is-stamped', on);
+  if (on) agentMsg.insertAdjacentHTML('beforeend', html`<span class="stamp" aria-hidden="true">✓ CHECKED</span>`);
+}
 
 // The meta line's items, each with the "·" that follows it; a "·" hides when the next item wrapped onto a new line.
 const metaItems = items => items.filter(Boolean).map((it, i, all) => html`<span class="mi">${it}${i < all.length - 1 ? html`<span class="md" aria-hidden="true"> ·</span>` : ''}</span> `);
@@ -768,6 +777,7 @@ async function settleAnswer(agentMsg, run, judge) {
     // An attack's verdict is the attack result (Blocked / Got through), shown when it arrives, never "Judge passed".
     // Otherwise the header carries the one verdict (verdictPill, following js/verdict.js).
     tag.innerHTML = run.attack ? html`agent · ${run.mode} · attack` : headHtml(run, judge);
+    stampAnswer(agentMsg, run, judge);
     if (v === 'flagged') {
       const rel = judge.scores.find(s => s.metric === 'relevance');
       agentMsg.querySelector('.body').insertAdjacentHTML('beforeend',
@@ -1075,17 +1085,21 @@ export async function playLive(question, opts = {}) {
 
 /* ---------------- the Watch card's place (index.html #eval-cta; js/mock.js runs it) ---------------- */
 
-// One card, one entry point. On desktop, before any run, it sits in the judge panel under the checks (the map's
-// .sm-cta-slot, js/site-map-model.js); on phones, and once a run has replaced that panel, in its home in the chat pane
-// right after the chips. Until the panel is drawn the desktop card waits unshown (body:not(.cta-placed)), so it never
-// jumps from one pane to the other; if the map can't load it stays in the chat pane.
-const ctaHome = $('#eval-cta-home');
+// One card, one entry point. Before there's a thread: on desktop in the judge panel under the checks (the map's
+// .sm-cta-slot, js/site-map-model.js), on phones in its home in the chat pane right after the chips. Once a thread
+// exists (a question and its answer, or an agent eval's card, in the chat) it collapses into a pill (.is-pill) at the
+// end of the chips' row, so the answer gets the room. Until the panel is drawn the desktop card waits unshown
+// (body:not(.cta-placed)), so it never jumps from one pane to the other; if the map can't load it stays in the chat pane.
+const ctaHome = $('#eval-cta-home'), ctaPillHome = $('.ask-top > .try');
+const hasThread = () => messagesEl.childElementCount > 0;
 export function placeCta(home = false) {
   const b = $('#eval-cta');
   if (!b || !ctaHome) return;
-  const slot = !home && WIDE.matches ? document.querySelector('#empty .sm-cta-slot') : null;
-  if (!home && !slot && WIDE.matches && $('#empty') && !document.body.dataset.siteMap) return;
-  const host = slot || ctaHome;
+  const pill = Boolean(ctaPillHome) && hasThread();
+  const slot = !pill && !home && WIDE.matches ? document.querySelector('#empty .sm-cta-slot') : null;
+  if (!pill && !home && !slot && WIDE.matches && $('#empty') && !document.body.dataset.siteMap) return;
+  const host = pill ? ctaPillHome : slot || ctaHome;
+  b.classList.toggle('is-pill', pill);
   if (b.parentElement !== host) {
     const focused = document.activeElement === b;
     host.appendChild(b);
@@ -1095,6 +1109,7 @@ export function placeCta(home = false) {
 }
 document.addEventListener('sitemap:ask', () => placeCta());
 WIDE.addEventListener('change', () => placeCta());
+new MutationObserver(() => placeCta()).observe(messagesEl, { childList: true });
 placeCta();
 
 /* ---------------- the live mock interview's turns in the Trace tab (js/mock-live.js) ---------------- */
@@ -1465,11 +1480,14 @@ export async function initChips(index) {
   // A chip shows its recorded answer the moment it's pressed, so the recordings load while the page is idle.
   const prefetch = () => { TRACES.runs.forEach(t => loadRun(t.id).catch(() => {})); loadNext(); };
   if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 3000 }); else setTimeout(prefetch, 1500);
-  // The row fades at its right end while there are more chips that way. It snaps chip by chip, so the first chip in
-  // view always starts at the row's edge, never cut off; the tail after the last chip lets every chip reach that edge.
+  // The row fades at its right end while there are more chips that way, and at its left end once scrolled, so it reads
+  // as scrollable. It snaps chip by chip, so the first chip in view always starts at the row's edge, never cut off; the
+  // tail after the last chip lets every chip reach that edge.
   const syncFade = () => {
     const max = chips.scrollWidth - chips.clientWidth;
     chips.classList.toggle('fade-r', max > 1 && chips.scrollLeft < max - 1);
+    chips.classList.toggle('fade-l', max > 1 && chips.scrollLeft > 1);
+    fadeWidth(chips);
   };
   chips.addEventListener('scroll', syncFade, { passive: true });
   new ResizeObserver(() => { sizeTail(chips); syncFade(); }).observe(chips);   // also catches the switch to the compact row
@@ -1483,14 +1501,24 @@ function sizeTail(row) {
   row.style.setProperty('--chip-tail', `${Math.max(0, Math.ceil(room))}px`);
 }
 
-// In a scrolling chip row, the chosen chip moves to the start of the row, so it's never clipped.
+// The row's edge fades (--fl, --fr in styles.css): 28 px, narrower when the chosen chip needs the room to show whole
+// between them (the row shares its line with the Watch pill), never under 6 px.
+function fadeWidth(row) {
+  const cur = row.querySelector('.chip[aria-current]');
+  const room = row.clientWidth - (cur ? cur.offsetWidth + 4 : 0);
+  const w = Math.max(6, Math.min(28, Math.floor(room / 2)));
+  row.style.setProperty('--fade', `${w}px`);
+  return w;
+}
+// In a scrolling chip row, the chosen chip moves to the start of the row, so it's never clipped; once the row is
+// scrolled its left end fades, so the chip stops just clear of that fade.
 function chipToStart(b) {
   const row = b?.parentElement;
   if (!row) return;
   sizeTail(row);
   if (row.scrollWidth <= row.clientWidth) return;
-  const x = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
-  row.scrollTo({ left: Math.max(0, x - parseFloat(getComputedStyle(row).paddingLeft)), behavior: REDUCED ? 'auto' : 'smooth' });
+  const x = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - parseFloat(getComputedStyle(row).paddingLeft);
+  row.scrollTo({ left: x > 1 ? Math.max(0, x - fadeWidth(row)) : 0, behavior: REDUCED ? 'auto' : 'smooth' });
 }
 
 // A suggested question starts: its chip becomes the current one and its recorded run replays (the chip's click, and

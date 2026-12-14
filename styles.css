@@ -150,7 +150,11 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 }
 .rail-item svg { width: 20px; height: 20px; }
 .rail-item:hover { color: var(--text); background: color-mix(in srgb, var(--card) 60%, transparent); }
-.rail-item[aria-current="page"] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: inset 3px 0 0 var(--text), var(--shadow); }
+.rail-item { position: relative; }
+/* The current item: a straight 3 px bar on its edge, kept clear of the rounded corners (an inset border on a rounded
+   box would curve into a bracket). */
+.rail-item[aria-current="page"] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.rail-item[aria-current="page"]::before { content: ""; position: absolute; left: 3px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--text); }
 
 .main-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 22px 24px 18px 4px; }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 6px 0 18px; flex: none; }
@@ -246,6 +250,17 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   border: 1px solid var(--line); background: var(--card); cursor: pointer; overflow-wrap: anywhere;
   transition: border-color .2s, box-shadow .2s;
 }
+/* "✓ CHECKED": a small rubber stamp in a passed answer's top-right corner (js/ask.js stampAnswer), in the pass green and
+   Bebas, pressed once (1.3 → 1, 250 ms; none with reduced motion). The header line keeps clear of it, so it never covers
+   text. */
+.msg.agent.is-stamped .who-tag { min-height: 24px; padding-right: 96px; }
+.stamp {
+  position: absolute; top: 9px; right: 12px; padding: 3px 6px 1px; border: 1.5px solid currentColor; border-radius: 4px;
+  color: var(--pass-ink); font: 400 15px/1 "Bebas Neue", var(--display); letter-spacing: .08em; white-space: nowrap;
+  transform: rotate(-6deg); pointer-events: none; user-select: none; animation: stamp .25s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes stamp { from { transform: rotate(-6deg) scale(1.3); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .stamp { animation: none; } }
 .msg.user { margin-left: auto; width: fit-content; max-width: 82%; background: var(--card-2); border-color: var(--line); font-size: var(--fs-3); }
 .msg.user p { margin: 0; }
 .msg.is-selected { background: var(--card); box-shadow: var(--shadow); }
@@ -332,8 +347,11 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 /* A scrolling chip row fades at its right end while there are more chips that way (js/ask.js sets fade-r). It snaps
    chip by chip, so the first chip in view always starts at the row's edge; the tail after the last chip (--chip-tail,
    set by js/ask.js) lets every chip reach that edge. */
-.chips { --fr: 0px; }
-.chips.fade-r { --fr: 28px; }
+.chips { --fr: 0px; --fl: 0px; }
+/* --fade: 28 px, narrower when the chosen chip needs the room (js/ask.js fadeWidth) */
+.chips.fade-r { --fr: var(--fade, 28px); }
+/* scrolled: the left end fades too, and chips snap clear of that fade (the one before peeks out, faded) */
+.chips.fade-l { --fl: var(--fade, 28px); }
 /* After the first question finishes, the chips shrink to one sideways-scrolling row so the answer gets the room
    (desktop; phones already have one row). */
 @media (min-width: 900px) {
@@ -341,10 +359,19 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   .chips-compact .try { flex-direction: row; align-items: center; gap: 10px; margin-top: 12px; }
   .chips-compact .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 4px; min-width: 0;
     scroll-snap-type: x mandatory; scroll-padding-inline: 2px;
-    mask-image: linear-gradient(to right, #000 calc(100% - var(--fr)), transparent 100%); }
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
   .chips-compact .chip { flex: none; scroll-snap-align: start; white-space: nowrap; min-height: 32px; }
+  /* Once there's a thread, the chat gets the room: the title is read out but not shown (the thread says what the pane
+     is), no subtitle (the answer's header says it was checked), less padding. */
+  .chips-compact .ask-top { padding-top: 14px; }
+  .chips-compact .ask-h { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .chips-compact .ask-sub { display: none; }
+  /* the row speaks for itself: its label stays the chips' accessible name */
+  .chips-compact .try-label { display: none; }
+  .chips-compact .try { margin-top: 8px; }
 }
 .chips-compact .chips::after { content: ""; flex: 0 0 var(--chip-tail, 0px); }
+.chips-compact .chips.fade-l { scroll-padding-left: var(--fl); }
 .messages { padding: 14px 20px 12px; }
 .messages:empty { display: none; }
 /* Before the first question the chat pane is as tall as its content; if a short window cuts it off, it scrolls. */
@@ -637,7 +664,8 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   /* each slot sized by its label, the spare width shared out, so a long label ("System card") gets the room it needs
      and never breaks */
   .rail-item { width: auto; flex: 1 1 auto; min-width: 52px; padding-inline: 4px; white-space: nowrap; }
-  .rail-item[aria-current="page"] { background: var(--card-2); color: var(--text); box-shadow: inset 0 -3px 0 var(--text); }
+  .rail-item[aria-current="page"] { background: var(--card-2); color: var(--text); box-shadow: none; }
+  .rail-item[aria-current="page"]::before { left: 14px; right: 14px; top: auto; bottom: 3px; width: auto; height: 3px; border-radius: 2px; }
   html { scroll-padding-bottom: 84px; }
   /* One compact header on every page: the logo, the name on one line and Email Peter beside it (GitHub and LinkedIn
      join it where there's room). The role line moves into the proof strip on Ask. */
@@ -661,7 +689,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .chips { gap: 6px; }
   .chip { max-width: 100%; }
   .chips-compact .chips { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px 0 4px;
-    mask-image: linear-gradient(to right, #000 calc(100% - var(--fr)), transparent 100%); }
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
   .chips-compact .chips::-webkit-scrollbar { display: none; }
   .chips-compact .chip { flex: none; scroll-snap-align: start; white-space: nowrap; }
 
@@ -684,7 +712,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 
 
 /* ---------- pages: Résumé and Timeline ---------- */
-.page { max-width: 880px; width: 100%; margin: 0 auto; padding: 28px 32px 36px; }
+.page { max-width: 880px; width: 100%; margin: 0; padding: 28px 32px 36px; }
 /* Running text stops at about 70 characters a line on screen (the System card's headline is a stat line, not running
    text; the print pages keep their own measure). */
 @media screen {
@@ -1503,8 +1531,27 @@ table.exp small { color: var(--muted); }
 .eval-cta[aria-disabled="true"] { cursor: default; color: var(--muted); background: var(--card); }
 .eval-cta[aria-disabled="true"] .eval-cta-ic { color: var(--muted); }
 .sm-cta-slot .eval-cta { margin-top: 12px; }
-/* After a run (desktop) the card sits right under the one row of chips, close, so the answer keeps its room. */
 @media (min-width: 900px) { .chips-compact .cta-home .eval-cta { margin-top: 10px; } }
+/* Once there's a thread the card collapses into a pill at the end of the chips' row (js/ask.js placeCta): the chip's
+   look with the play icon, its title only (the sub-line stays its description), a 44 px hit area. */
+.eval-cta.is-pill {
+  position: relative; display: inline-flex; flex: none; align-self: flex-start; width: auto; max-width: 100%; min-height: var(--chip-h); margin: 0;
+  padding: 3px 14px 3px 4px; gap: 8px; border-radius: 999px; box-shadow: var(--shadow-sm);
+}
+.eval-cta.is-pill::after { content: ""; position: absolute; inset: -4px 0; }
+.eval-cta.is-pill .eval-cta-ic { width: 26px; height: 26px; }
+.eval-cta.is-pill .eval-cta-ic svg { width: 12px; height: 12px; }
+.eval-cta.is-pill .eval-cta-title { font: 500 var(--fs-2)/1.35 var(--font); white-space: nowrap; }
+.eval-cta.is-pill .eval-cta-sub { display: none; }
+/* Desktop, beside the one-row chips: as small as a chip, so the row keeps room for the chosen chip between its fades. */
+@media (min-width: 900px) {
+  .chips-compact .eval-cta.is-pill { align-self: center; min-height: 32px; padding: 3px 12px 3px 3px; gap: 6px; }
+  .chips-compact .eval-cta.is-pill::after { inset: -6px 0; }
+  .chips-compact .eval-cta.is-pill .eval-cta-ic { width: 24px; height: 24px; }
+  .chips-compact .eval-cta.is-pill .eval-cta-title { font-size: var(--fs-1); }
+  .chips-compact .try { gap: 8px; }
+}
+@media (max-width: 899px) { .eval-cta.is-pill { min-height: var(--tap); } .eval-cta.is-pill .eval-cta-title { white-space: normal; } }
 /* Desktop, before the judge panel is drawn: not shown yet, so the card doesn't jump from the chat to the panel. */
 @media (min-width: 900px) { body:not(.cta-placed) .cta-home { display: none; } }
 /* On phones the play icon and the title share the first row and the sub-line takes the card's full width, at most two lines. */
