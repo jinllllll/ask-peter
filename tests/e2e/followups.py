@@ -20,6 +20,9 @@ Desktop and a 390 px phone, against the site served with the production CSP from
   selected; switching swaps an untouched template, "Just saying hi" clears it, typed text is never replaced; the
   chosen intent is posted (and none when no chip is chosen); chips reset after sending and hide in private feedback
 - at 390 px the chips and the next-steps row wrap and nothing runs past the screen edge; no page errors or CSP violations
+- the "✓ CHECKED" stamp (js/ask.js stampAnswer): on a released answer the judge passed (a recorded chip, a live mocked
+  one), never on a withheld or declined one; aria-hidden; clear of the header line and the answer text; pressed once
+  (scale 1.3 → 1, 250 ms), with no animation under reduced motion
 
     python tests/e2e/followups.py                       # serves the repo on a free local port
     SITE_DIR=/tmp/site python tests/e2e/followups.py    # serves a built site folder (tools/build_dist.mjs) instead
@@ -309,18 +312,62 @@ def chips(pg, name, base, mobile):
     check(not pg.locator('[data-field="intent"]').is_visible(), f'{name}: private feedback has no intent chips')
     pg.keyboard.press('Escape')
 
+# The stamp on the latest answer: whether it's there, aria-hidden, its text and font, its animation, and whether its box
+# overlaps the header's text or the answer's text.
+STAMP = """() => { const m = [...document.querySelectorAll('.msg.agent')].pop(), s = m.querySelector(':scope > .stamp');
+  if (!s) return { on: false, cls: m.className };
+  const b = s.getBoundingClientRect(), cs = getComputedStyle(s);
+  const hit = r => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+  const textRects = el => { const rg = document.createRange(); rg.selectNodeContents(el); return [...rg.getClientRects()]; };
+  const tag = m.querySelector('.who-tag'), body = m.querySelector('.body');
+  return { on: true, text: s.textContent, hidden: s.getAttribute('aria-hidden'), font: cs.fontFamily, anim: cs.animationName, dur: cs.animationDuration,
+           color: cs.color, pass: getComputedStyle(m.querySelector('.verdict-tag.is-pass') || m).color,
+           overTag: textRects(tag).some(hit), overBody: [...body.querySelectorAll('p, li')].flatMap(textRects).some(hit), inside: b.right <= m.getBoundingClientRect().right && b.top >= m.getBoundingClientRect().top }; }"""
+
+def stamps(pg, name, base, mobile):
+    asks, clicks, posts = [], [], []
+    mocks(pg, asks, clicks, posts)
+    queue = [live('withheld'), live('declined'), live('released')]
+    pg.route('**/api/ask', lambda r: (asks.append(r.request.post_data), r.fulfill(status=200, content_type='application/x-ndjson', body=queue.pop(0))))
+    pg.goto(base); pg.wait_for_selector('.chip')
+    pg.locator('.chip').first.click()
+    pg.wait_for_selector('.msg.agent .msg-meta', timeout=15000); idle(pg); pg.wait_for_timeout(500)
+    s = pg.evaluate(STAMP)
+    check(s['on'] and s['text'] == '✓ CHECKED' and s['hidden'] == 'true' and 'Bebas Neue' in s['font'] and s['color'] == s['pass'],
+          f'{name}: a passed recorded chip answer gets the "✓ CHECKED" stamp, aria-hidden, in Bebas and the pass green {s}')
+    check(s['on'] and not s['overTag'] and not s['overBody'] and s['inside'], f'{name}: the stamp covers no text {s}')
+    check(s['on'] and s['anim'] == 'stamp' and s['dur'] == '0.25s', f'{name}: the stamp is pressed once, in 250 ms ({s.get("anim")}, {s.get("dur")})')
+    for q, what in [('Is Peter open to new roles?', 'withheld'), ('Is Peter available to interview?', 'declined'), ('What does Peter work on?', 'released')]:
+        pg.locator('#q').fill(q); pg.locator('#q').press('Enter')
+        pg.wait_for_function("n => document.querySelectorAll('.msg.agent .msg-meta').length >= n", arg=len(asks) + 1, timeout=15000); idle(pg); pg.wait_for_timeout(500)
+        s = pg.evaluate(STAMP)
+        check(s['on'] == (what == 'released'), f'{name}: a {what} live answer {"gets" if what == "released" else "gets no"} stamp ({s.get("cls", "")})')
+
+def stamp_reduced(b, base):
+    ctx = b.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+    pg = ctx.new_page()
+    asks, clicks, posts = [], [], []
+    mocks(pg, asks, clicks, posts)
+    pg.goto(base); pg.wait_for_selector('.chip')
+    pg.locator('.chip').first.click()
+    pg.wait_for_selector('.msg.agent .msg-meta', timeout=15000); idle(pg)
+    s = pg.evaluate(STAMP)
+    check(s['on'] and s['anim'] == 'none', f'reduced motion: the stamp is there, with no animation ({s.get("anim")})')
+    ctx.close()
+
 errs = []
 srv, base = serve() if not os.environ.get('BASE') else (None, os.environ['BASE'])
 with sync_playwright() as p:
     b = p.chromium.launch()
     for name, mobile, kw in [('desktop', False, dict(viewport={'width': 1440, 'height': 900})),
                              ('mobile', True, dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True))]:
-        for part in (recorded, ask_next, live_runs, chips):
+        for part in (recorded, ask_next, live_runs, chips, stamps):
             errs.clear()
             ctx = b.new_context(**kw)
             part(ctx.new_page(), name, base, mobile)
             check(not errs, f'{name}: {part.__name__}: no page errors or CSP violations {errs[:3]}')
             ctx.close()
+    stamp_reduced(b, base)
     b.close()
 if srv: srv.shutdown()
 sys.exit(1 if failures else 0)

@@ -44,7 +44,7 @@ CHIP_IN_VIEW = """() => {
   const row = document.querySelector('.chips'), a = row.querySelector('.chip[aria-current]');
   if (!a) return false;
   const r = row.getBoundingClientRect(), b = a.getBoundingClientRect();
-  const fl = row.classList.contains('fade-l') ? 28 : 0, fr = row.classList.contains('fade-r') ? 28 : 0;
+  const cs = getComputedStyle(row), fl = parseFloat(cs.getPropertyValue('--fl')) || 0, fr = parseFloat(cs.getPropertyValue('--fr')) || 0;
   return b.left >= r.left + fl - 2 && b.right <= r.right - fr + 2;
 }"""
 

@@ -41,6 +41,17 @@ GitHub, LinkedIn and the résumé are in the Ask page's hero card.
 Wide screens (1920×1080, 2560×1440): the frame is at most 1600 px wide, centered (equal margins ±2 px), and the page
 doesn't scroll.
 
+After a chip (desktop): the answer area (the chat's messages region) is at least 450 px tall at 1440×900; at 1280×720
+the answer card's right edge and, scrolled to its end, its meta line sit inside the pane's padding. The one-row chips
+fade at the right while there are more chips that way, and at the left once scrolled; the Watch card is a pill at the
+end of the row.
+
+The rail's current item (1440 and 390 px) is marked by a straight 3 px bar clear of its rounded corners (left on
+desktop, bottom on phones), never an inset border that curves into a bracket.
+
+Pages (Judge Lab, Résumé, Timeline, System card) at 1440, 1280 and 2560 px: the page card's left edge is Ask's content
+edge (±2 px), and it keeps its 880 px max width.
+
 Claim popups on phones: a tap on another part of the page, or a scroll, closes a claim's source popup.
 
     pip install playwright && python -m playwright install chromium
@@ -85,10 +96,12 @@ AKA = """() => { const n = document.querySelector('.name-main').getBoundingClien
 
 # The first chip in view (the leftmost one that shows at all) starts inside the screen and the row: none is cut off
 # on the left.
+# (Once the row is scrolled its left end fades; a chip peeking out under that fade is the scroll cue, not a cut chip.)
 FIRST_IN_VIEW = """() => {
-  const row = document.querySelector('#chips'), r = row.getBoundingClientRect();
-  const first = [...row.querySelectorAll('.chip')].map(c => c.getBoundingClientRect()).find(b => b.right > Math.max(0, r.left) + 0.5);
-  return { left: first ? Math.round(first.left * 10) / 10 : null, row: Math.round(r.left * 10) / 10, ok: !!first && first.left >= -0.5 && first.left >= r.left - 0.5 };
+  const row = document.querySelector('#chips'), r = row.getBoundingClientRect(), fl = parseFloat(getComputedStyle(row).getPropertyValue('--fl')) || 0;
+  const start = Math.max(0, r.left) + fl;
+  const first = [...row.querySelectorAll('.chip')].map(c => c.getBoundingClientRect()).find(b => b.right > start + 0.5);
+  return { left: first ? Math.round(first.left * 10) / 10 : null, row: Math.round(r.left * 10) / 10, fade: fl, ok: !!first && first.left >= -0.5 && first.left >= start - 0.5 };
 }"""
 
 CHIPS = """() => {
@@ -168,6 +181,26 @@ HEADER = """() => { const r = e => e.getBoundingClientRect(), name = r(document.
            row: Math.max(...bs.map(b => Math.abs((b.top + b.bottom) / 2 - (name.top + name.bottom) / 2))) <= 4,
            under: [...document.querySelectorAll('.head *')].some(e => e.getClientRects().length && e.matches('a, button') && r(e).top >= Math.max(...bs.map(b => b.bottom)) - 0.5),
            icons: icons.map(e => [e.getAttribute('aria-label'), e.title, Math.round(r(e).width), Math.round(r(e).height), !!e.querySelector('svg path'), e.target, e.href]) }; }"""
+# After a chip: the answer area (the messages region's visible height), and whether the answer card and its meta line
+# sit inside the pane's padding (scrolled to the end of the chat).
+ANSWER = """() => { const m = document.getElementById('messages'), mr = m.getBoundingClientRect(), ms = getComputedStyle(m);
+  const pane = document.querySelector('.pane.chat').getBoundingClientRect(), a = [...m.querySelectorAll('.msg.agent')].pop();
+  m.scrollTop = m.scrollHeight;
+  const ar = a.getBoundingClientRect(), meta = a.querySelector('.msg-meta').getBoundingClientRect();
+  const inner = { left: mr.left + parseFloat(ms.paddingLeft), right: mr.right - parseFloat(ms.paddingRight) };
+  const pill = document.getElementById('eval-cta'), row = document.getElementById('chips'), rc = getComputedStyle(row);
+  return { area: Math.round(mr.height), cardRight: Math.round(ar.right), innerRight: Math.round(inner.right), cardLeft: Math.round(ar.left), innerLeft: Math.round(inner.left),
+           metaRight: Math.round(meta.right), metaBottom: Math.round(meta.bottom), visBottom: Math.round(Math.min(mr.bottom, pane.bottom) - parseFloat(ms.paddingBottom)),
+           pill: pill.classList.contains('is-pill') && pill.parentElement === document.querySelector('.ask-top > .try') && pill.previousElementSibling === row,
+           overflow: row.scrollWidth > row.clientWidth + 1, fadeR: row.classList.contains('fade-r'), mask: rc.maskImage || rc.webkitMaskImage || '' }; }"""
+# The rail's current item: its ::before bar (size, place) against the item's rounded corners, and no inset box-shadow.
+NAVBAR = """() => { const e = document.querySelector('.rail-item[aria-current="page"]'), s = getComputedStyle(e), b = getComputedStyle(e, '::before');
+  const r = e.getBoundingClientRect(), rad = parseFloat(s.borderTopLeftRadius);
+  return { content: b.content, w: parseFloat(b.width), h: parseFloat(b.height), top: parseFloat(b.top), left: parseFloat(b.left), rad, itemH: Math.round(r.height), itemW: Math.round(r.width),
+           inset: /inset/.test(s.boxShadow), bg: b.backgroundColor, pos: b.position }; }"""
+# A page card's left edge and width against Ask's content edge.
+PAGE_EDGE = """() => { const c = [...document.querySelectorAll('.view-page:not([hidden]) > .card.page')][0].getBoundingClientRect();
+  return { left: Math.round(c.left), width: Math.round(c.width) }; }"""
 # Wide screens: the frame's width, its margins and whether the page scrolls.
 FRAME = """() => { const f = document.querySelector('.frame').getBoundingClientRect();
   return { width: Math.round(f.width), left: Math.round(f.left), right: Math.round(innerWidth - f.right), page: document.scrollingElement.scrollHeight - innerHeight,
@@ -248,7 +281,49 @@ def map_fit(b):
             a = pg.evaluate(PANES)
             check(a['tabs'] and abs(a['bottom'] - a['view']) <= 1 and a['top'] >= a['wins'] and a['page'] <= 0, f'{tag}: after an answer the tabs are back and the panes fill the rest of the view {a}')
             check(pg.locator('#tab-trace').get_attribute('aria-selected') == 'true' and pg.locator('#runs .run').count() >= 1, f'{tag}: the Trace tab shows the run, as before')
+            pg.wait_for_function("() => document.body.classList.contains('chips-compact')"); pg.wait_for_timeout(600)
+            an = pg.evaluate(ANSWER)
+            check(an['area'] >= 450, f'{tag}: after a chip the answer gets at least 450 px ({an["area"]} px)')
+            check(an['pill'], f'{tag}: the Watch card is a pill at the end of the chips\' row')
+            check(not an['overflow'] or (an['fadeR'] and 'gradient' in an['mask']), f'{tag}: a chip row that runs past its end fades there, so the cut chip reads as scrollable {an}')
+            pg.evaluate("() => document.querySelector('#chips').scrollBy({ left: 400 })"); pg.wait_for_timeout(700)
+            fl = pg.evaluate("() => document.querySelector('#chips').classList.contains('fade-l')")
+            check(not an['overflow'] or fl, f'{tag}: scrolled, the row fades at its left end too')
+        if (w, h) == (1280, 720):
+            pg.set_viewport_size({'width': 1280, 'height': 720}); pg.wait_for_timeout(300)
+            pg.locator('.chip').first.click()
+            pg.wait_for_function("() => document.body.classList.contains('chips-compact') && !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(800)
+            an = pg.evaluate(ANSWER)
+            check(an['cardRight'] <= an['innerRight'] + 0.5 and an['cardLeft'] >= an['innerLeft'] - 0.5 and an['metaRight'] <= an['cardRight'] and an['metaBottom'] <= an['visBottom'] + 0.5,
+                  f'{tag}: after a chip the answer card and, scrolled to the end, its meta line sit inside the pane\'s padding {an}')
         check(not errors, f'{tag}: no page errors {errors[:2]}')
+        pg.close()
+
+def pages(b):
+    # The page cards start where Ask's content starts (no jump between tabs) and keep their readable max width.
+    for w, h in [(1440, 900), (1280, 720), (2560, 1440)]:
+        pg = b.new_page(viewport={'width': w, 'height': h})
+        pg.route('**/api/**', api_up)
+        pg.goto(BASE + '#/'); pg.wait_for_selector('.view-ask > .panes'); pg.wait_for_timeout(300)
+        ask = round(pg.evaluate("document.querySelector('.view-ask > .panes').getBoundingClientRect().left"))
+        for route in ['#/lab', '#/resume', '#/timeline', '#/system-card']:
+            pg.goto(BASE + route); pg.wait_for_timeout(500)
+            e = pg.evaluate(PAGE_EDGE)
+            check(abs(e['left'] - ask) <= 2 and e['width'] <= 880, f'{w}px {route}: the page card starts at Ask\'s content edge ({e["left"]} vs {ask} px), {e["width"]} px wide')
+        pg.close()
+
+def nav(b):
+    for w, h in [(1440, 900), (390, 844)]:
+        kw = dict(viewport={'width': w, 'height': h})
+        if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = b.new_page(**kw)
+        pg.route('**/api/**', api_up)
+        for route in ['#/', '#/lab']:
+            pg.goto(BASE + route); pg.wait_for_timeout(400)
+            n = pg.evaluate(NAVBAR)
+            if w >= 900: ok = n['w'] == 3 and n['top'] >= n['rad'] and n['h'] >= 12 and n['left'] >= 0
+            else: ok = n['h'] == 3 and n['left'] >= n['rad'] and n['itemH'] >= 44
+            check(ok and not n['inset'] and n['pos'] == 'absolute' and n['content'] == '""', f'{w}px {route}: the current rail item has a straight 3 px bar clear of its rounded corners {n}')
         pg.close()
 
 def wide(b):
@@ -268,6 +343,8 @@ def wide(b):
 with sync_playwright() as p:
     b = p.chromium.launch()
     wide(b)
+    pages(b)
+    nav(b)
     map_fit(b)
     for w in [390, 360, 1280]:
         kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})

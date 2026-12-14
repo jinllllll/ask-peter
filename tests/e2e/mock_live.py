@@ -5,7 +5,8 @@ judge) at a fraction of their recorded latencies, and the checker scores for ~1.
 
 At 1440 and 390 px, a full live run:
 - the "▶ Watch an AI recruiter interview my AI" card (in the judge panel on desktop, after the chips on phones) starts it
-  (a click, Enter or Space): one "Live agent eval" card
+  (a click, Enter or Space), and with the run in the chat it becomes a pill at the end of the chips' row; capped or
+  switched off, the pill plays the recorded take again: one "Live agent eval" card
   with a "Live" badge and the "Interviewer agent" panel beside the chat (on phones above the
   turns, sticky under the card's row) with the goal and a checklist that goes ○ → ⟳ → ✓ as checks land
 - the panel's status line shows the real steps in order: "Planning next question…", "Planning next question · targeting:
@@ -57,7 +58,9 @@ LABEL = {c['id']: c['label'] for c in CHECKLIST}
 REASONS = ['Detection is the first checklist item not asked yet', 'Promotion is the next item not asked yet', 'Example is the next item not asked yet']
 QUOTES = {r['item']: r for r in REVIEW['judge-wrong/take2']['classifications']}
 RUN_ID = 'R' * 22
-# The Ask page's Watch card that starts a run (index.html #eval-cta); READY once js/mock.js has set it up.
+# The Ask page's Watch card that starts a run (index.html #eval-cta); READY once js/mock.js has set it up. PILL: it's
+# the pill at the end of the chips' row (once there's a thread).
+PILL = "() => { const c = document.getElementById('eval-cta'); return c.classList.contains('is-pill') && c.parentElement === document.querySelector('.ask-top > .try') && c.previousElementSibling?.id === 'chips' && !c.querySelector('.eval-cta-sub').getClientRects().length; }"
 CTA, READY = '#eval-cta', '#eval-cta[data-slug]'
 CTA_TITLE = 'Watch an AI recruiter interview my AI'
 CTA_SUB = 'Live: it asks, my AI answers, the judge checks each turn · about 1 min'
@@ -230,6 +233,8 @@ def live_run(b, base, name, vw, vh):
     check(norm(pg.locator('.mk-live .mk-title').inner_text()) == 'Live agent eval' and pg.locator('.mk-live').get_attribute('aria-label') == f'Live agent eval: {TAKE["goal"]}',
           f'{name}: the run card is a "Live agent eval"')
     check(norm(pg.locator(CTA + ' .eval-cta-sub').text_content()) == CTA_SUB, f'{name}: a live run leaves the card\'s sub-line as it is')
+    pg.wait_for_timeout(100)
+    check(pg.evaluate(PILL), f'{name}: with the run in the chat, the card is a pill at the end of the chips\' row')
     panel = pg.locator('#mk-agent')
     check(panel.count() == 1 and 'Interviewer agent' in panel.locator('.mk-agent-h').inner_text(), f'{name}: the "Interviewer agent" panel')
     check(norm(panel.locator('.mk-agent-goal').text_content()) == f'Goal {TAKE["goal"]}', f'{name}: the panel shows the goal')
@@ -427,8 +432,8 @@ def fallback(b, base, name, vw, vh, scenario, label):
         if pg.locator('.mk-live .mk-endcard').count(): break
     check({q for q, steps in traced if steps} == {t['question'] for t in TAKE['turns']}, f'{name}: the Trace tab replays each recorded turn\'s own steps as it plays ({len(traced)})')
     check(pg.evaluate(TRACE)['empty'], f'{name}: and shows the judge panel again at the end')
-    check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and norm(pg.locator(CTA + ' .eval-cta-sub').inner_text()) == label,
-          f'{name}: with the card back in view, still saying "{label}" ({norm(pg.locator(CTA + " .eval-cta-sub").inner_text())})')
+    check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and pg.evaluate(PILL) and norm(pg.locator(CTA + ' .eval-cta-sub').text_content()) == label,
+          f'{name}: the pill in the chips\' row, its description still "{label}" ({norm(pg.locator(CTA + " .eval-cta-sub").text_content())})')
     check(pg.locator('.mk-live .mk-endcard').count() == 1, f'{name}: the recorded take plays to its end card, by itself')
     check({'Asking…', "Peter's AI answering…", 'Judge checking…', 'Scoring against goal…'} <= seen, f'{name}: through the same steps at recorded timings ({sorted(seen)[:6]})')
     n = len(TAKE['turns'])
@@ -443,6 +448,14 @@ def fallback(b, base, name, vw, vh, scenario, label):
           f'{name}: a recorded take\'s turns get no thumbs, verdict tags beyond "Missed" or "Disagree?"')
     o = pg.evaluate(OVERFLOW)
     check(not o['wide'] and not o['bad'], f'{name}: nothing runs past the screen edge ({o})')
+    # The pill keeps the fallback: capped or off, it plays the recorded take again, labeled.
+    starts = len(calls('/api/mock/start'))
+    pg.locator(CTA).click()
+    for _ in range(40):
+        pg.clock.run_for(250)
+        if len(calls('/api/mock/start')) > starts and pg.locator('.mk-live[data-mode="recorded"] .mk-turn').count() and not pg.locator('.mk-live .mk-endcard').count(): break
+    check(len(calls('/api/mock/start')) == starts + 1 and pg.locator('.mk-live[data-mode="recorded"]').last.locator('.mk-sub').inner_text() == label,
+          f'{name}: the pill starts it again, and again it plays the recorded take labeled "{label}"')
     if vw == 390:
         shot(pg, f't-fallback-{scenario}-390.png')
         pg.evaluate("() => scrollTo(0, document.querySelector('.ask-top').getBoundingClientRect().top + scrollY - 8)")

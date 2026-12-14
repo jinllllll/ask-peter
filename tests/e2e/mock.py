@@ -7,11 +7,13 @@ tests/fixtures/mock/judge-wrong-take3.json by intercepting data/mock/index.json,
 At 1440, 390 and 360 px:
 - the "▶ Watch an AI recruiter interview my AI" card, with "Live: it asks, my AI answers, the judge checks each turn ·
   about 1 min" under it: on desktop, before any run, in the "Every answer is fact-checked" panel between the judge's
-  checks and the proof line; on phones right after the "Try one" chips; after a run, right after the chips on both. At
-  least as big as the card before PR BB: the full width of its column, outlined, at least 56 px tall (44 on phones),
+  checks and the proof line; on phones right after the "Try one" chips. Before any thread it's at least as big as the
+  card before PR BB: the full width of its column, outlined, at least 56 px tall (44 on phones),
   the play-icon circle, a 16 px semibold title and a 13 px grey sub-line (at most 2 lines on phones), the whole card one
   button named by its title and described by its sub-line; it's for the Ask interview (index.json "ask": judge-wrong),
-  never hero, and the chip row holds only the suggested questions
+  never hero, and the chip row holds only the suggested questions. Once a thread exists (the visitor's question, or an
+  agent eval's card in the chat) it collapses into a pill at the end of the chips' row: the play icon and its title
+  only (the sub-line stays its description), the same button, a 44 px hit area
 - while the visitor's own live answer streams it is aria-disabled with "Ready after this answer.", stays focusable, and a
   click starts nothing
 - "Ask next" never offers the interview (the card is always on Ask)
@@ -145,7 +147,9 @@ CARD = """() => { const c = document.getElementById('eval-cta'), s = c.querySele
   const lh = parseFloat(getComputedStyle(s).lineHeight), t = c.querySelector('.eval-cta-title'), ic = c.querySelector('.eval-cta-ic').getBoundingClientRect();
   const checks = document.querySelector('#empty .sm-checks')?.getBoundingClientRect(), proof = document.querySelector('#empty .sm-proof')?.getBoundingClientRect();
   return { top: r.top, bottom: r.bottom, h: r.height, w: r.width, inner, formBottom: form.bottom, fineBottom: fine.bottom, tryTop: tr.top, tryBottom: tr.bottom,
-    where: c.closest('#empty .sm-cta-slot') ? 'panel' : c.closest('.ask-top > #eval-cta-home') ? 'chat' : 'elsewhere',
+    where: c.closest('#empty .sm-cta-slot') ? 'panel' : c.closest('.ask-top > #eval-cta-home') ? 'chat' : c.parentElement === document.querySelector('.ask-top > .try') && c.previousElementSibling?.id === 'chips' ? 'pill' : 'elsewhere',
+    pill: c.classList.contains('is-pill'), subShown: !!s.getClientRects().length,
+    hit: (() => { const a = getComputedStyle(c, '::after'); return a.content === 'none' ? r.height : r.height - 2 * parseFloat(a.top || 0); })(),
     afterTry: c.parentElement.previousElementSibling === document.querySelector('.ask-top > .try'),
     betweenChecksAndProof: !!checks && !!proof && r.top >= checks.bottom - 0.5 && r.bottom <= proof.top + 0.5,
     lines: Math.round(s.getBoundingClientRect().height / lh), clamped: s.scrollHeight > s.clientHeight + 1,
@@ -250,11 +254,15 @@ def main_pass(b, base, name, vw, vh):
     pg.wait_for_selector('.msg.agent >> nth=1', timeout=10000); pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
     pg.wait_for_timeout(500)
     c2 = pg.evaluate(CARD)
-    check(c2['where'] == 'chat' and c2['afterTry'] and c2['top'] >= c2['tryBottom'] - 0.5 and c2['h'] >= 44, f'{name}: after a run the card sits right after the chips, in their one row ({c2["where"]}, {c2["top"]:.0f}–{c2["bottom"]:.0f})')
+    check(c2['where'] == 'pill' and c2['pill'] and not c2['subShown'] and c2['title'] == CTA_TITLE and c2['desc'] == [CTA_SUB] and pg.locator(CTA).count() == 1,
+          f'{name}: once there\'s a thread the card is a pill at the end of the chips\' row, its title only, still described by its sub-line ({c2["where"]})')
+    check(c2['hit'] >= 43.5 and (not mobile or c2['h'] >= 44) and c2['w'] < c2['inner'], f'{name}: the pill has a 44 px hit area ({c2["h"]:.0f} px tall, hit {c2["hit"]:.0f} px, {c2["w"]:.0f} px wide)')
     if not mobile and pg.evaluate("() => { const r = document.querySelector('#chips'); return r.scrollWidth > r.clientWidth; }"):
         pg.locator('#chips .chip').last.click(); pg.wait_for_timeout(900)
-        gap = pg.evaluate("""() => { const r = document.querySelector('#chips').getBoundingClientRect(), c = document.querySelector('#chips .chip[aria-current]').getBoundingClientRect(); return c.left - r.left; }""")
-        check(-1 <= gap <= 8, f'{name}: the chosen chip scrolls to the row\'s start, whole ({gap:.1f})')
+        # (once scrolled, the row's left end fades: the chip stops just clear of that fade, --fl)
+        g = pg.evaluate("""() => { const row = document.querySelector('#chips'), r = row.getBoundingClientRect(), c = row.querySelector('.chip[aria-current]').getBoundingClientRect(), cs = getComputedStyle(row);
+          return { gap: c.left - r.left, fl: parseFloat(cs.getPropertyValue('--fl')) || 0, right: r.right - c.right, fr: parseFloat(cs.getPropertyValue('--fr')) || 0 }; }""")
+        check(g['fl'] - 1 <= g['gap'] <= g['fl'] + 8 and g['right'] >= g['fr'] - 2, f'{name}: the chosen chip scrolls to the row\'s start, whole, clear of the fades ({g})')
         pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
 
     # Play: the Ask interview's default take in one card, from its permalink (the chip runs it live: tests/e2e/mock_live.py).
