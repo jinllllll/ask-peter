@@ -437,14 +437,27 @@ body:not(.in-thread)[data-route="ask"] .head :is(.name, .role) { position: absol
 }
 @media (max-width: 899px) and (max-height: 780px) {
   /* short phones: a tighter rhythm, so the Watch card is still in view above the tab bar */
-  body:not(.in-thread) .view-ask > .panes { padding-top: 6px; }
-  body:not(.in-thread) .intro-id { margin-bottom: 12px; }
+  body:not(.in-thread) .view-ask > .panes { padding-top: 2px; }
+  body:not(.in-thread) .intro-id { margin-bottom: 8px; }
   .intro-name { font-size: 42px; }
-  .intro-role { margin-top: 6px; }
+  .intro-role { margin-top: 4px; }
+  body:not(.in-thread) .ask input, body:not(.in-thread) .ask .btn { height: 48px; }
   body:not(.in-thread) .judge-line { margin-top: 6px; }
   body:not(.in-thread) .fine { margin-top: 0; }
-  body:not(.in-thread) .try { margin-top: 10px; }
-  body:not(.in-thread) .cta-home .eval-cta { margin-top: 10px; }
+  body:not(.in-thread) .try { margin-top: 8px; gap: 4px; }
+  body:not(.in-thread) .chips { gap: 4px; }
+  body:not(.in-thread) .chip { padding-block: 4px; }
+  body:not(.in-thread) .cta-home .eval-cta { margin-top: 8px; }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  /* the shortest phones (375×667): the page's top padding and the header's gap tighten too, on every page */
+  body .main-col { padding-top: 8px; }
+  body .head { margin-bottom: 4px; }
+  body:not(.in-thread) .view-ask > .panes { padding-top: 4px; }
+  body:not(.in-thread) .ask input, body:not(.in-thread) .ask .btn { height: var(--tap); }
+  body:not(.in-thread) .try { margin-top: 4px; gap: 3px; }
+  body:not(.in-thread) .chips { gap: 3px; }
+  body:not(.in-thread) .cta-home .eval-cta { margin-top: 4px; }
 }
 
 /* ---------- trace: empty ---------- */

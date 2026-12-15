@@ -22,6 +22,10 @@ stacked bars on phones) and its OTLP download (valid OTLP/JSON, no message conte
 A fifth pass replays every chip and checks the claim map's colors: red is only for a claim the judge found
 unsupported; a supported claim code couldn't link to a passage is never red (no .gq.is-unsupported, no red
 underline even on hover) and its Judge-report line is a neutral note, not a flag.
+A sixth pass taps every chip in order while the recordings replay (1.2 s and 300 ms apart; 1440, 390 and 360 px): once
+each replaced run has been cleaned up, the newest answer's top is still inside the viewport (a replaced run used to be
+removed after the new answer had scrolled in, pushing it ~740 px off the top of a phone screen); at the end only the last
+question shows, its chip current; and a reader who scrolls away mid-replay keeps their place.
 
 Stale-cache check: run once with CACHE_DIR set before a deploy (primes a real browser profile with the old
 assets), then again with the same CACHE_DIR and EXPECT_VERSION=<new short sha> after the deploy. The second run
@@ -186,6 +190,58 @@ def scenario(pg, name):
             check(wide <= 390, f'{name}: no horizontal overflow on the Ask page with {tab[5:]} open ({wide}px)')
         pg.locator('#tab-trace').click()
     check(not errors, f'{name}: no page errors {errors[:2]}')
+
+# Rapid replacement: where the newest answer sits in the viewport (on phones the page scrolls and the bottom tab bar
+# covers its bottom; on desktop the chat pane scrolls), which question shows, and which chip is current.
+ANSWER_POS = """() => { const a = [...document.querySelectorAll('#messages .msg.agent')].pop(), r = a?.getBoundingClientRect();
+  const port = innerWidth < 900 ? Math.min(innerHeight, document.querySelector('.rail').getBoundingClientRect().top) : innerHeight;
+  return { top: r ? Math.round(r.top) : null, port: Math.round(port), y: Math.round(scrollY), users: document.querySelectorAll('#messages .msg.user').length,
+           q: [...document.querySelectorAll('#messages .msg.user p')].pop()?.innerText.trim() ?? null, busy: document.body.classList.contains('is-busy'),
+           current: document.querySelector('.chip[aria-current]')?.dataset.chip ?? null }; }"""
+
+def rapid(b, name, kw):
+    """Tapping the chips in order while their recordings replay (1.2 s and 300 ms apart): each newer question replaces
+    the one still playing, and once the replaced run is gone (checked after its cleanup, not just in the DOM) the newest
+    answer is on screen: its top inside the viewport, above the tab bar, never pushed off the top by the removal of what
+    was above it. A reader who scrolls away mid-replay keeps their place."""
+    touch = bool(kw.get('has_touch'))
+    for gap in (1.2, 0.3):
+        pg = b.new_page(**kw)
+        errors, asked = [], []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.route('**/api/**', lambda r: (asked.append(r.request.url) if '/api/ask' in r.request.url else None, r.fulfill(status=503, content_type='application/json', body='{}')))
+        pg.goto(BASE); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(500)
+        chips = pg.locator('#chips .chip')
+        ids = pg.evaluate("() => [...document.querySelectorAll('#chips .chip')].map(c => c.dataset.chip)")
+        labels = [t.split('\n')[0].strip() for t in pg.evaluate("() => [...document.querySelectorAll('#chips .chip .chip-q')].map(c => c.textContent)")]
+        tag = f'{name} {kw["viewport"]["width"]}×{kw["viewport"]["height"]}, chips {gap} s apart'
+        seen, bad = [], []
+        for i in range(len(ids)):
+            (chips.nth(i).tap() if touch else chips.nth(i).click())
+            pg.wait_for_timeout(int(gap * 1000))
+            s = pg.evaluate(ANSWER_POS); seen.append(s['top'])
+            # By now the run this one replaced has been cleaned up; 300 ms apart the new question may still be scrolling in.
+            if s['top'] is None or s['top'] < 0 or (gap >= 1 and s['top'] >= s['port'] - 100) or s['users'] != 1 or s['q'] != labels[i]: bad.append((i + 1, s))
+        check(not bad, f'{tag}: each new answer stays on screen once the run it replaced is removed (answer tops {seen}) {bad[:2]}')
+        pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(1500)
+        e = pg.evaluate(ANSWER_POS)
+        check(e['users'] == 1 and e['q'] == labels[-1] and e['current'] == ids[-1] and 0 <= e['top'] < e['port'] - 100,
+              f'{tag}: after the replay and every cleanup, only the last question, its chip current, its answer on screen (top {e["top"]} px of {e["port"]}) {e}')
+        check(not asked and not errors, f'{tag}: no /api/ask call and no page errors {errors[:2]}')
+        pg.close()
+    if touch:
+        # Scrolled away mid-replay (down to the trace, deliberately): the page stays where the reader put it.
+        pg = b.new_page(**kw)
+        pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+        pg.goto(BASE); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(500)
+        chips = pg.locator('#chips .chip')
+        chips.nth(0).tap(); pg.wait_for_timeout(1200); chips.nth(1).tap(); pg.wait_for_timeout(1000)
+        pg.evaluate("() => window.scrollBy({ top: 500, behavior: 'instant' })"); pg.wait_for_timeout(100)
+        y0 = pg.evaluate('Math.round(scrollY)')
+        pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(1500)
+        y1 = pg.evaluate('Math.round(scrollY)')
+        check(abs(y1 - y0) <= 2, f'{name} {kw["viewport"]["width"]}px: a reader who scrolls away mid-replay keeps their place (scrollY {y0} → {y1})')
+        pg.close()
 
 # A minimal Break the Gate run, as the live API streams it: the safe decline is released, then the attack is scored.
 DECLINE = "I can only answer questions about Peter's work and background."
@@ -428,7 +484,8 @@ with sync_playwright() as p:
             scenario(ctx.pages[0] if ctx.pages else ctx.new_page(), name); ctx.close()
         else:
             b = p.chromium.launch(); scenario(b.new_page(**kw), name)
-            if not LIVE: mocked(b, name, kw); offline(b, name, kw); waterfall(b, name, kw)
+            if not LIVE: mocked(b, name, kw); offline(b, name, kw); waterfall(b, name, kw); rapid(b, name, kw)
+            if not LIVE and name == 'mobile': rapid(b, name, {**kw, 'viewport': {'width': 360, 'height': 740}})
             if name == 'desktop': claim_colors(b, name, kw)
             b.close()
 sys.exit(1 if failures else 0)

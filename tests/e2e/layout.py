@@ -23,12 +23,12 @@ judge version and run date; the pass rate isn't repeated as a section verdict; a
 question-clustered interval, and a tap on a jargon term (κ) shows what it means without opening the section whose
 title holds it.
 
-Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360×740): one centered column, at most 720 px
+Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360×740, 375×667): one centered column, at most 720 px
 wide: the column's "Peter Jin" is the only visible name (the header's is only read out), the role line "AI evaluation
-tech lead at Microsoft Copilot Studio", the Ask box ("Ask my AI about my work…", 56 px or taller), "A second AI checks
+tech lead at Microsoft Copilot Studio", the Ask box ("Ask my AI about my work…", 56 px or taller; 44 on short phones), "A second AI checks
 each answer. See how →", three suggested questions and "More questions", and the full-width Watch card under them; no
 judge pane, tabs, map or outcome lines; on desktop all of it in view with the page unscrolled; on phones all of it above
-the tab bar (on a 360×740 phone at least the Watch card's title row). "More questions" (390) shows all five, focusing
+the tab bar on load, the whole Watch card at least 12 px above it. "More questions" (390) shows all five, focusing
 the first new one, still the intro.
 
 "See how" (1440×900, 1280×720, 390×844, 360×740): Enter opens the judge's map in the column ("Every answer is
@@ -154,7 +154,7 @@ INTRO = """() => {
            wins: document.querySelectorAll('.pstrip, .pstrip-m, .pstrip-items').length,
            chips: [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.dataset.chip), more: vis(q('#more-q')), moreText: q('#more-q').textContent.trim(),
            cta: { w: Math.round(cr.width), h: Math.round(cr.height), home: !!cta.closest('#eval-cta-home'), pill: cta.classList.contains('is-pill'), below: cr.top >= r('#more-q').bottom - 0.5 },
-           seen: Object.fromEntries(Object.entries(parts).map(([k, b]) => [k, inView(b)])), watchTop: Math.round(cr.top), port: Math.round(port),
+           seen: Object.fromEntries(Object.entries(parts).map(([k, b]) => [k, inView(b)])), watchTop: Math.round(cr.top), watchBottom: Math.round(cr.bottom), port: Math.round(port),
            // the slack: the room under the column's last part and over its first (the column is centered)
            room: Math.round(port - Math.max(...Object.values(parts).map(b => b.bottom)) + Math.min(...Object.values(parts).map(b => b.top)) - Math.max(0, v.top)),
            col: { w: Math.round(col.width), l: Math.round(col.left - v.left), r: Math.round(v.right - col.right) },
@@ -245,7 +245,7 @@ def ready(pg, route='#/'):
 
 def intro(b):
     """Ask before a thread: one centered column, at desktop and phone sizes."""
-    for w, h in [(1440, 900), (1280, 720), (2560, 1440), (1920, 1080), (390, 844), (360, 740)]:
+    for w, h in [(1440, 900), (1280, 720), (2560, 1440), (1920, 1080), (390, 844), (360, 740), (375, 667)]:
         pg = page(b, w, h)
         errors = []
         pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -254,7 +254,7 @@ def intro(b):
         m = pg.evaluate(INTRO)
         tag = f'{w}×{h} Ask intro'
         check(m['names'] == ['intro-name'] and m['role'] == ROLE_LINE, f'{tag}: one identity, the column\'s "Peter Jin" and its role line (the header\'s name is only read out) {m["names"]} {m["role"]!r}')
-        check(m['placeholder'] == 'Ask my AI about my work…' and m['label'] == 'Ask my AI about my work' and m['inputH'] >= 56, f'{tag}: the Ask box says "Ask my AI about my work", {m["inputH"]} px tall')
+        check(m['placeholder'] == 'Ask my AI about my work…' and m['label'] == 'Ask my AI about my work' and m['inputH'] >= (56 if w >= 900 or h > 780 else 44), f'{tag}: the Ask box says "Ask my AI about my work", {m["inputH"]} px tall')
         check(m['judgeLine'] == 'A second AI checks each answer. See how →' and m['seeHowH'] >= (44 if w < 900 else 24), f'{tag}: "A second AI checks each answer. See how →" under it ({m["seeHowH"]} px target)')
         check(not m['trace'] and not m['tabs'] and not m['map'] and not m['how'] and not m['thread'], f'{tag}: no judge pane, no tabs and no map until a question or "See how"')
         check(m['wins'] == 0, f'{tag}: no outcome lines (wins) on Ask')
@@ -266,9 +266,10 @@ def intro(b):
             check(m['col']['w'] <= 720 and abs(m['col']['l'] - m['col']['r']) <= 2, f'{tag}: the column is centered, at most 720 px wide {m["col"]}')
             margins[f'{w}×{h}'] = m['room']
         else:
-            seen = all(v for k, v in m['seen'].items() if k != 'watch') and (m['seen']['watch'] if w >= 390 else m['watchTop'] + 48 <= m['port'])
-            check(seen and m['wide'] <= w, f'{tag}: the column in view above the tab bar, the Watch card too ({m["room"]} px to spare; page {m["wide"]} px) {m["seen"]}')
-            margins[f'{w}×{h}'] = m['room']
+            # The whole Watch card on screen on load, with room above the tab bar: at least 12 px.
+            gap = m['port'] - m['watchBottom']
+            check(all(m['seen'].values()) and gap >= 12 and m['wide'] <= w, f'{tag}: the column in view above the tab bar, the whole Watch card {gap} px above it (page {m["wide"]} px) {m["seen"]}')
+            margins[f'{w}×{h} Watch card above the tab bar'] = gap
         check(not errors, f'{tag}: no page errors {errors[:2]}')
         pg.close()
     # More questions (390): all five, the first new one focused, still the intro, nothing past the screen.
