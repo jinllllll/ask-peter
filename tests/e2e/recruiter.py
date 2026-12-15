@@ -8,11 +8,10 @@
   is at most 2 pages, holds every line of the source as real text (no ligature characters), links peterjin.dev,
   LinkedIn and GitHub, carries the title and author and no file paths, and has the email (linked) only while
   DIRECT_EMAIL_LIVE is on. The Résumé page's note beside the link says how many pages it is.
-- The outcome lines on Ask (js/resume.js, js/resume-facts.js), at 390, 360 and 1280 px with the API held: four lines quoted
-  from data/resume.json, each with Peter's part from its entry's role, and a résumé download, above the fold; on desktop
-  in the header under its role line, two columns with no eyebrow and no boxes, and "Résumé" (the PDF) beside Email Peter
-  on the name's row; on a phone a compact card under the approved role line with "Download résumé (PDF)"; no footnote
-  repeating the subtitle.
+- Ask is chat-first, at 390, 360 and 1280 px with the API held: no outcome lines (the four wins) on it, before or after a
+  question; the résumé download ("Résumé" beside Email Peter in the header on desktop, "Download résumé (PDF)" in the
+  footer on phones), GitHub and LinkedIn stay reachable; the header keeps the approved role line; no footnote repeating
+  the subtitle.
 - Pages render before a slow API: with every /api/* call held for 5 s, each route shows its main content within
   1.5 s, no bare "Loading…" is left once it has, and what does wait on the API shows a skeleton.
 - Selected work (data/case_studies.json): at 1280 and 390 px the Résumé opens with one card per case study, no
@@ -253,11 +252,11 @@ def proof(b, base, w):
     card = json.loads(read(ROOT, 'data', 'system_card.json'))['proof']
     kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
-    # Ask: the panes and the judge panel, never the card.
+    # Ask: the intro column, never the card.
     pg = b.new_page(**kw)
     errs = [watch(pg)]
     pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
-    pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('#site-map .sm-proof'); pg.wait_for_timeout(300)
+    pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(300)
     said = pg.locator('#view-ask').inner_text()
     check(pg.locator('#proof, #view-ask .proof').count() == 0 and 'Built like production' not in said and 'Unanswerable questions answered' not in said,
           f'{w}px Ask: no "Built like production" card and no "Unanswerable questions answered" line')
@@ -323,68 +322,48 @@ def proof(b, base, w):
     check(not errors, f'{tag}: no page errors or CSP violations {errors[:2]}')
     pg.close()
 
-STRIP = """() => {
+WINS = """() => {
   const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-  const s = [...document.querySelectorAll('.pstrip')].find(vis);
-  if (!s) return null;
-  const fold = innerWidth < 900 ? document.querySelector('.rail').getBoundingClientRect().top : innerHeight;
-  // The résumé button: in the card on a phone, beside Email Peter in the header on desktop.
-  const items = [...s.querySelectorAll('.pstrip-items li')], pdf = [s.querySelector('a[href="resume.pdf"][download]'), document.querySelector('.head-r a.btn-pdf[href="resume.pdf"][download]')].find(vis);
-  const role = document.querySelector('.head .role'), mail = document.querySelector('.head-r .btn-mail').getBoundingClientRect();
-  const out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 1 && (b.left < -0.5 || b.right > innerWidth + 0.5); }).length;
-  return { n: items.length, texts: items.map(li => li.innerText.replace(/\\s+/g, ' ').trim()), fold, out, height: Math.round(s.getBoundingClientRect().height),
-           figures: items.map(li => li.querySelector('.pstrip-line')?.textContent.trim() ?? ''),
-           parts: items.map(li => li.querySelector('.pstrip-who')?.textContent.trim() ?? ''),
-           ownLine: items.every(li => { const a = li.querySelector('.pstrip-line'), b = li.querySelector('.pstrip-who'); return a && b && b.getBoundingClientRect().top >= a.getBoundingClientRect().bottom - 1; }),
-           bottom: Math.round(Math.max(...[...items, pdf].filter(Boolean).map(e => e.getBoundingClientRect().bottom))),
-           pdf: vis(pdf) ? pdf.innerText.trim() : null, pdfH: pdf ? pdf.getBoundingClientRect().height : 0,
-           role: s.querySelector('.pstrip-role')?.textContent.trim() ?? null, headRole: role.textContent.trim(),
-           cols: new Set(items.map(li => Math.round(li.getBoundingClientRect().left))).size,
-           underRole: s.getBoundingClientRect().top >= (vis(role) ? role.getBoundingClientRect().bottom : document.querySelector('.head').getBoundingClientRect().bottom) - 0.5,
-           eyebrow: [...document.querySelectorAll('.view-ask *')].some(e => vis(e) && !e.closest('.sr-only') && /^at microsoft copilot studio$/i.test(e.textContent.trim())),
-           boxes: items.some(li => { const c = getComputedStyle(li); return c.borderTopStyle !== 'none' && parseFloat(c.borderTopWidth) > 0 || c.backgroundColor !== 'rgba(0, 0, 0, 0)'; }),
-           pdfBesideMail: !!pdf && pdf.closest('.head-r') !== null && pdf.nextElementSibling?.classList.contains('btn-mail') && Math.abs(pdf.getBoundingClientRect().top - mail.top) < 1 && Math.round(pdf.getBoundingClientRect().height) === Math.round(mail.height),
+  const ask = document.querySelector('#view-ask'), text = [ask.querySelector('.ask-top'), document.querySelector('.head')].map(e => e.innerText).join('\\n');
+  const pdf = [document.querySelector('.head-r a.btn-pdf[href="resume.pdf"][download]'), document.querySelector('.foot-m a[href="resume.pdf"][download]')].find(vis);
+  const mail = document.querySelector('.head-r .btn-mail').getBoundingClientRect(), r = pdf?.getBoundingClientRect();
+  const social = [...document.querySelectorAll('a[href^="https://github.com/jinllllll"], a[href^="https://www.linkedin.com/in/"]')].filter(vis).map(a => a.href.includes('github') ? 'GitHub' : 'LinkedIn');
+  return { strip: document.querySelectorAll('.pstrip, .pstrip-items, .pstrip-m').length, eyebrow: /^\\s*at microsoft copilot studio\\s*$/im.test(text),
+           wins: ['founding engineer', 'sole architect', 'contributors'].filter(t => text.toLowerCase().includes(t)),
+           pdf: pdf ? pdf.textContent.trim() || pdf.title : null, inHead: !!pdf?.closest('.head-r'), pdfH: r ? r.height : 0,
+           pdfBesideMail: !!pdf && pdf.closest('.head-r') !== null && pdf.nextElementSibling?.classList.contains('btn-mail') && Math.abs(r.top - mail.top) < 1 && Math.round(r.height) === Math.round(mail.height),
+           social: [...new Set(social)].sort(), headRole: document.querySelector('.head .role').textContent.trim(),
            wide: document.documentElement.scrollWidth };
 }"""
 
-def strip(b, base, w):
-    """The outcome lines on Ask: four lines quoted from data/resume.json and a résumé download, above the fold at 390
-    and 1280 px (in the header on desktop, two columns under the role line, with "Résumé" beside Email Peter; a compact
-    card above the chat on phones, under the role line, with "Download résumé (PDF)"), even with the API held."""
-    tag = f'{w}px outcome lines'
+def no_wins(b, base, w):
+    """Ask is chat-first: no outcome lines (the four wins) anywhere on it, before or after a question, while the résumé
+    download, GitHub and LinkedIn stay reachable (the header on desktop, the footer on phones) and the header keeps the
+    approved role line in the page (read out on Ask's intro, where the column carries the name)."""
+    tag = f'{w}px Ask without the wins'
     kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
     pg = b.new_page(**kw)
     errors = watch(pg)
     held = []
     pg.route('**/api/**', lambda r: held.append(r))
-    pg.goto(base, wait_until='domcontentloaded')
-    pg.wait_for_function("() => [...document.querySelectorAll('.pstrip-items')].some(e => e.getClientRects().length)", timeout=10000)
+    pg.goto(base, wait_until='domcontentloaded'); pg.wait_for_selector('#chips .chip')
     pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(200)
-    m = pg.evaluate(STRIP)
-    quoted = ' '.join(x for i in ('cs-offline-eval', 'cs-online-eval', 'cs-config-control-plane', 'cs-ai-native-team') for x in [*by_id[i]['metrics'], by_id[i]['summary']]).lower()
-    loose = [t for line in m['figures'] for t in re.findall(r'~?\d[\d,.]*K?\+?|weeks|minutes|millions|thousands', line, re.I) if t.lower() not in quoted]
-    check(m['n'] == 4 and not loose, f'{tag}: four outcome lines, each figure quoted from data/resume.json {m["figures"]} {loose}')
-    said = ' '.join(f"{by_id[i]['role']} {by_id[i]['summary']}" for i in ('cs-offline-eval', 'cs-online-eval', 'cs-config-control-plane', 'cs-ai-native-team'))
-    unsaid = [n for p in m['parts'] for n in re.findall(r'\d+', p) if n != '1' and n not in said]
-    check(not unsaid, f'{tag}: each line naming Peter\'s part only uses numbers his entries state {m["parts"]} {unsaid}')
-    check(m['bottom'] <= m['fold'], f'{tag}: the numbers and the PDF button are above the fold (bottom {m["bottom"]} px, fold {m["fold"]} px)')
-    check(m['pdf'] == ('Résumé' if w >= 900 else 'Download résumé (PDF)') and m['pdfH'] >= 44, f'{tag}: a résumé download button ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
+    m = pg.evaluate(WINS)
+    check(m['strip'] == 0 and not m['wins'] and not m['eyebrow'], f'{tag}: no outcome lines on Ask {m["wins"]}')
     check(m['headRole'] == ROLE, f'{tag}: the header\'s role line is the approved one ({m["headRole"]!r})')
-    if w < 900:
-        # Each grey role sits on its own line under its bold line, so the card runs ~360-385 px with Windows fonts (the
-        # role line takes three lines at 360 px); Linux CI's fonts run ~26% taller, so the cap is looser there.
-        # Above-the-fold is checked above.
-        check(m['role'] == ROLE and m['height'] <= (490 if os.environ.get('CI') else 395), f'{tag}: on a phone, a compact card ({m["height"]} px) under the role line')
+    check(m['social'] == ['GitHub', 'LinkedIn'], f'{tag}: GitHub and LinkedIn are reachable {m["social"]}')
+    if w >= 900:
+        check(m['inHead'] and m['pdf'] == 'Résumé' and m['pdfBesideMail'] and m['pdfH'] >= 44, f'{tag}: "Résumé" (the PDF) sits beside Email Peter in the header ({m["pdfH"]:.0f} px)')
     else:
-        check(m['cols'] == 2 and m['underRole'] and not m['eyebrow'] and not m['boxes'], f'{tag}: in the header under the role line, 2 columns, no "At Microsoft Copilot Studio" eyebrow, no boxes ({m["cols"]} columns)')
-        check(m['pdfBesideMail'], f'{tag}: "Résumé" sits beside Email Peter, on its row and at its height')
-    check(m['ownLine'], f'{tag}: each grey role sits on its own line under its bold line')
-    want = ['founding engineer, offline eval platform', 'founding engineer, online eval platform', 'sole architect, agent config control plane', 'tech lead']
-    check([p.lstrip('· ').strip() for p in m['parts']] == want and all('contributors' in t for t in m['texts'] if 'grew to' in t), f'{tag}: each line names Peter\'s part in grey, and the headcount reads as contributors {m["texts"]}')
-    check(not m['out'] and m['wide'] <= w, f'{tag}: nothing past the screen edge ({m["out"]} elements, page {m["wide"]} px)')
+        check(not m['inHead'] and m['pdf'] == 'Download résumé (PDF)', f'{tag}: on a phone, "Download résumé (PDF)" is in the footer ({m["pdf"]!r})')
+    check(m['wide'] <= w, f'{tag}: nothing past the screen edge (page {m["wide"]} px)')
+    pg.locator('#chips .chip').first.click()
+    pg.wait_for_selector('body.in-thread #messages .msg', timeout=10000); pg.wait_for_timeout(300)
+    m = pg.evaluate(WINS)
+    check(m['strip'] == 0 and not m['wins'], f'{tag}: none in the thread either {m["wins"]}')
     check(pg.locator('.ask-how').count() == 0 and pg.locator('.how-list').count() == 0, f'{tag}: no footnote repeating the subtitle, no "What you\'ll see" list')
-    if SHOTS: pg.screenshot(path=os.path.join(SHOTS, f'proof-strip-{w}.png'))
+    if SHOTS: pg.screenshot(path=os.path.join(SHOTS, f'no-wins-{w}.png'))
     check(not errors, f'{tag}: no page errors or CSP violations {errors[:2]}')
     pg.unroute_all(behavior='ignoreErrors')
     pg.close()
@@ -482,7 +461,7 @@ try:
         for w in [1280, 390]:
             selected_work(b, base, w)
         for w in [390, 360, 1280]:
-            strip(b, base, w)
+            no_wins(b, base, w)
         for w in [390, 1280]:
             proof(b, base, w)
         for w in [390, 1280]:

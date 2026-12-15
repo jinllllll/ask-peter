@@ -306,7 +306,7 @@ function addMessage(cls, run, markup) {
 
 function addRunCard(run, { mock = false } = {}) {
   // A visitor's own run ends the mock interview's view of the Trace tab; a mock turn keeps the empty state underneath.
-  if (!mock) { placeCta(true); $('#empty')?.remove(); runsEl.classList.remove('mock-view'); }
+  if (!mock) { $('#empty')?.remove(); runsEl.classList.remove('mock-view'); }
   RUNS.set(run.id, run);
   run.n = ++runCount;
   const card = document.createElement('article');
@@ -706,12 +706,6 @@ function cancelCurrent() {
 function setBusy(on) {
   busy = on;
   document.body.classList.toggle('is-busy', on);
-  // After the first question the chips shrink to one scrolling row, giving the answer the room. Not on the first
-  // click: chips mustn't move under a pointer that may click again.
-  if (!on && document.body.classList.contains('has-runs') && !document.body.classList.contains('chips-compact')) {
-    document.body.classList.add('chips-compact');
-    requestAnimationFrame(() => { pinAnswer(); chipToStart(document.querySelector('.chip[aria-current]')); });
-  }
 }
 
 let currentRunId = null;
@@ -1083,34 +1077,73 @@ export async function playLive(question, opts = {}) {
   }
 }
 
-/* ---------------- the Watch card's place (index.html #eval-cta; js/mock.js runs it) ---------------- */
+/* ---------------- the Ask page's two states: the intro column, then the thread ---------------- */
 
-// One card, one entry point. Before there's a thread: on desktop in the judge panel under the checks (the map's
-// .sm-cta-slot, js/site-map-model.js), on phones in its home in the chat pane right after the chips. Once a thread
-// exists (a question and its answer, or an agent eval's card, in the chat) it collapses into a pill (.is-pill) at the
-// end of the chips' row, so the answer gets the room. Until the panel is drawn the desktop card waits unshown
-// (body:not(.cta-placed)), so it never jumps from one pane to the other; if the map can't load it stays in the chat pane.
+// Before anything is in the chat, Ask is one centered column (styles.css body:not(.in-thread)): the name, the role
+// line, the Ask box, "See how" (the judge's map in a disclosure), three suggested questions with More, and the Watch
+// card. The moment a thread exists (a question, chip or typed, a map box's replay, a permalink or an agent eval's card
+// in the chat) it switches at once to the chat and judge/trace panes, with the chips in their one scrolling row, so
+// the answer has its room from its first paint.
 const ctaHome = $('#eval-cta-home'), ctaPillHome = $('.ask-top > .try');
 const hasThread = () => messagesEl.childElementCount > 0;
-export function placeCta(home = false) {
+function syncThread() {
+  const on = hasThread();
+  if (on === document.body.classList.contains('in-thread')) return placeCta();
+  document.body.classList.toggle('in-thread', on);
+  if (on) {
+    closeHow(false);
+    document.body.classList.add('chips-compact');
+    requestAnimationFrame(() => { pinAnswer(); chipToStart(document.querySelector('.chip[aria-current]')); });
+  }
+  placeCta();
+}
+// The Watch card: one card, one entry point. In the intro it sits right under the suggested questions, full size; in
+// the thread it collapses into a pill (.is-pill) at the end of the chips' row, so the answer gets the room.
+export function placeCta() {
   const b = $('#eval-cta');
   if (!b || !ctaHome) return;
   const pill = Boolean(ctaPillHome) && hasThread();
-  const slot = !pill && !home && WIDE.matches ? document.querySelector('#empty .sm-cta-slot') : null;
-  if (!pill && !home && !slot && WIDE.matches && $('#empty') && !document.body.dataset.siteMap) return;
-  const host = pill ? ctaPillHome : slot || ctaHome;
+  const chips = $('#chips');
   b.classList.toggle('is-pill', pill);
-  if (b.parentElement !== host) {
+  if (pill ? b.previousElementSibling !== chips : b.parentElement !== ctaHome) {
     const focused = document.activeElement === b;
-    host.appendChild(b);
+    if (pill) chips.after(b); else ctaHome.appendChild(b);
     if (focused) b.focus({ preventScroll: true });
   }
-  document.body.classList.add('cta-placed');
 }
-document.addEventListener('sitemap:ask', () => placeCta());
-WIDE.addEventListener('change', () => placeCta());
-new MutationObserver(() => placeCta()).observe(messagesEl, { childList: true });
-placeCta();
+new MutationObserver(syncThread).observe(messagesEl, { childList: true });
+syncThread();
+
+// "See how": the judge's map ("Every answer is fact-checked", the checks, the proof line, its links) as a disclosure
+// in the intro column, drawn on first open (js/site-map.js). It starts nothing; the map's boxes still replay a recorded
+// run, which opens the thread. Esc or ✕ closes it, focus going back to "See how" only if it was inside the panel, so a
+// draft in the Ask box and its focus are kept.
+const howBtn = $('#see-how'), howPanel = $('#how-panel');
+let howDrawn = false;
+function openHow() {
+  if (!howPanel) return;
+  howPanel.hidden = false;
+  howBtn.setAttribute('aria-expanded', 'true');
+  if (!howDrawn) {
+    howDrawn = true;
+    const fallback = html`<p class="sm-fallback"><a href="#/system-card">System card <span aria-hidden="true">→</span></a></p>`;
+    import('./site-map.js').then(m => m.renderSiteMap($('#how-map'), { where: 'ask', idp: 'sm-how', fit: false, fallback }))
+      .catch(() => { $('#how-map').innerHTML = fallback; });
+  }
+  requestAnimationFrame(() => howPanel.scrollIntoView({ ...motion(), block: 'nearest' }));
+}
+function closeHow(refocus) {
+  if (!howPanel || howPanel.hidden) return;
+  const inside = howPanel.contains(document.activeElement);
+  howPanel.hidden = true;
+  howBtn.setAttribute('aria-expanded', 'false');
+  if (refocus || inside) howBtn.focus({ preventScroll: true });
+}
+howBtn?.addEventListener('click', () => (howPanel.hidden ? openHow() : closeHow(true)));
+$('#how-close')?.addEventListener('click', () => closeHow(true));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && howPanel && !howPanel.hidden && !e.defaultPrevented && !document.querySelector('dialog[open]')) closeHow(false);
+});
 
 /* ---------------- the live mock interview's turns in the Trace tab (js/mock-live.js) ---------------- */
 
@@ -1432,6 +1465,14 @@ const CHIP = {
   run_building_now: { icon: '<path d="m14 6 4 4M4 20l10-10M15 3l1.5 3L20 7.5 16.5 9 15 12l-1.5-3L10 7.5 13.5 6z"/>' },
   default: { icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
 };
+// The intro's three suggested questions (newest work, impact, evaluation), each with a short cue its own recorded
+// answer states (tests/e2e/layout.py checks each cue against the recording); the questions themselves are the recordings'.
+const INTRO_CHIPS = ['run_building_now', 'run_impact', 'run_eval_agents'];
+export const CHIP_CUE = {
+  run_building_now: 'Millions of conversations a day',
+  run_impact: 'Weeks to minutes',
+  run_eval_agents: 'Offline, online, replay',
+};
 
 // Recorded runs: a small index loads with the page; each run's full trace loads when it's played.
 const RUN_FILES = new Map();
@@ -1455,13 +1496,18 @@ export async function initChips(index) {
 
   const chips = $('#chips');
   chips.querySelectorAll('.chip-skel').forEach(s => s.remove());
-  for (const t of TRACES.runs) {
+  // The intro shows the three suggested questions on the newest work, impact and evaluation, the others behind
+  // "More questions"; in the thread the row has all five.
+  const intro = TRACES.runs.filter(t => INTRO_CHIPS.includes(t.id));
+  const runs = [...intro, ...TRACES.runs.filter(t => !intro.includes(t))];
+  for (const t of runs) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'chip';
+    b.className = intro.includes(t) ? 'chip' : 'chip chip-extra';
     b.dataset.chip = t.id;
     const meta = CHIP[t.id] || CHIP.default;
-    b.innerHTML = html`<span class="chip-ic">${svg(meta.icon)}</span><span>${t.label}</span>`;
+    const cue = CHIP_CUE[t.id];
+    b.innerHTML = html`<span class="chip-ic">${svg(meta.icon)}</span><span class="chip-t"><span class="chip-q">${t.label}</span>${cue ? html`<span class="chip-cue">${cue}</span>` : ''}</span>`;
     b.addEventListener('mouseenter', () => loadRun(t.id).catch(() => {}), { once: true });
     b.addEventListener('pointerdown', () => loadRun(t.id).catch(() => {}), { once: true });
     b.addEventListener('click', () => {
@@ -1475,6 +1521,16 @@ export async function initChips(index) {
       playChip(t);
     });
     chips.appendChild(b);
+  }
+  const more = $('#more-q');
+  if (more && intro.length && runs.length > intro.length) {
+    more.hidden = false;
+    more.addEventListener('click', () => {
+      chips.classList.add('show-all');
+      more.setAttribute('aria-expanded', 'true');
+      more.hidden = true;
+      chips.querySelector('.chip-extra')?.focus();
+    });
   }
   indexDone.res(TRACES);
   // A chip shows its recorded answer the moment it's pressed, so the recordings load while the page is idle.

@@ -1,7 +1,7 @@
 import { $, html, joined, getJson, S, REDUCED } from './core.js';
 import { DIRECT_EMAIL_LIVE, directEmail } from './config.js';
 import { caseStudiesHtml, coveredIds, seeAboveHtml } from './case-studies.js';
-import { yearSpan, stripItems } from './resume-facts.js';
+import { yearSpan } from './resume-facts.js';
 
 /* ---------------- pages: Résumé and Timeline (hash routes) ---------------- */
 
@@ -86,21 +86,6 @@ export async function renderResume() {
     card.focus({ preventScroll: true });
   });
   el.dataset.done = '1';
-}
-
-// The outcome lines on Ask: four lines quoted from data/resume.json (js/resume-facts.js), each with Peter's part in grey,
-// under the header's role line on both widths (two columns in the header on desktop, a card above the chat on phones).
-export async function renderProofStrip() {
-  const role = $('.head .role')?.textContent.trim();
-  document.querySelectorAll('.pstrip-role').forEach(p => { p.textContent = role || ''; });
-  const hosts = [...document.querySelectorAll('[data-strip]')];
-  if (!hosts.length) return;
-  let items = [];
-  try { S.resume ??= await getJson('data/resume.json'); items = stripItems(S.resume); } catch { /* shown below */ }
-  const list = items.length
-    ? html`<ul class="pstrip-items">${items.map(i => html`<li><strong class="pstrip-line">${i.line}</strong> <span class="pstrip-who">${i.role}</span></li>`)}</ul>`
-    : html`<p class="muted">Couldn't load these right now. The <a href="#/resume">résumé</a> has them.</p>`;
-  hosts.forEach(h => { h.innerHTML = list; });
 }
 
 // The one-page résumé: shown only when printing the Résumé page (the downloadable resume.pdf is printed from

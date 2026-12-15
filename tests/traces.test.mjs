@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readRecordedRuns, recordedRunFiles, shownAnswer } from '../tools/traces.mjs';
 import { evalRates } from '../tools/eval_summary.mjs';
+import { readFileSync } from 'node:fs';
 
 const fixture = name => new URL(`./fixtures/${name}/`, import.meta.url);
 
@@ -51,4 +52,18 @@ test('evalRates: question-clustered rates for every reported group, and no poole
   assert.deepEqual([r.clustered.unrouted.questions, r.clustered.unrouted.passed], [2, 2]);
   assert.equal(r.clustered.heldout_blind, undefined);
   assert.ok(r.clustered.overall.lo <= r.clustered.overall.p && r.clustered.overall.p <= r.clustered.overall.hi);
+});
+
+test("each Ask intro chip's topic cue is stated by its own recorded answer, and the questions are the recordings'", () => {
+  const src = readFileSync(new URL('../js/ask.js', import.meta.url), 'utf8');
+  const cues = Object.fromEntries([...src.match(/export const CHIP_CUE = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']+)'/g)].map(m => [m[1], m[2]]));
+  const intro = JSON.parse(src.match(/const INTRO_CHIPS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  assert.equal(intro.length, 3);
+  assert.deepEqual(Object.keys(cues).sort(), [...intro].sort());
+  const runs = new Map(readRecordedRuns(new URL('../', import.meta.url)).map(r => [r.id, r]));
+  for (const [id, cue] of Object.entries(cues)) {
+    const answer = shownAnswer(runs.get(id))?.toLowerCase();
+    assert.ok(answer, `${id}: a released recorded answer`);
+    for (const part of cue.toLowerCase().split(/,\s*/)) assert.ok(answer.includes(part), `${id}: "${part}" (from "${cue}") is in its recorded answer`);
+  }
 });

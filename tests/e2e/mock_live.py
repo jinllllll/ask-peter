@@ -4,7 +4,7 @@ recorded judge-wrong Take 2 events (plan, tool calls, a "mock_phase" when the ju
 judge) at a fraction of their recorded latencies, and the checker scores for ~1.6 s. No model call, no keys.
 
 At 1440 and 390 px, a full live run:
-- the "▶ Watch an AI recruiter interview my AI" card (in the judge panel on desktop, after the chips on phones) starts it
+- the "▶ Watch an AI recruiter interview my AI" card (right below the suggested questions, desktop and phones) starts it
   (a click, Enter or Space), and with the run in the chat it becomes a pill at the end of the chips' row; capped or
   switched off, the pill plays the recorded take again: one "Live agent eval" card
   with a "Live" badge and the "Interviewer agent" panel beside the chat (on phones above the
@@ -223,7 +223,7 @@ def live_run(b, base, name, vw, vh):
     mobile = vw < 900
     ctx, pg = page(b, vw, vh)
     pg.goto(base + '#/'); pg.wait_for_selector(READY)
-    where = 'chat' if mobile else 'panel'
+    where = 'chat'
     at = pg.evaluate("() => { const c = document.getElementById('eval-cta'); return c.closest('#empty .sm-cta-slot') ? 'panel' : c.closest('.ask-top > #eval-cta-home') ? 'chat' : 'elsewhere'; }")
     check(norm(pg.locator(CTA).inner_text()) == f'{CTA_TITLE} {CTA_SUB}' and at == where, f'{name}: the card reads "▶ {CTA_TITLE}" and its sub-line, in the {where} ({at})')
     pg.evaluate(WATCH)

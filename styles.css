@@ -170,6 +170,10 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .btn-icon { width: var(--tap); height: var(--tap); padding: 0; flex: none; }
 .btn-icon svg { width: 20px; height: 20px; display: block; }
 .btn-pdf svg { width: 16px; height: 16px; }
+/* The header's actions stay quiet: all four are outline buttons, so the Ask box is the page's one primary action. */
+.head-r .btn-mail.primary { background: var(--card); border-color: var(--line-2); color: var(--text); box-shadow: none; }
+.head-r .btn-mail.primary svg { color: var(--blue-ink); }
+.head-r .btn-mail.primary:hover { opacity: 1; background: var(--card-2); }
 /* Desktop: the actions on the name's row (GitHub, LinkedIn, Résumé, Email Peter, all 44 px), the role line under both. */
 @media (min-width: 900px) {
   .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; }
@@ -200,14 +204,9 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 @media (max-width: 899px) {
   .proof-list { gap: 10px; }
 }
-/* Desktop: the outcome lines under the header, then the Ask panes, which fill the rest of the view. Before the first
-   question they take only the room their content needs (never more than the view), and the judge panel ends close
-   under its links. */
+/* Desktop, in a thread: the Ask panes fill the view under the header. */
 @media (min-width: 900px) {
   .view-ask > .panes { flex: 1 1 auto; }
-  body:not(.has-runs):not(.chips-compact) .view-ask > .panes:has(#runs:not([hidden]) > #empty) { flex: 0 1 auto; }
-  body:not(.has-runs):not(.chips-compact) #runs:has(> #empty) { padding-bottom: 6px; }
-  body:not(.has-runs):not(.chips-compact) #empty { padding-bottom: 4px; }
 }
 
 /* views (hash routes) */
@@ -317,8 +316,6 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 
 /* ---------- ask box (the first action) ---------- */
 .ask-top { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); flex: none; }
-.ask-h { margin: 0; font: 500 var(--fs-5) var(--display); letter-spacing: -.01em; }
-.ask-sub { margin: 4px 0 14px; color: var(--text-2); font-size: var(--fs-3); }
 /* The ask box keeps one layout until the first question finishes: chips never move under a pointer mid-click. */
 .messages { scroll-margin-top: 12px; }
 .msg { scroll-margin: 12px 0; }
@@ -361,21 +358,94 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
     scroll-snap-type: x mandatory; scroll-padding-inline: 2px;
     mask-image: linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
   .chips-compact .chip { flex: none; scroll-snap-align: start; white-space: nowrap; min-height: 32px; }
-  /* Once there's a thread, the chat gets the room: the title is read out but not shown (the thread says what the pane
-     is), no subtitle (the answer's header says it was checked), less padding. */
   .chips-compact .ask-top { padding-top: 14px; }
-  .chips-compact .ask-h { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .chips-compact .ask-sub { display: none; }
-  /* the row speaks for itself: its label stays the chips' accessible name */
-  .chips-compact .try-label { display: none; }
   .chips-compact .try { margin-top: 8px; }
 }
 .chips-compact .chips::after { content: ""; flex: 0 0 var(--chip-tail, 0px); }
 .chips-compact .chips.fade-l { scroll-padding-left: var(--fl); }
 .messages { padding: 14px 20px 12px; }
 .messages:empty { display: none; }
-/* Before the first question the chat pane is as tall as its content; if a short window cuts it off, it scrolls. */
-@media (min-width: 900px) { .panes > .chat:has(> .messages:empty) { align-self: start; max-height: 100%; overflow-y: auto; } }
+/* The chips' label stays their accessible name; the questions speak for themselves. */
+.try-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Ask before a thread: one calm, centered column (js/ask.js syncThread sets body.in-thread) ----------
+   The name and one role line, the Ask box, "See how" (the judge's map, a disclosure), three suggested questions with
+   "More questions", and the Watch card. No panes, no second title: the header keeps only its logo and actions here. */
+.intro-id, .judge-line { display: none; }
+body:not(.in-thread) .intro-id { display: block; margin: 0 0 30px; }
+.intro-name { margin: 0; font: 400 clamp(56px, 5.2vw, 76px)/.95 "Bebas Neue", var(--display); letter-spacing: .07em; word-spacing: .14em; color: #24262b; margin-right: -.07em; }
+.intro-role { margin: 12px 0 0; font-size: var(--fs-4); color: var(--text-2); text-wrap: balance; }
+body:not(.in-thread) .view-ask { overflow-y: auto; }
+body:not(.in-thread) .view-ask > .panes { display: block; flex: none; width: 100%; max-width: 680px; margin: auto; padding: 8px 0 28px; }
+body:not(.in-thread) .pane.trace { display: none; }
+body:not(.in-thread) .pane.chat { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+body:not(.in-thread) .ask-top { padding: 0; border: 0; text-align: center; }
+body:not(.in-thread) .ask input { height: 60px; padding: 0 20px; border-radius: 18px; font-size: 17px; }
+body:not(.in-thread) .ask .btn { height: 60px; padding: 0 28px; }
+body:not(.in-thread) .judge-line { display: block; margin: 16px 0 0; font-size: var(--fs-3); color: var(--text-2); }
+.see-how { gap: .3em; padding-block: 6px; margin-block: -6px; font-weight: 500; }
+body:not(.in-thread) .fine { margin: 6px 0 0; font-size: var(--fs-1); }
+body:not(.in-thread) .api-offline-note { text-align: left; }
+body:not(.in-thread) .try { margin-top: 32px; align-items: center; gap: 10px; }
+body:not(.in-thread) .chips { justify-content: center; }
+body:not(.in-thread) #chips:not(.show-all) .chip-extra { display: none; }
+/* A short cue from the recorded answer, after its question: the intro only. */
+.chip-cue { color: var(--muted); font-weight: 400; }
+.chip-cue::before { content: "·"; margin: 0 7px 0 6px; }
+.in-thread .chip-cue { display: none; }
+.more-q { min-height: 32px; padding: 4px 6px; border: 0; background: none; font: 500 var(--fs-2) var(--font); color: var(--blue-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.in-thread .more-q { display: none; }
+body:not(.in-thread) .cta-home .eval-cta { margin-top: 24px; }
+/* "See how": the judge's map, opened in place under its line; ✕ or Esc closes it. */
+.how-panel { position: relative; margin: 16px 0 0; padding: 20px 22px 16px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); animation: how-in .2s cubic-bezier(.2, .8, .3, 1); }
+.in-thread .how-panel { display: none; }
+@keyframes how-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .how-panel { animation: none; } }
+.how-panel .site-map .sm-h { padding-right: 40px; }
+.how-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.how-close:hover { background: var(--card-2); color: var(--text); }
+.how-close svg { width: 18px; height: 18px; }
+/* The header on Ask before a thread: the column carries the name, so the header's name and role line are only read
+   out, and its logo and actions stay. */
+body:not(.in-thread)[data-route="ask"] .head :is(.name, .role) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 899px) {
+  /* phones: a suggested question's cue goes under it, so neither wraps mid-phrase */
+  body:not(.in-thread) .chip { border-radius: 22px; padding-block: 7px; }
+  body:not(.in-thread) .chip-t { display: flex; flex-direction: column; gap: 1px; }
+  body:not(.in-thread) .chip-cue { font-size: var(--fs-1); }
+  body:not(.in-thread) .chip-cue::before { content: none; }
+  body:not(.in-thread) .view-ask > .panes { padding: 18px 4px 8px; }
+  body:not(.in-thread) .intro-id { margin-bottom: 24px; }
+  .intro-name { font-size: 54px; }
+  .intro-role { margin-top: 10px; font-size: var(--fs-3); }
+  body:not(.in-thread) .ask input { height: 56px; padding: 0 16px; font-size: var(--fs-4); }
+  body:not(.in-thread) .ask .btn { height: 56px; padding: 0 22px; }
+  body:not(.in-thread) .try { margin-top: 26px; }
+  .how-panel { padding: 18px 14px 10px; }
+  .how-close { top: 6px; right: 6px; width: var(--tap); height: var(--tap); }
+  .more-q { min-height: var(--tap); }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  /* short desktop windows (1280×720): a tighter rhythm, so the whole column stays in view */
+  body:not(.in-thread) .view-ask > .panes { padding-block: 0 12px; }
+  body:not(.in-thread) .intro-id { margin-bottom: 18px; }
+  .intro-name { font-size: 58px; }
+  .intro-role { margin-top: 8px; }
+  body:not(.in-thread) .ask input, body:not(.in-thread) .ask .btn { height: 56px; }
+  body:not(.in-thread) .try { margin-top: 20px; gap: 8px; }
+  body:not(.in-thread) .cta-home .eval-cta { margin-top: 14px; }
+}
+@media (max-width: 899px) and (max-height: 780px) {
+  /* short phones: a tighter rhythm, so the Watch card is still in view above the tab bar */
+  body:not(.in-thread) .view-ask > .panes { padding-top: 6px; }
+  body:not(.in-thread) .intro-id { margin-bottom: 12px; }
+  .intro-name { font-size: 42px; }
+  .intro-role { margin-top: 6px; }
+  body:not(.in-thread) .judge-line { margin-top: 6px; }
+  body:not(.in-thread) .fine { margin-top: 0; }
+  body:not(.in-thread) .try { margin-top: 10px; }
+  body:not(.in-thread) .cta-home .eval-cta { margin-top: 10px; }
+}
 
 /* ---------- trace: empty ---------- */
 /* Before any run the right panel is the judge ("Every answer is fact-checked", js/site-map.js) on white, with no tabs:
@@ -484,42 +554,6 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   .how { padding-bottom: 0; }
   .runs:has(> .empty:last-child) { padding-bottom: 8px; }
   .runs > .empty:last-child > :last-child { margin-bottom: 0; }
-}
-
-/* ---------- outcome lines (js/resume.js renderProofStrip): four lines from data/resume.json, under the header ----------
-   Desktop: in the header under its role line, two columns, each line with Peter's part in grey under it (the role line
-   is the header's own and Résumé sits beside Email Peter, so the card's copies hide). Phones: a card. */
-.view-ask > .pstrip-m { flex: none; margin: -6px 0 12px; padding: 0; }
-.pstrip-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 6px 40px; }
-.pstrip-items li { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.pstrip-line { font: 600 var(--fs-2)/1.4 var(--font); color: var(--text); }
-.pstrip-who { font-size: var(--fs-1); line-height: 1.3; color: var(--muted); }
-.pstrip-list .skel { min-height: 70px; }
-.pstrip .pstrip-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
-.pstrip-foot .btn { gap: 8px; text-decoration: none; color: var(--primary-text); }
-.pstrip-foot svg { width: 16px; height: 16px; }
-.pstrip-foot .btn-icon { color: var(--text); }
-.pstrip-foot .btn-icon svg { width: 20px; height: 20px; }
-/* GitHub and LinkedIn beside the résumé button only where the header hides them (phones under 640 px) */
-@media (min-width: 640px) { .pstrip-social { display: none; } }
-/* …on one row with it, even at 360 px in a wide font */
-@media (max-width: 639px) { .pstrip .pstrip-foot { gap: 6px; } .pstrip-foot .btn.primary { padding-inline: 11px; } }
-.pstrip .pstrip-role { margin: 0 0 10px; font-size: var(--fs-3); color: var(--text-2); text-wrap: balance; }
-@media (min-width: 900px) {
-  body[data-route="ask"] .head { margin-bottom: 14px; }
-  .view-ask > .pstrip-m.card { background: none; border: 0; border-radius: 0; box-shadow: none; }
-  .pstrip-m .pstrip-role, .pstrip-m .pstrip-foot { display: none; }
-}
-@media (max-width: 899px) {
-  .view-ask > .pstrip-m { margin: 0 0 12px; padding: 12px 14px 14px; }
-  .pstrip .pstrip-role { font-size: var(--fs-2); }
-  /* Phones: the lines stack in one column, each with Peter's part on its own line under it. */
-  .pstrip-items { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .pstrip-items li { gap: 1px; line-height: 1.28; }
-  .pstrip-line { font: 600 var(--fs-3)/1.3 var(--display); letter-spacing: -.005em; text-wrap: pretty; }
-  .pstrip-who { margin-top: 0; font-size: var(--fs-1); }
-  .pstrip-list .skel { min-height: 84px; }
-  .pstrip .pstrip-foot { margin-top: 12px; }
 }
 
 /* ---------- trace: run card ---------- */
@@ -679,8 +713,6 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .name .aka { font-size: var(--fs-2); }
   .head-r { padding: 0; }
   .head-r .btn { height: 30px; padding: 0 10px; font-size: var(--fs-1); }
-  .head-r .btn-mail.primary { background: var(--card); border-color: var(--line-2); color: var(--text); box-shadow: none; }
-  .head-r .btn-mail.primary svg { color: var(--blue-ink); }
   .ask-top { padding: 16px 14px 14px; }
   .try { flex-direction: column; gap: 6px; }
   .try-label { padding-top: 0; }
@@ -1177,6 +1209,8 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 .btn-mail svg { width: 16px; height: 16px; color: var(--blue-ink); }
 .btn-mail.primary svg { color: currentColor; }
 .foot { flex: none; margin: 10px 2px 0; font-size: var(--fs-1); color: var(--muted); }
+.foot-m { display: none; }
+@media (max-width: 639px) { .foot-m { display: inline; } }
 .cdlg { position: relative; width: min(520px, calc(100vw - 32px)); padding: 22px 24px 20px; }
 .cdlg h2 { padding-right: 32px; }
 .cdlg h2:focus { outline: none; }
@@ -1530,7 +1564,6 @@ table.exp small { color: var(--muted); }
 /* aria-disabled while the visitor's own answer streams: still focusable, a click does nothing */
 .eval-cta[aria-disabled="true"] { cursor: default; color: var(--muted); background: var(--card); }
 .eval-cta[aria-disabled="true"] .eval-cta-ic { color: var(--muted); }
-.sm-cta-slot .eval-cta { margin-top: 12px; }
 @media (min-width: 900px) { .chips-compact .cta-home .eval-cta { margin-top: 10px; } }
 /* Once there's a thread the card collapses into a pill at the end of the chips' row (js/ask.js placeCta): the chip's
    look with the play icon, its title only (the sub-line stays its description), a 44 px hit area. */
@@ -1552,8 +1585,6 @@ table.exp small { color: var(--muted); }
   .chips-compact .try { gap: 8px; }
 }
 @media (max-width: 899px) { .eval-cta.is-pill { min-height: var(--tap); } .eval-cta.is-pill .eval-cta-title { white-space: normal; } }
-/* Desktop, before the judge panel is drawn: not shown yet, so the card doesn't jump from the chat to the panel. */
-@media (min-width: 900px) { body:not(.cta-placed) .cta-home { display: none; } }
 /* On phones the play icon and the title share the first row and the sub-line takes the card's full width, at most two lines. */
 @media (max-width: 480px) {
   .eval-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; margin-top: 12px; padding: 10px 12px; }

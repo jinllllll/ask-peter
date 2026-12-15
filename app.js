@@ -2,7 +2,6 @@ import './contact.js';
 import { $, html, WIDE, getJson, S } from './js/core.js';
 import { route } from './js/router.js';
 import { applyPrefill } from './js/ask-prefill.js';
-import { renderProofStrip } from './js/resume.js';
 
 // Canonical host: send www.peterjin.dev to the apex (SWA config has no host-based redirect rules).
 if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin.dev' + location.pathname + location.search + location.hash);
@@ -17,11 +16,11 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   defenses.js      which defense layer fired in a run
  *   system-card.js   the System card
  *   proof.js         "Built like production": proof points on the System card (lines in proof-lines.js)
- *   site-map.js      the You → Agent → Judge → Answer map: in Ask's right panel before any question ("Every answer is
- *                    fact-checked", with the judge's checks) and on the System card, from data/site_map.json (its pure
- *                    parts: site-map-model.js)
- *   resume.js        Résumé (and its one-page print/PDF layout), Timeline and the outcome lines on Ask
- *   resume-facts.js  the facts those quote from data/resume.json (the outcome lines, the Timeline's year range)
+ *   site-map.js      the You → Agent → Judge → Answer map: on Ask ("Every answer is fact-checked", with the judge's
+ *                    checks) behind "See how" and in the trace pane's empty state, and on the System card, from
+ *                    data/site_map.json (its pure parts: site-map-model.js)
+ *   resume.js        Résumé (and its one-page print/PDF layout) and Timeline
+ *   resume-facts.js  the facts those quote from data/resume.json (the outcome lines on og.png, the Timeline's year range)
  *   router.js        hash routes
  *   ask-prefill.js   #/?q= links that put a question in the Ask box (never sent)
  *   followups.js     next steps under a released answer: follow-up questions and "Talk to Peter about this"
@@ -69,14 +68,11 @@ window.addEventListener('hashchange', applyPrefill);
 async function init() {
   route();
   applyPrefill();
-  renderProofStrip();
-  // "Every answer is fact-checked" (the map and the judge's checks) in the right panel before any question: its data and
-  // the System card's only, no API.
+  // "Every answer is fact-checked" (the map and the judge's checks) in the trace pane's empty state: its data and the
+  // System card's only, no API. The intro's "See how" draws its own copy when first opened (js/ask.js).
   import('./js/site-map.js').then(m => m.renderSiteMap($('#site-map'), { where: 'ask' }), () => {
     const el = $('#site-map');
     if (el) el.innerHTML = html`<p class="sm-fallback">Pick a question to see its trace here.</p>`;
-    document.body.dataset.siteMap = 'failed';
-    document.dispatchEvent(new CustomEvent('sitemap:ask'));
   });
   // The question box works straight away; nothing below blocks it.
   if (WIDE.matches && document.body.dataset.route === 'ask' && location.hash !== '#/judge' && !location.hash.startsWith('#/mock/') && document.activeElement === document.body) $('#q').focus({ preventScroll: true });
