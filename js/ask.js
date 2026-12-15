@@ -694,13 +694,23 @@ export function countContactClick(run, topic) {
 /* ---------------- playback ---------------- */
 
 // A newer question always wins: starting a run cancels the one that's playing, so nothing ever blocks the visitor.
+// The replaced run leaves right here, before the new question's messages go in and scroll into view. Its own code
+// only notices it's stale at its next await (a replay step can sleep for seconds), and removing its question and answer
+// then would pull everything under them up by their height: on a phone the new answer jumped off the top of the
+// screen. What it does when it notices (dropRun again, keepOrDrop) is then a no-op on the chat. An "Ask next" owner
+// (run.keep) stays, and a live run the visitor stopped keeps its "Stopped." line (playLive).
 let playGen = 0;
 let liveAbort = null;
+let inFlight = null;
 function cancelCurrent() {
   playGen++;
   liveAbort?.abort('replaced');
   liveAbort = null;
+  const prev = inFlight;
+  inFlight = null;
+  if (prev && !prev.keep && !prev.stopped) dropRun(prev);
 }
+const settled = run => { if (inFlight === run) inFlight = null; };
 
 // Controls stay focusable while a run streams (disabling them would drop keyboard focus).
 function setBusy(on) {
@@ -829,6 +839,7 @@ async function playRecorded(t) {
   const stale = () => gen !== playGen;
   setBusy(true);
   const run = { ...structuredClone(t), mode: 'recorded', id: `${t.id}_${String(++runSeq).padStart(2, '0')}`, sourceId: t.id, events: [] };
+  inFlight = run;
   // Settles once the recording has loaded and its answer shows (true), or when it can't (false): js/ask.js openRunView.
   let loaded;
   run.loaded = new Promise(r => { loaded = r; });
@@ -839,6 +850,7 @@ async function playRecorded(t) {
     loaded(false);
     if (stale()) { dropRun(run); return; }
     run.failed = true;
+    settled(run);
     stopRun(card, "couldn't load the recording");
     agentMsg.querySelector('.body').innerHTML = html`<p>Couldn't load this recorded run right now.</p>`;
     if (activeTab() === 'calibration' && selectedId === run.id) renderJudgeChecks();
@@ -871,6 +883,7 @@ async function playRecorded(t) {
     if (ev.type === 'answer' && gateVerdict(judge) === 'withheld') tuckWithheldDraft(run);
   }
   if (stale()) return keepOrDrop(run, card, []);
+  settled(run);
   finishRun(card, run);
   setBusy(false);
 }
@@ -993,6 +1006,7 @@ export async function playLive(question, opts = {}) {
   setBusy(true);
   liveSignal(gen);
   const run = { id: 'live_' + Date.now().toString(36), question, mode: 'live', events: [], attack: opts.attack || null };
+  inFlight = run;
   const agentMsg = startChat(run);
   const card = openCard(run);
   let waiting = addWaiting(card, 'connecting to the live agent…');
@@ -1072,6 +1086,7 @@ export async function playLive(question, opts = {}) {
   } finally {
     clearTimeout(timer);
     clearInterval(clock);
+    settled(run);
     if (gen === playGen) { setBusy(false); liveAbort = null; }
     if (liveGen === gen) liveSignal(0);
   }

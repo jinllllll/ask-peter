@@ -220,9 +220,8 @@ def main_pass(b, base, name, vw, vh):
     check(c['tag'] == 'BUTTON' and c['title'] == CTA_TITLE and c['sub'] == CTA_SUB and not c['hidden'], f'{name}: the card reads "▶ {CTA_TITLE}" with its sub-line ({c["title"]} / {c["sub"]})')
     check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and pg.locator(CTA).count() == 1 and c['desc'] == [CTA_SUB],
           f'{name}: one entry point: one button named by its title and described by its sub-line ({c["desc"]})')
-    # Wholly in view above the tab bar at 1440 and 390; on a short 360×740 phone (taller fonts wrap the role line) at
-    # least its title row is.
-    seen = c['inView'] if name != '360' else c['top'] >= 0 and c['top'] + 48 <= c['port']
+    # Wholly in view above the tab bar.
+    seen = c['inView']
     check(c['where'] == 'chat' and c['afterTry'] and c['top'] >= c['tryBottom'] - 0.5 and not c['inChips'] and seen,
           f'{name}: before any thread the card sits right below the suggested questions, in view ({c["tryBottom"]:.0f} ≤ {c["top"]:.0f}, bottom {c["bottom"]:.0f} ≤ {c["port"]:.0f})')
     check(abs(c['w'] - c['inner']) <= 1 and c['h'] >= (44 if mobile else 56) and c['border'] != '0px' and c['lines'] <= 2,
