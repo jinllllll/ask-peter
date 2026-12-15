@@ -6,8 +6,8 @@ tests/fixtures/mock/judge-wrong-take3.json by intercepting data/mock/index.json,
 
 At 1440, 390 and 360 px:
 - the "▶ Watch an AI recruiter interview my AI" card, with "Live: it asks, my AI answers, the judge checks each turn ·
-  about 1 min" under it: on desktop, before any run, in the "Every answer is fact-checked" panel between the judge's
-  checks and the proof line; on phones right after the "Try one" chips. Before any thread it's at least as big as the
+  about 1 min" under it: before any thread, in the Ask page's centered column right below the suggested questions (and
+  "More questions"), on desktop and phones. Before any thread it's at least as big as the
   card before PR BB: the full width of its column, outlined, at least 56 px tall (44 on phones),
   the play-icon circle, a 16 px semibold title and a 13 px grey sub-line (at most 2 lines on phones), the whole card one
   button named by its title and described by its sub-line; it's for the Ask interview (index.json "ask": judge-wrong),
@@ -155,6 +155,8 @@ CARD = """() => { const c = document.getElementById('eval-cta'), s = c.querySele
     lines: Math.round(s.getBoundingClientRect().height / lh), clamped: s.scrollHeight > s.clientHeight + 1,
     titleFont: [getComputedStyle(t).fontSize, getComputedStyle(t).fontWeight], subFont: [getComputedStyle(s).fontSize, getComputedStyle(s).color],
     icon: [Math.round(ic.width), Math.round(ic.height), getComputedStyle(c.querySelector('.eval-cta-ic')).borderRadius],
+    port: innerHeight - (matchMedia('(max-width: 899px)').matches ? document.querySelector('.rail').getBoundingClientRect().height : 0),
+    inView: r.top >= 0 && r.bottom <= innerHeight - (matchMedia('(max-width: 899px)').matches ? document.querySelector('.rail').getBoundingClientRect().height : 0) + 0.5,
     title: c.querySelector('.eval-cta-title').textContent, sub: s.textContent.replace(/\\s+/g, ' ').trim(),
     desc: (c.getAttribute('aria-describedby') || '').split(' ').map(id => document.getElementById(id)?.textContent.replace(/\\s+/g, ' ').trim()),
     border: getComputedStyle(c).borderTopWidth, tag: c.tagName, inChips: !!c.closest('#chips'), hidden: c.hidden,
@@ -218,10 +220,11 @@ def main_pass(b, base, name, vw, vh):
     check(c['tag'] == 'BUTTON' and c['title'] == CTA_TITLE and c['sub'] == CTA_SUB and not c['hidden'], f'{name}: the card reads "▶ {CTA_TITLE}" with its sub-line ({c["title"]} / {c["sub"]})')
     check(pg.get_by_role('button', name=CTA_TITLE, exact=True).count() == 1 and pg.locator(CTA).count() == 1 and c['desc'] == [CTA_SUB],
           f'{name}: one entry point: one button named by its title and described by its sub-line ({c["desc"]})')
-    if mobile:
-        check(c['where'] == 'chat' and c['afterTry'] and c['top'] >= c['tryBottom'] - 0.5 and not c['inChips'], f'{name}: on a phone the card sits right after the "Try one" chips ({c["tryBottom"]:.0f} ≤ {c["top"]:.0f})')
-    else:
-        check(c['where'] == 'panel' and c['betweenChecksAndProof'], f'{name}: before any run the card is in the judge panel, under the checks and above the proof line ({c["where"]})')
+    # Wholly in view above the tab bar at 1440 and 390; on a short 360×740 phone (taller fonts wrap the role line) at
+    # least its title row is.
+    seen = c['inView'] if name != '360' else c['top'] >= 0 and c['top'] + 48 <= c['port']
+    check(c['where'] == 'chat' and c['afterTry'] and c['top'] >= c['tryBottom'] - 0.5 and not c['inChips'] and seen,
+          f'{name}: before any thread the card sits right below the suggested questions, in view ({c["tryBottom"]:.0f} ≤ {c["top"]:.0f}, bottom {c["bottom"]:.0f} ≤ {c["port"]:.0f})')
     check(abs(c['w'] - c['inner']) <= 1 and c['h'] >= (44 if mobile else 56) and c['border'] != '0px' and c['lines'] <= 2,
           f'{name}: a full-size card: the full width of its column ({c["w"]:.0f}/{c["inner"]:.0f} px), outlined, {c["h"]:.0f} px tall, sub-line {c["lines"]} line(s){" (clamped)" if c["clamped"] else ""}')
     check(c['titleFont'] == ['16px', '600'] and c['subFont'][0] == '13px' and c['subFont'][1] != 'rgb(15, 17, 21)' and c['icon'][0] >= 28 and c['icon'][0] == c['icon'][1] and c['icon'][2] == '50%',

@@ -13,8 +13,8 @@ On the header, "(Peng Jin)" stays on the name's line.
 Beat the Judge (1280, 390 and 360 px): the card keeps one height through a whole round (draft, verdict, next draft,
 end screen).
 
-Suggested-question chips (390 and 360 px): before the first question they wrap, every chip fully on screen; after the
-first answer they're one row, and a chip past the screen edge is only allowed with a scroll cue (edge fade and
+Suggested-question chips (390 and 360 px): before the first question they wrap, every chip fully on screen; once the
+thread opens they're one row, and a chip past the screen edge is only allowed with a scroll cue (edge fade and
 scroll-snap). In that row the first chip in view always starts inside the screen: after the first answer, after
 picking chips further along, and after a swipe.
 
@@ -23,34 +23,41 @@ judge version and run date; the pass rate isn't repeated as a section verdict; a
 question-clustered interval, and a tap on a jargon term (κ) shows what it means without opening the section whose
 title holds it.
 
-The right panel before any question ("Every answer is fact-checked": the map, the judge's four checks and the proof
-line, with the Watch card under the checks), at 1440×900, 1280×720, 1024×768, 900×700, 899×700, 390×844 and 360×740: no tabs until there's a run; the map's
-four boxes on one row inside the panel (no wrap at 360 px); on desktop the page never scrolls and the panel fits without
-scrolling, giving way in order on a short one (tighter spacing, then no captions, then no links row, then no day-job
-line; a sweep of shorter panels at 1280 px exercises each step); at 1440×900 and 1280×720 the heading, the map, the 4
-checks, the Watch card and the proof line ("N of M planted lies got through", N and M from data/system_card.json) are all
-in view, and so is the whole chat pane; on phones nothing is hidden and every map target is 44 px tall; a
-"·" in its links row shows only between links on one line. The outcome lines sit in the header on desktop, two columns.
-After an answer the tabs are back and the panes fill the rest of the view. On phones the panel ends within 24 px of the
-map's links. With the API down (its offline note in the chat pane) at 1280×720 the Watch card is still in view.
+Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360×740): one centered column, at most 720 px
+wide: the column's "Peter Jin" is the only visible name (the header's is only read out), the role line "AI evaluation
+tech lead at Microsoft Copilot Studio", the Ask box ("Ask my AI about my work…", 56 px or taller), "A second AI checks
+each answer. See how →", three suggested questions and "More questions", and the full-width Watch card under them; no
+judge pane, tabs, map or outcome lines; on desktop all of it in view with the page unscrolled; on phones all of it above
+the tab bar (on a 360×740 phone at least the Watch card's title row). "More questions" (390) shows all five, focusing
+the first new one, still the intro.
+
+"See how" (1440×900, 1280×720, 390×844, 360×740): Enter opens the judge's map in the column ("Every answer is
+fact-checked", four boxes on one row inside the panel, the 4 checks from data/system_card.json, the proof line "N of M
+planted lies got through · System card →"), in view, with no second Watch control and 44 px targets on phones; Esc
+(from the button, from inside, or while typing in the Ask box) and ✕ close it, focus going back to "See how" (or staying
+in the Ask box); the draft is kept and nothing is sent. Its "You" box focuses the Ask box and "Answer" replays a recorded
+run in the thread. With reduced motion it opens without an animation.
+
+The thread (1440×900, 1280×720, 390×844, 360×740): a chip switches at once to the chat and the judge/trace panes: at the
+answer's first paint, while the recording still replays, the chips are one row with the Watch pill at its end, the
+intro is gone, and on desktop the answer area is at least 450 px at 1440×900 (on phones the answer is on screen). After
+the replay the tabs show, the panes fill the view, the answer area is still at least 450 px, a chip row that runs past
+its end fades there (and at its left once scrolled), and at 1280×720 the answer card and its meta line sit inside the
+pane's padding. Back from the Judge Lab the thread is as it was. A typed question opens the thread before any answer;
+#/?q= fills the box and keeps the intro; #/mock/<slug> opens in the thread.
 
 Header (desktop, every route, 1280 and 1440 px): GitHub and LinkedIn as 44 px logo buttons (aria-label and title), then
-Résumé and Email Peter, all one height and on the name's row, nothing under them. Phones keep name + Email Peter, and
-GitHub, LinkedIn and the résumé are in the Ask page's hero card.
+Résumé and Email Peter, all one height and on the name's row (one row on Ask before a thread), nothing under them.
+Phones keep name + Email Peter, and GitHub, LinkedIn and the résumé are in the footer.
 
 Wide screens (1920×1080, 2560×1440): the frame is at most 1600 px wide, centered (equal margins ±2 px), and the page
 doesn't scroll.
-
-After a chip (desktop): the answer area (the chat's messages region) is at least 450 px tall at 1440×900; at 1280×720
-the answer card's right edge and, scrolled to its end, its meta line sit inside the pane's padding. The one-row chips
-fade at the right while there are more chips that way, and at the left once scrolled; the Watch card is a pill at the
-end of the row.
 
 The rail's current item (1440 and 390 px) is marked by a straight 3 px bar clear of its rounded corners (left on
 desktop, bottom on phones), never an inset border that curves into a bracket.
 
 Pages (Judge Lab, Résumé, Timeline, System card) at 1440, 1280 and 2560 px: the page card's left edge is Ask's content
-edge (±2 px), and it keeps its 880 px max width.
+edge in the thread (±2 px), and it keeps its 880 px max width.
 
 Claim popups on phones: a tap on another part of the page, or a scroll, closes a claim's source popup.
 
@@ -61,6 +68,7 @@ import json, os, sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('BASE', 'http://localhost:4280/')
+SHOTS = os.environ.get('SHOTS')
 ROUTES = ['#/', '#/lab', '#/resume', '#/timeline', '#/system-card', '#/compare']
 TAP_ROUTES = ROUTES + ['#/fit']
 failures = []
@@ -73,14 +81,14 @@ MEASURE = """() => {
   const vis = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
   const hit = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
-  const name = document.querySelector('.name-main');
-  const left = ['.head-l .logo-sm', '.name-main', '.name .aka'].map(s => document.querySelector(s)).filter(vis);
+  const name = document.querySelector('.name-main'), shown = document.querySelector('.head .name').getBoundingClientRect().width > 2;
+  const left = ['.head-l .logo-sm', '.name-main', '.name .aka'].map(s => document.querySelector(s)).filter(e => vis(e) && (shown || !e.closest('.name')));
   const btns = [...document.querySelectorAll('.head-r > *')].filter(vis);
-  const lines = name.getClientRects().length === 1 && name.getBoundingClientRect().height < 1.5 * parseFloat(getComputedStyle(name).fontSize);
+  const lines = !shown || name.getClientRects().length === 1 && name.getBoundingClientRect().height < 1.5 * parseFloat(getComputedStyle(name).fontSize);
   const overlaps = [];
   for (const b of btns) for (const l of left) if (hit(box(b), box(l))) overlaps.push(`${b.textContent.trim().slice(0, 12)} over ${l.className}`);
   const off = btns.filter(b => { const r = box(b); return r.l < 0 || r.r > innerWidth; }).map(b => b.textContent.trim().slice(0, 12));
-  return { lines, overlaps, off, buttons: btns.length, wide: document.documentElement.scrollWidth, head: Math.round(document.querySelector('.head').getBoundingClientRect().height) };
+  return { lines, shown, overlaps, off, buttons: btns.length, wide: document.documentElement.scrollWidth, head: Math.round(document.querySelector('.head').getBoundingClientRect().height) };
 }"""
 
 # Every visible link and button whose hit box (its border box: padding counts, as it does for taps) is under 44 px tall.
@@ -92,7 +100,7 @@ TAPS = """() => {
 }"""
 # "(Peng Jin)" sits on the name's line: its top within a few px of the name's, not wrapped under it.
 AKA = """() => { const n = document.querySelector('.name-main').getBoundingClientRect(), a = document.querySelector('.name .aka').getBoundingClientRect();
-  return { same: a.top < n.bottom - 4 && a.left >= n.right - 1, n: Math.round(n.top), a: Math.round(a.top) }; }"""
+  return { same: document.querySelector('.head .name').getBoundingClientRect().width <= 2 || a.top < n.bottom - 4 && a.left >= n.right - 1, n: Math.round(n.top), a: Math.round(a.top) }; }"""
 
 # The first chip in view (the leftmost one that shows at all) starts inside the screen and the row: none is cut off
 # on the left.
@@ -121,7 +129,7 @@ RAIL_PADS = """() => [...document.querySelectorAll('.rail-item')].filter(e => e.
 })"""
 # The map's links row ("Fit check → · Incidents → · System card →"): a "·" shows only between links on one line.
 SEP = """() => {
-  const p = document.querySelector('#site-map .sm-links');
+  const p = document.querySelector('#how-map .sm-links');
   if (!p || !p.offsetParent) return { ok: false, missing: true };
   const bad = [...p.querySelectorAll('.sm-dot')].filter(s => {
     const wrapped = s.nextElementSibling.getBoundingClientRect().top > s.previousElementSibling.getBoundingClientRect().top + 2;
@@ -130,52 +138,60 @@ SEP = """() => {
   return { ok: !bad.length, bad: bad.length };
 }"""
 
-# The right panel before any question ("Every answer is fact-checked", js/site-map.js): the map's four boxes on one row,
-# nothing past the panel. Desktop: the page never scrolls and the panel fits without scrolling, giving way one step at a
-# time on a short one (tighter spacing, then no captions, then no links row, then no day-job line), and only as far as
-# it must. Where even the checks above them overflow the panel (900 × 700), every step is taken and the rest is in the
-# panel's scroll. Phones: every map target is 44 px tall.
-FIT_STEPS = ['sm-fit-tight', 'sm-fit-caps', 'sm-fit-links', 'sm-fit-job']
-MAP = """() => {
-  const runs = document.getElementById('runs'), empty = document.getElementById('empty'), map = document.querySelector('#site-map .site-map');
-  if (!map) return null;
-  const rb = runs.getBoundingClientRect(), boxes = [...map.querySelectorAll('.sm-box')].map(b => b.getBoundingClientRect());
-  const shown = [...map.querySelectorAll('.sm-h, .sm-flow, .sm-cap, .sm-checks, .sm-cta-slot .eval-cta, .sm-proof, .sm-job, .sm-links')].filter(e => e.getClientRects().length);
-  const bottom = Math.max(...shown.map(e => e.getBoundingClientRect().bottom));
-  const targets = [...map.querySelectorAll('a[href], button')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height * 10) / 10);
-  return { steps: FIT.filter(c => empty.classList.contains(c)), rows: new Set(boxes.map(b => Math.round(b.top))).size, n: boxes.length,
-           inside: boxes.every(b => b.left >= rb.left - 0.5 && b.right <= rb.right + 0.5), bottom: Math.round(bottom), panel: Math.round(rb.bottom),
-           fits: bottom <= rb.bottom + 0.5 && runs.scrollTop === 0, reach: runs.scrollHeight >= bottom - rb.top + runs.scrollTop - 0.5,
-           page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth, targets,
-           under: Math.round(document.querySelector('.pane.trace').getBoundingClientRect().bottom - map.querySelector('.sm-links').getBoundingClientRect().bottom),
-           tabs: !!document.querySelector('.pane.trace .pane-head')?.getClientRects().length, view: Math.round(document.getElementById('view-ask').getBoundingClientRect().bottom) };
-}""".replace('FIT.', json.dumps(FIT_STEPS) + '.')
-# Desktop: the Ask panes and the view they sit in (after a first answer the panes fill the rest of the view, under the
-# outcome lines), and whether the tabs show.
-PANES = """() => { const p = document.querySelector('.view-ask > .panes').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect();
-  return { bottom: Math.round(p.bottom), view: Math.round(v.bottom), top: Math.round(p.top), wins: Math.round(document.querySelector('.view-ask > .pstrip-m').getBoundingClientRect().bottom),
-           tabs: !!document.querySelector('.pane.trace .pane-head')?.getClientRects().length, page: document.scrollingElement.scrollHeight - innerHeight }; }"""
-# Desktop, before any question: what must be in view (the panel's heading, map, checks, Watch card and proof line, and
-# the whole chat pane), the room left under the lower of the two panes' content, and the outcome lines' columns.
-FOLD = """() => { const r = s => document.querySelector(s)?.getBoundingClientRect();
-  const v = r('#view-ask'), chat = document.querySelector('.pane.chat'), cta = r('#eval-cta'), c = chat.getBoundingClientRect();
-  const inView = e => e && e.top >= v.top - 0.5 && e.bottom <= v.bottom + 0.5 && e.height > 0;
-  const parts = ['#site-map .sm-h', '#site-map .sm-flow', '#site-map .sm-checks', '#site-map .sm-cta-slot #eval-cta', '#site-map .sm-proof'].map(s => [s, inView(r(s))]);
-  const t = r('.ask-top');
-  const items = [...document.querySelectorAll('.view-ask > .pstrip-m .pstrip-items li')].map(li => li.getBoundingClientRect());
-  return { parts, checks: [...document.querySelectorAll('#site-map .sm-checks li')].map(li => li.innerText.replace(/^✓\\s*/, '').trim()),
-           proof: document.querySelector('#site-map .sm-proof')?.innerText.trim(), chat: inView(t) && t.bottom <= c.bottom + 0.5 && chat.scrollTop === 0,
-           room: Math.round(v.bottom - Math.max(t.bottom, r('#site-map .sm-links').bottom)), page: document.scrollingElement.scrollHeight - innerHeight,
-           cols: new Set(items.map(b => Math.round(b.left))).size, rows: new Set(items.map(b => Math.round(b.top))).size, n: items.length,
-           winsAbove: Math.round(r('.view-ask > .pstrip-m').bottom) <= Math.round(r('.view-ask > .panes').top) };
+# Ask before a thread (styles.css body:not(.in-thread), js/ask.js syncThread): one centered column, its parts in view,
+# the column's width and margins, and the room left under its last part (the no-scroll margin).
+INTRO = """() => {
+  const vis = e => !!e && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 2;
+  const q = s => document.querySelector(s), r = s => q(s)?.getBoundingClientRect();
+  const v = r('#view-ask'), port = innerWidth < 900 ? Math.min(innerHeight, r('.rail').top) : v.bottom;
+  const inView = b => !!b && b.height > 0 && b.top >= Math.max(0, v.top) - 0.5 && b.bottom <= port + 0.5;
+  const col = r('.view-ask > .panes'), cta = q('#eval-cta'), cr = cta.getBoundingClientRect();
+  const parts = { name: r('.intro-name'), role: r('.intro-role'), input: r('#q'), seeHow: r('#see-how'), privacy: r('.fine'), chips: r('#chips'), more: r('#more-q'), watch: cr };
+  return { names: [...document.querySelectorAll('.name-main, .intro-name')].filter(e => vis(e) && (e.closest('.head .name')?.getBoundingClientRect().width ?? 3) > 2).map(e => e.className),
+           role: q('.intro-role').innerText.trim(), placeholder: q('#q').placeholder, label: q('#q').labels[0]?.textContent.trim(), inputH: Math.round(r('#q').height),
+           judgeLine: q('.judge-line').textContent.replace(/\\s+/g, ' ').trim(), body: Math.round(r('.ask-top').width), seeHowH: Math.round(r('#see-how').height),
+           trace: vis(q('.pane.trace')), tabs: vis(q('.pane.trace .pane-head')), map: vis(q('#site-map')), how: vis(q('#how-panel')), thread: document.body.classList.contains('in-thread'),
+           wins: document.querySelectorAll('.pstrip, .pstrip-m, .pstrip-items').length,
+           chips: [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.dataset.chip), more: vis(q('#more-q')), moreText: q('#more-q').textContent.trim(),
+           cta: { w: Math.round(cr.width), h: Math.round(cr.height), home: !!cta.closest('#eval-cta-home'), pill: cta.classList.contains('is-pill'), below: cr.top >= r('#more-q').bottom - 0.5 },
+           seen: Object.fromEntries(Object.entries(parts).map(([k, b]) => [k, inView(b)])), watchTop: Math.round(cr.top), port: Math.round(port),
+           // the slack: the room under the column's last part and over its first (the column is centered)
+           room: Math.round(port - Math.max(...Object.values(parts).map(b => b.bottom)) + Math.min(...Object.values(parts).map(b => b.top)) - Math.max(0, v.top)),
+           col: { w: Math.round(col.width), l: Math.round(col.left - v.left), r: Math.round(v.right - col.right) },
+           page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth };
 }"""
-# With the offline note in the chat pane: the Watch card, in the judge panel, still in view.
-REACH = """() => { const v = document.getElementById('view-ask').getBoundingClientRect(), b = document.getElementById('eval-cta').getBoundingClientRect();
-  return { inView: b.top >= v.top - 0.5 && b.bottom <= v.bottom + 0.5 && b.height > 0, inPanel: !!document.getElementById('eval-cta').closest('#empty .sm-cta-slot'),
-           page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# "See how" opened: the judge's map in the column (js/site-map.js in #how-map): its four boxes on one row inside the
+# panel, what shows in view, the checks and the proof line, the targets, and no Watch card inside.
+HOWMAP = """() => {
+  const p = document.getElementById('how-panel'), pr = p.getBoundingClientRect(), map = p.querySelector('.site-map');
+  if (!map) return null;
+  const v = document.getElementById('view-ask').getBoundingClientRect(), port = innerWidth < 900 ? Math.min(innerHeight, document.querySelector('.rail').getBoundingClientRect().top) : v.bottom;
+  const boxes = [...map.querySelectorAll('.sm-box')].map(b => b.getBoundingClientRect()), flow = map.querySelector('.sm-flow').getBoundingClientRect();
+  return { n: boxes.length, rows: new Set(boxes.map(b => Math.round(b.top))).size, inside: boxes.every(b => b.left >= pr.left - 0.5 && b.right <= pr.right + 0.5),
+           h: map.querySelector('.sm-h').textContent.trim(), checks: [...map.querySelectorAll('.sm-checks li')].map(li => li.innerText.replace(/^✓\\s*/, '').trim()),
+           proof: map.querySelector('.sm-proof')?.innerText.trim(), watch: p.querySelectorAll('.eval-cta, #eval-cta').length,
+           flowInView: flow.top >= Math.max(0, v.top) - 0.5 && flow.bottom <= port + 0.5,
+           targets: [...p.querySelectorAll('a[href], button')].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().height * 10) / 10),
+           page: document.scrollingElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth };
+}"""
+# In the thread (desktop): the Ask panes and the view they sit in (the panes fill the rest of the view), and whether
+# the tabs show.
+PANES = """() => { const p = document.querySelector('.view-ask > .panes').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect();
+  return { bottom: Math.round(p.bottom), view: Math.round(v.bottom), top: Math.round(p.top), vtop: Math.round(v.top),
+           tabs: !!document.querySelector('.pane.trace .pane-head')?.getClientRects().length, page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+# The answer's first paint (while the recorded run still replays): the thread's state, the answer area and where the
+# answer sits.
+FIRST_PAINT = """() => { const m = document.getElementById('messages'), a = [...m.querySelectorAll('.msg.agent')].pop(), ar = a.getBoundingClientRect();
+  const port = innerWidth < 900 ? Math.min(innerHeight, document.querySelector('.rail').getBoundingClientRect().top) : innerHeight;
+  return { busy: document.body.classList.contains('is-busy'), thread: document.body.classList.contains('in-thread'), compact: document.body.classList.contains('chips-compact'),
+           trace: document.querySelector('.pane.trace').checkVisibility(), area: Math.round(m.getBoundingClientRect().height), text: a.innerText.trim().length,
+           pill: document.getElementById('eval-cta').classList.contains('is-pill'), answerTop: Math.round(ar.top), port: Math.round(port),
+           hidden: [...document.querySelectorAll('.intro-id, .judge-line, #more-q')].some(e => e.checkVisibility()) }; }"""
 # Desktop header: the actions on the name's row, each one height, nothing under them; the logo buttons' names.
-HEADER = """() => { const r = e => e.getBoundingClientRect(), name = r(document.querySelector('.name-main'));
+HEADER = """() => { const r = e => e.getBoundingClientRect();
+  // On Ask before a thread the header's name is only read out (the column carries it): the actions keep one row then.
   const acts = [...document.querySelectorAll('.head-r > *')].filter(e => e.getClientRects().length);
+  const name = r(r(document.querySelector('.head .name')).width > 2 ? document.querySelector('.name-main') : acts[0]);
   const bs = acts.map(r), icons = [...document.querySelectorAll('.head-r .btn-icon')];
   return { labels: acts.map(e => e.getAttribute('aria-label') || e.innerText.trim()), heights: [...new Set(bs.map(b => Math.round(b.height)))],
            row: Math.max(...bs.map(b => Math.abs((b.top + b.bottom) / 2 - (name.top + name.bottom) / 2))) <= 4,
@@ -214,97 +230,203 @@ def api_up(r):
 HERO = """() => { const n = getComputedStyle(document.querySelector('.name-main')), m = document.querySelector('.head-r .btn-mail'), s = getComputedStyle(m);
   return { size: n.fontSize, bg: s.backgroundColor, border: s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none', color: s.color }; }"""
 
-def map_fit(b):
-    card = None
-    for w, h in [(1440, 900), (1280, 720), (1024, 768), (900, 700), (899, 700), (390, 844), (360, 740)]:
-        kw = dict(viewport={'width': w, 'height': h})
-        if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
-        pg = b.new_page(**kw)
+INTRO_CHIPS = ['run_building_now', 'run_impact', 'run_eval_agents']
+ROLE_LINE = 'AI evaluation tech lead at Microsoft Copilot Studio'
+margins = {}
+
+def page(b, w, h, **extra):
+    kw = dict(viewport={'width': w, 'height': h}, **extra)
+    if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
+    return b.new_page(**kw)
+
+def ready(pg, route='#/'):
+    pg.goto(BASE + route); pg.wait_for_selector('#chips .chip'); pg.wait_for_selector('#eval-cta[data-slug]')
+    pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(500)
+
+def intro(b):
+    """Ask before a thread: one centered column, at desktop and phone sizes."""
+    for w, h in [(1440, 900), (1280, 720), (2560, 1440), (1920, 1080), (390, 844), (360, 740)]:
+        pg = page(b, w, h)
         errors = []
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.route('**/api/**', api_up)
-        pg.goto(BASE + '#/'); pg.wait_for_selector('#site-map .sm-proof'); pg.wait_for_selector('.view-ask > .pstrip-m .pstrip-items', state='attached')
-        pg.wait_for_selector('#eval-cta[data-slug]')
-        pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(600)
-        card = card or pg.evaluate("fetch('data/system_card.json').then(r => r.json())")
-        m = pg.evaluate(MAP)
-        tag = f'{w}×{h} map'
-        check(m['n'] == 4 and m['rows'] == 1 and m['inside'] and m['wide'] <= w, f'{tag}: the four boxes on one row, inside the panel ({m["rows"]} rows, page {m["wide"]} px)')
-        check(not m['tabs'], f'{tag}: no Trace / Transcript / Judge report tabs before any run')
-        if (w, h) in [(1440, 900), (1280, 720)]:
-            fo = pg.evaluate(FOLD)
-            lead = card['headline']['lead']
-            check(all(ok for _, ok in fo['parts']) and fo['page'] <= 0, f'{tag}: "Every answer is fact-checked", the map, the checks, the Watch card and the proof line are all in view, the page unscrolled {fo["parts"]}')
-            check(fo['checks'] == [c['text'] for c in card['judge']['checks']] and len(fo['checks']) == 4, f'{tag}: the judge\'s 4 checks, one line each, from the card {fo["checks"]}')
-            check(fo['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →', f'{tag}: the proof line, its numbers from data/system_card.json ({fo["proof"]!r})')
-            check(fo['chat'], f'{tag}: the whole chat pane shows, nothing cut off ({fo["room"]} px to spare under the panes\' content)')
-            check(fo['n'] == 4 and fo['cols'] == 2 and fo['rows'] == 2 and fo['winsAbove'], f'{tag}: the 4 outcome lines in the header, 2 columns × 2 rows, above the panes {fo}')
+        ready(pg)
+        m = pg.evaluate(INTRO)
+        tag = f'{w}×{h} Ask intro'
+        check(m['names'] == ['intro-name'] and m['role'] == ROLE_LINE, f'{tag}: one identity, the column\'s "Peter Jin" and its role line (the header\'s name is only read out) {m["names"]} {m["role"]!r}')
+        check(m['placeholder'] == 'Ask my AI about my work…' and m['label'] == 'Ask my AI about my work' and m['inputH'] >= 56, f'{tag}: the Ask box says "Ask my AI about my work", {m["inputH"]} px tall')
+        check(m['judgeLine'] == 'A second AI checks each answer. See how →' and m['seeHowH'] >= (44 if w < 900 else 24), f'{tag}: "A second AI checks each answer. See how →" under it ({m["seeHowH"]} px target)')
+        check(not m['trace'] and not m['tabs'] and not m['map'] and not m['how'] and not m['thread'], f'{tag}: no judge pane, no tabs and no map until a question or "See how"')
+        check(m['wins'] == 0, f'{tag}: no outcome lines (wins) on Ask')
+        check(m['chips'] == INTRO_CHIPS and m['more'] and m['moreText'] == 'More questions', f'{tag}: three suggested questions, then "More questions" {m["chips"]}')
+        c = m['cta']
+        check(c['home'] and not c['pill'] and c['below'] and c['w'] >= m['body'] - 1 and c['h'] >= 60, f'{tag}: the full Watch card right under the suggestions, the column\'s width ({c["w"]} of {m["body"]} px), {c["h"]} px tall')
         if w >= 900:
-            check(m['page'] <= 0, f'{tag}: the page itself never scrolls ({m["page"]} px over)')
-            check(m['steps'] == FIT_STEPS[:len(m['steps'])], f'{tag}: the map gives way in order {m["steps"]}')
-            if h >= 720:
-                check(m['fits'], f'{tag}: the map fits the panel without scrolling it (bottom {m["bottom"]} px, panel {m["panel"]} px; {m["steps"]})')
-            else:
-                check(m['fits'] or (m['steps'] == FIT_STEPS and m['reach']), f'{tag}: the map fits, or with every step taken is in the panel\'s scroll ({m["steps"]})')
-            if w in (1440, 1280): check(m['steps'] == [], f'{tag}: a tall panel shows the whole map, captions and links ({m["steps"]})')
+            check(m['page'] <= 0 and all(m['seen'].values()), f'{tag}: everything in view, the page unscrolled ({m["room"]} px to spare) {m["seen"]}')
+            check(m['col']['w'] <= 720 and abs(m['col']['l'] - m['col']['r']) <= 2, f'{tag}: the column is centered, at most 720 px wide {m["col"]}')
+            margins[f'{w}×{h}'] = m['room']
         else:
-            check(m['steps'] == [] and min(m['targets']) >= 43.5, f'{tag}: nothing hidden on a phone, and every map target is 44 px tall {m["targets"]}')
-            check(0 <= m['under'] <= 24, f'{tag}: the panel ends close under the map\'s links ({m["under"]} px)')
-        if 'sm-fit-links' not in m['steps']:
-            sep = pg.evaluate(SEP)
-            check(sep['ok'], f'{tag}: a "·" in the links row shows only between links on one line {sep}')
-        if w == 1280:
-            # Shorter and shorter panels: captions go before the links row, and the map stays on screen until the outcome
-            # lines above it fill the panel.
-            seen, bad = [], []
-            for hh in range(720, 539, -10):
-                pg.set_viewport_size({'width': w, 'height': hh}); pg.wait_for_timeout(250)
-                m = pg.evaluate(MAP); seen.append((hh, len(m['steps'])))
-                if not (m['steps'] == FIT_STEPS[:len(m['steps'])] and m['page'] <= 0 and (m['fits'] or m['steps'] == FIT_STEPS)): bad.append((hh, m['steps'], m['bottom'], m['panel']))
-            check(not bad, f'1280 × 720 to 540 px: the map gives way in order and fits, or takes every step {bad}')
-            check(any(n >= 3 for _, n in seen) and any(n == 2 for _, n in seen), f'1280 px: on short panels the captions, then the links row, give way {seen}')
-            pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(300)
-            check(pg.evaluate(MAP)['steps'] == [], '1280×900 map: back to the whole map when the panel grows again')
-        if (w, h) == (1280, 720):
-            # The API down: the chat pane's offline note makes it taller; the Watch card, in the judge panel, stays in view.
-            off = b.new_page(viewport={'width': w, 'height': h})
-            off.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
-            off.goto(BASE + '#/'); off.wait_for_selector('#eval-cta[data-slug]'); off.wait_for_function("() => document.body.classList.contains('api-offline')")
-            off.wait_for_function("() => document.fonts.status === 'loaded'"); off.wait_for_timeout(400)
-            r = off.evaluate(REACH)
-            check(r['page'] <= 0 and r['inView'] and r['inPanel'], f'{tag}, API down: the Watch card is still in view, in the judge panel {r}')
-            off.close()
+            seen = all(v for k, v in m['seen'].items() if k != 'watch') and (m['seen']['watch'] if w >= 390 else m['watchTop'] + 48 <= m['port'])
+            check(seen and m['wide'] <= w, f'{tag}: the column in view above the tab bar, the Watch card too ({m["room"]} px to spare; page {m["wide"]} px) {m["seen"]}')
+            margins[f'{w}×{h}'] = m['room']
+        check(not errors, f'{tag}: no page errors {errors[:2]}')
+        pg.close()
+    # More questions (390): all five, the first new one focused, still the intro, nothing past the screen.
+    pg = page(b, 390, 844)
+    pg.route('**/api/**', api_up)
+    ready(pg)
+    pg.locator('#more-q').click(); pg.wait_for_timeout(300)
+    mo = pg.evaluate("""() => ({ chips: [...document.querySelectorAll('#chips .chip')].filter(e => e.checkVisibility()).length, more: document.getElementById('more-q').checkVisibility(),
+      focus: document.activeElement?.dataset.chip ?? null, first: document.querySelector('#chips .chip-extra')?.dataset.chip, thread: document.body.classList.contains('in-thread'),
+      clipped: [...document.querySelectorAll('#chips .chip')].filter(c => { const b = c.getBoundingClientRect(); return b.left < -0.5 || b.right > innerWidth + 0.5; }).length })""")
+    check(mo['chips'] == 5 and not mo['more'] and mo['focus'] == mo['first'] and not mo['thread'] and mo['clipped'] == 0, f'390 "More questions": all five questions, the first new one focused, still the intro {mo}')
+    pg.close()
+
+def see_how(b):
+    """"See how": the judge's map in the column, opened and closed from the keyboard or a tap, starting nothing."""
+    card = None
+    for w, h in [(1440, 900), (1280, 720), (390, 844), (360, 740)]:
+        pg = page(b, w, h)
+        errors, asks = [], []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.on('request', lambda r: '/api/ask' in r.url and asks.append(r.url))
+        pg.route('**/api/**', api_up)
+        ready(pg)
+        card = card or pg.evaluate("fetch('data/system_card.json').then(r => r.json())")
+        lead = card['headline']['lead']
+        tag = f'{w}×{h} See how'
+        pg.locator('#q').fill('What does Peter own end to end?')
+        pg.locator('#see-how').focus(); pg.keyboard.press('Enter')
+        pg.wait_for_selector('#how-map .sm-proof'); pg.wait_for_timeout(500)
+        m = pg.evaluate(HOWMAP)
+        check(pg.locator('#see-how').get_attribute('aria-expanded') == 'true', f'{tag}: Enter on "See how" opens it (aria-expanded)')
+        check(m['h'] == 'Every answer is fact-checked' and m['n'] == 4 and m['rows'] == 1 and m['inside'] and m['wide'] <= w, f'{tag}: "Every answer is fact-checked" and the four boxes on one row, inside the panel ({m["rows"]} rows)')
+        check(m['checks'] == [c['text'] for c in card['judge']['checks']] and len(m['checks']) == 4, f'{tag}: the judge\'s 4 checks, from the card {m["checks"]}')
+        check(m['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →', f'{tag}: the proof line, its numbers from data/system_card.json ({m["proof"]!r})')
+        check(m['watch'] == 0, f'{tag}: no second Watch control inside it')
+        check(m['flowInView'] and (w < 900 or m['page'] <= 0), f'{tag}: the map is in view, the page unscrolled ({m["page"]} px)')
+        if w < 900: check(min(m['targets']) >= 43.5, f'{tag}: every target in it is 44 px tall {m["targets"]}')
+        sep = pg.evaluate(SEP)
+        check(sep['ok'], f'{tag}: a "·" in the links row shows only between links on one line {sep}')
+        if SHOTS and w in (1440, 390): pg.screenshot(path=os.path.join(SHOTS, f'see-how-{w}.png'))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        st = lambda: pg.evaluate("() => ({ open: !document.getElementById('how-panel').hidden, exp: document.getElementById('see-how').getAttribute('aria-expanded'), focus: document.activeElement?.id, q: document.getElementById('q').value, thread: document.body.classList.contains('in-thread'), msgs: document.getElementById('messages').childElementCount })")
+        s1 = st()
+        check(not s1['open'] and s1['exp'] == 'false' and s1['focus'] == 'see-how', f'{tag}: Esc closes it, focus on "See how" {s1}')
+        pg.locator('#see-how').click(); pg.wait_for_timeout(200)
+        pg.locator('#how-close').focus(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        s2 = st()
+        check(not s2['open'] and s2['focus'] == 'see-how', f'{tag}: Esc from inside it closes it and focus goes back to "See how" {s2}')
+        pg.locator('#see-how').click(); pg.wait_for_timeout(200)
+        pg.locator('#how-close').click(); pg.wait_for_timeout(200)
+        s3 = st()
+        check(not s3['open'] and s3['exp'] == 'false' and s3['focus'] == 'see-how', f'{tag}: ✕ closes it, focus back on "See how" {s3}')
+        pg.locator('#see-how').click(); pg.wait_for_timeout(200)
+        pg.locator('#q').focus(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        s4 = st()
+        check(not s4['open'] and s4['focus'] == 'q', f'{tag}: Esc while typing closes it and leaves the focus in the Ask box {s4}')
+        check(s4['q'] == 'What does Peter own end to end?' and not s4['thread'] and s4['msgs'] == 0 and not asks, f'{tag}: the draft is kept and nothing ran ({len(asks)} /api/ask calls)')
+        if w == 1440:
+            # The map's boxes still act: "You" focuses the Ask box; "Answer" replays a recorded run, which opens the thread.
+            pg.locator('#see-how').click(); pg.wait_for_selector('#how-map .sm-box'); pg.wait_for_timeout(300)
+            pg.locator('#how-map .sm-node[data-node="you"] .sm-box').click(); pg.wait_for_timeout(300)
+            check(pg.evaluate("document.activeElement.id") == 'q' and not pg.evaluate("document.body.classList.contains('in-thread')"), f'{tag}: the map\'s "You" box focuses the Ask box')
+            pg.locator('#see-how').click() if pg.locator('#how-panel').is_hidden() else None
+            pg.locator('#how-map .sm-node').last.locator('.sm-box').click()
+            pg.wait_for_function("() => document.body.classList.contains('in-thread')", timeout=10000); pg.wait_for_timeout(300)
+            check(pg.locator('#how-panel').is_hidden() and pg.locator('.pane.trace').is_visible() and not asks, f'{tag}: the map\'s "Answer" box replays a recorded run in the thread, with no /api/ask call')
+        check(not errors, f'{tag}: no page errors {errors[:2]}')
+        pg.close()
+    # Reduced motion: it opens without an animation.
+    pg = page(b, 1440, 900, reduced_motion='reduce')
+    pg.route('**/api/**', api_up)
+    ready(pg)
+    pg.locator('#see-how').click(); pg.wait_for_selector('#how-map .sm-box')
+    anim = pg.evaluate("() => [getComputedStyle(document.getElementById('how-panel')).animationName, document.getAnimations().filter(a => a.effect?.target?.closest?.('.ask-top')).length]")
+    check(anim == ['none', 0], f'1440 reduced motion: "See how" opens with no animation {anim}')
+    pg.close()
+
+def thread(b):
+    """The first question switches at once to the chat and the judge/trace panes: the answer has its room from its first
+    paint, while the recorded run still replays."""
+    for w, h in [(1440, 900), (1280, 720), (390, 844), (360, 740)]:
+        pg = page(b, w, h)
+        errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.route('**/api/**', api_up)
+        ready(pg)
+        tag = f'{w}×{h} thread'
+        pg.locator('#chips .chip').first.click()
+        pg.wait_for_function("() => [...document.querySelectorAll('#messages .msg.agent')].some(a => a.innerText.trim().length > 40)", timeout=20000, polling='raf')
+        fp = pg.evaluate(FIRST_PAINT)
+        check(fp['thread'] and fp['compact'] and fp['pill'] and fp['trace'] and not fp['hidden'], f'{tag}: at the answer\'s first paint the thread is on (judge/trace pane, one-row chips, the Watch pill, no intro) {fp}')
+        if w >= 900:
+            check(fp['busy'], f'{tag}: measured while the run still replays')
+            margins[f'{w}×{h} first paint'] = fp['area']
+            if (w, h) == (1440, 900): check(fp['area'] >= 450, f'{tag}: at its first paint the answer gets at least 450 px ({fp["area"]} px)')
+        else:
+            check(0 <= fp['answerTop'] < fp['port'] - 60, f'{tag}: the answer shows on screen at its first paint (top {fp["answerTop"]}, tab bar {fp["port"]})')
+        pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(800)
         if (w, h) == (1440, 900):
-            # After an answer the tabs are back and the panes fill the rest of the view, under the outcome lines.
-            pg.locator('.chip').first.click()
-            pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(400)
             a = pg.evaluate(PANES)
-            check(a['tabs'] and abs(a['bottom'] - a['view']) <= 1 and a['top'] >= a['wins'] and a['page'] <= 0, f'{tag}: after an answer the tabs are back and the panes fill the rest of the view {a}')
-            check(pg.locator('#tab-trace').get_attribute('aria-selected') == 'true' and pg.locator('#runs .run').count() >= 1, f'{tag}: the Trace tab shows the run, as before')
-            pg.wait_for_function("() => document.body.classList.contains('chips-compact')"); pg.wait_for_timeout(600)
+            check(a['tabs'] and abs(a['bottom'] - a['view']) <= 1 and a['page'] <= 0, f'{tag}: after the answer the tabs show and the panes fill the view {a}')
+            check(pg.locator('#tab-trace').get_attribute('aria-selected') == 'true' and pg.locator('#runs .run').count() >= 1, f'{tag}: the Trace tab shows the run')
             an = pg.evaluate(ANSWER)
-            check(an['area'] >= 450, f'{tag}: after a chip the answer gets at least 450 px ({an["area"]} px)')
+            margins[f'{w}×{h} after'] = an['area']
+            check(an['area'] >= 450, f'{tag}: after it the answer still gets at least 450 px ({an["area"]} px)')
             check(an['pill'], f'{tag}: the Watch card is a pill at the end of the chips\' row')
-            check(not an['overflow'] or (an['fadeR'] and 'gradient' in an['mask']), f'{tag}: a chip row that runs past its end fades there, so the cut chip reads as scrollable {an}')
+            check(not an['overflow'] or (an['fadeR'] and 'gradient' in an['mask']), f'{tag}: a chip row that runs past its end fades there {an}')
             pg.evaluate("() => document.querySelector('#chips').scrollBy({ left: 400 })"); pg.wait_for_timeout(700)
             fl = pg.evaluate("() => document.querySelector('#chips').classList.contains('fade-l')")
             check(not an['overflow'] or fl, f'{tag}: scrolled, the row fades at its left end too')
+            # Back navigation: another page and back keeps the thread as it was.
+            n = pg.locator('#messages > *').count()
+            pg.goto(BASE + '#/lab'); pg.wait_for_selector('#btj .btj-card'); pg.go_back(); pg.wait_for_timeout(500)
+            bk = pg.evaluate("() => ({ route: document.body.dataset.route, thread: document.body.classList.contains('in-thread'), n: document.querySelectorAll('#messages > *').length, page: document.scrollingElement.scrollHeight - innerHeight })")
+            check(bk['route'] == 'ask' and bk['thread'] and bk['n'] == n and bk['page'] <= 0, f'{tag}: back from the Judge Lab, the thread is as it was {bk}')
         if (w, h) == (1280, 720):
-            pg.set_viewport_size({'width': 1280, 'height': 720}); pg.wait_for_timeout(300)
-            pg.locator('.chip').first.click()
-            pg.wait_for_function("() => document.body.classList.contains('chips-compact') && !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(800)
             an = pg.evaluate(ANSWER)
+            margins[f'{w}×{h} after'] = an['area']
             check(an['cardRight'] <= an['innerRight'] + 0.5 and an['cardLeft'] >= an['innerLeft'] - 0.5 and an['metaRight'] <= an['cardRight'] and an['metaBottom'] <= an['visBottom'] + 0.5,
-                  f'{tag}: after a chip the answer card and, scrolled to the end, its meta line sit inside the pane\'s padding {an}')
+                  f'{tag}: the answer card and, scrolled to the end, its meta line sit inside the pane\'s padding {an}')
+        if w < 900:
+            ar = pg.evaluate("() => { const a = [...document.querySelectorAll('#messages .msg.agent')].pop().getBoundingClientRect(); return [Math.round(a.top), Math.round(Math.min(innerHeight, document.querySelector('.rail').getBoundingClientRect().top))]; }")
+            check(0 <= ar[0] < ar[1] - 60, f'{tag}: after the replay the answer is still on screen {ar}')
         check(not errors, f'{tag}: no page errors {errors[:2]}')
         pg.close()
+    # A typed question (the API held) switches at once too.
+    pg = page(b, 1440, 900)
+    held = []
+    pg.route('**/api/ask*', lambda r: held.append(r))
+    pg.route('**/api/calibration*', api_up)
+    ready(pg)
+    pg.locator('#q').fill('What does Peter own end to end?'); pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
+    ty = pg.evaluate(FIRST_PAINT.replace("a = [...m.querySelectorAll('.msg.agent')].pop(), ar = a.getBoundingClientRect()", "a = m.lastElementChild, ar = a.getBoundingClientRect()"))
+    check(ty['thread'] and ty['trace'] and ty['compact'] and ty['area'] >= 450, f'1440 typed question: the thread opens at once, before any answer {ty}')
+    pg.unroute_all(behavior='ignoreErrors'); pg.close()
+    # Deep links: #/?q= fills the box and keeps the intro (never sent); #/mock/<slug> opens its interview in the thread.
+    pg = page(b, 1440, 900)
+    asks = []
+    pg.on('request', lambda r: '/api/ask' in r.url and asks.append(r.url))
+    pg.route('**/api/**', api_up)
+    ready(pg, '#/?q=' + 'How%20does%20Peter%20evaluate%20AI%20agents%3F')
+    dl = pg.evaluate("() => ({ q: document.getElementById('q').value, thread: document.body.classList.contains('in-thread'), name: document.querySelector('.intro-name').checkVisibility() })")
+    check(dl['q'] == 'How does Peter evaluate AI agents?' and not dl['thread'] and dl['name'] and not asks, f'1440 #/?q=: the question in the box, the intro kept, nothing sent {dl}')
+    pg.close()
+    pg = page(b, 1440, 900)
+    pg.route('**/api/**', api_up)
+    pg.goto(BASE + '#/mock/hero'); pg.wait_for_function("() => document.body.classList.contains('in-thread')", timeout=15000); pg.wait_for_timeout(600)
+    mk = pg.evaluate("() => ({ pill: document.getElementById('eval-cta').classList.contains('is-pill'), trace: document.querySelector('.pane.trace').checkVisibility(), page: document.scrollingElement.scrollHeight - innerHeight })")
+    check(mk['pill'] and mk['trace'] and mk['page'] <= 0, f'1440 #/mock/hero: the interview opens in the thread, the Watch card a pill {mk}')
+    pg.close()
 
 def pages(b):
     # The page cards start where Ask's content starts (no jump between tabs) and keep their readable max width.
     for w, h in [(1440, 900), (1280, 720), (2560, 1440)]:
         pg = b.new_page(viewport={'width': w, 'height': h})
         pg.route('**/api/**', api_up)
-        pg.goto(BASE + '#/'); pg.wait_for_selector('.view-ask > .panes'); pg.wait_for_timeout(300)
+        # Ask's content edge: the thread's panes (before a thread Ask is a centered column).
+        ready(pg); pg.locator('#chips .chip').first.click(); pg.wait_for_function("() => document.body.classList.contains('in-thread')"); pg.wait_for_timeout(300)
         ask = round(pg.evaluate("document.querySelector('.view-ask > .panes').getBoundingClientRect().left"))
         for route in ['#/lab', '#/resume', '#/timeline', '#/system-card']:
             pg.goto(BASE + route); pg.wait_for_timeout(500)
@@ -335,9 +457,6 @@ def wide(b):
             fr = pg.evaluate(FRAME)
             check(fr['width'] <= 1600 and abs(fr['left'] - fr['right']) <= 2 and fr['page'] <= 0 and fr['wide'] <= 0,
                   f'{w}×{h} {route}: the frame is at most 1600 px wide, centered, and the page doesn\'t scroll {fr}')
-        pg.goto(BASE + '#/'); pg.wait_for_selector('#eval-cta[data-slug]'); pg.wait_for_timeout(400)
-        v = pg.evaluate(FOLD)
-        check(all(ok for _, ok in v['parts']), f'{w}×{h}: the judge panel and its Watch card are in view {v["parts"]}')
         pg.close()
 
 with sync_playwright() as p:
@@ -345,7 +464,9 @@ with sync_playwright() as p:
     wide(b)
     pages(b)
     nav(b)
-    map_fit(b)
+    intro(b)
+    see_how(b)
+    thread(b)
     for w in [390, 360, 1280]:
         kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
         if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -380,7 +501,7 @@ with sync_playwright() as p:
             pads = pg.evaluate(RAIL_PADS)
             check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')
         if w < 900:
-            # GitHub, LinkedIn and the résumé stay reachable on a phone: in the Ask page's hero card where the header hides them.
+            # GitHub, LinkedIn and the résumé stay reachable on a phone: in the footer, where the header hides them.
             reach = pg.evaluate("""() => ['a[href="https://github.com/jinllllll"]', 'a[href*="linkedin.com/in/"]', 'a[href="resume.pdf"]'].map(s =>
               [...document.querySelectorAll(s)].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => Math.round(e.getBoundingClientRect().height)))""")
             check(all(len(x) >= 1 and min(x) >= 44 for x in reach), f'{w}px: GitHub, LinkedIn and the résumé are on the page, 44 px targets {reach}')
@@ -486,4 +607,5 @@ with sync_playwright() as p:
         check(not errors, f'{w}px: no page errors {errors[:2]}')
         pg.close()
     b.close()
+print('margins (px): ' + ', '.join(f'{k}: {v}' for k, v in margins.items()))
 sys.exit(1 if failures else 0)

@@ -2,7 +2,8 @@
 
 A suggested question shows its recorded answer (text, sources, verdict) within 500 ms of the click, on desktop
 and at 390 px, while its trace replays beside it at the recorded pace, labeled "recorded run · replayed".
-Click chip A (chips must not move; a repeat click on A doesn't restart it), then chip B while A is still playing, let B finish, click all chips back to back, then type a
+Click chip A (the page switches at once to the chat and trace, the chips in their one row and the Watch card a pill; a repeat
+click on A doesn't restart it), then chip B while A is still playing, let B finish, click all chips back to back, then type a
 question and press Ask. Every click must start a new run, no replaced run may stay "thinking"/"checking", the
 Ask page must have no "Your call" box, and the typed question must reach /api/ask. The typed question is
 intercepted (no model call, no cost) unless LIVE=1. A replaced run must leave a one-line "stopped" note, source
@@ -93,14 +94,12 @@ def scenario(pg, name):
         check(f'/v/{EXPECT}/app.js' in src, f'{name}: loads the deployed app.js ({src})')
     chips = pg.locator('.chip')
     n = chips.count()
-    check(n >= 2, f'{name}: {n} suggested questions')
+    shown0 = pg.locator('.chip:visible')
+    check(n >= 2 and shown0.count() == 3, f'{name}: {n} suggested questions, {shown0.count()} shown before the first question')
     users = lambda: pg.locator('.msg.user').count()
-    boxes = lambda: [(round(b['x']), round(b['y'])) for b in (chips.nth(i).bounding_box() for i in range(n))]
-    before = boxes()
-    if name == 'mobile':
-        vw = pg.viewport_size['width']
-        check(len({y for _, y in before}) > 1 and all(0 <= b['x'] and b['x'] + b['width'] <= vw for b in (chips.nth(i).bounding_box() for i in range(n))),
-              f'{name}: before the first question the chips wrap, every one fully on screen')
+    vw = pg.viewport_size['width']
+    check(all(0 <= b['x'] and b['x'] + b['width'] <= vw for b in (shown0.nth(i).bounding_box() for i in range(shown0.count()))),
+          f'{name}: before the first question every shown chip is fully on screen')
     check(pg.locator('.ask-top a[href="#/lab"]').count() == 0, f'{name}: the "make my AI lie" link is out of the chip area')
     check(not pg.locator('.fine .quota').is_visible() and pg.locator('.ask-top #conf-toggle').count() == 0 and pg.locator('#runs #conf-toggle').count() == 1,
           f'{name}: before the first question the ask box shows no hourly limit, and the confidence tint lives in the Trace tab')
@@ -113,8 +112,8 @@ def scenario(pg, name):
           and card.locator('.run-status').inner_text().strip() == 'replaying…',
           f'{name}: beside the answer, the trace replays at its recorded pace, labeled "recorded run · replayed"')
     check(pg.locator('.fine .quota').is_visible(), f'{name}: after the first question the hourly limit shows')
-    if name == 'desktop':
-        check(boxes() == before, f'{name}: chips keep their layout after the first click')
+    st = pg.evaluate("() => ({ thread: document.body.classList.contains('in-thread'), compact: document.body.classList.contains('chips-compact'), pill: document.getElementById('eval-cta').classList.contains('is-pill'), shown: [...document.querySelectorAll('.chip')].filter(c => c.getClientRects().length).length })")
+    check(st['thread'] and st['compact'] and st['pill'] and st['shown'] == n, f'{name}: the first click switches at once to the thread: all {n} chips in their row, the Watch card a pill {st}')
     vh = pg.viewport_size['height']
     top = pg.locator('.msg.user').last.bounding_box()
     check(top and 0 <= top['y'] < vh - 80, f'{name}: the new question is scrolled into view (y={top and round(top["y"])})')

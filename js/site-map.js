@@ -1,6 +1,7 @@
 // The map (data/site_map.json, checked and drawn by js/site-map-model.js): four boxes (You → Agent → Judge → Answer)
-// and a links row. On Ask it's the right panel before any question ("Every answer is fact-checked", with the judge's
-// checks and the proof line from data/system_card.json); on the System card, "How this site works" at the top. Every box
+// and a links row. On Ask it's "Every answer is fact-checked" (with the judge's checks and the proof line from
+// data/system_card.json): behind "See how" in the intro, and the trace pane's empty state in a thread; on the System
+// card, "How this site works" at the top. Every box
 // action is $0: You focuses the Ask box, and the others open the selected run, or replay a recorded one, through
 // js/ask.js openRunView (never /api/ask). The links are plain hash links; "Incidents" opens the Lab's incident log
 // through js/proof.js's data-proof-goto.
@@ -11,31 +12,27 @@ import { validateSiteMap, siteMapHtml, parseAction, SITE_MAP_FALLBACK } from './
 let mapP = null;
 const loadMap = () => (mapP ??= getJson('data/site_map.json').then(validateSiteMap).catch(e => { mapP = null; throw e; }));
 
-/** Draws the map into `el`. `card` is data/system_card.json if the caller already has it. */
-export async function renderSiteMap(el, { where = 'ask', card = null } = {}) {
+/**
+ * Draws the map into `el`. `card` is data/system_card.json if the caller already has it; `idp` prefixes its element
+ * ids (the Ask map shows twice: in the trace pane's empty state and in the intro's "See how"); `fit` makes it give way
+ * on a short trace pane (the trace pane's copy only); `fallback` is what shows if the map's data won't load.
+ */
+export async function renderSiteMap(el, { where = 'ask', card = null, idp = `sm-${where}`, fit = where === 'ask', fallback = where === 'ask' ? SITE_MAP_FALLBACK : '' } = {}) {
   if (!el) return;
   const [m, c] = await Promise.all([loadMap().catch(() => null), card || loadCard().catch(() => null)]);
   if (!el.isConnected) return;
-  // The Watch card never goes down with a redraw: it waits in its home in the chat pane.
-  const cta = el.querySelector('#eval-cta');
-  if (cta) document.getElementById('eval-cta-home')?.appendChild(cta);
   if (!m) {
-    // Quiet: the Ask page keeps its old one-line empty state; the System card goes without the map.
-    el.innerHTML = where === 'ask' ? SITE_MAP_FALLBACK : '';
-    if (where === 'ask') { watchFit(); askMapDone('failed'); }
+    // Quiet: the trace pane keeps its old one-line empty state, "See how" a link to the System card; the System card
+    // goes without the map.
+    el.innerHTML = fallback;
+    if (fit) watchFit();
     return;
   }
-  el.innerHTML = siteMapHtml(m, c, { where, idp: `sm-${where}` });
+  el.innerHTML = siteMapHtml(m, c, { where, idp });
   if (!el.dataset.wired) { el.dataset.wired = '1'; el.addEventListener('click', onClick); }
   watchDots(el.querySelector('.sm-links'));
   pulseOnce(el.querySelector('.sm-flow'));
-  if (where === 'ask') { watchFit(); askMapDone('ok'); }
-}
-/** Tells js/ask.js (placeCta) that the Ask panel is drawn, so the Watch card can take its place in it (or stay in the
- *  chat pane when the map couldn't load). */
-export function askMapDone(state) {
-  document.body.dataset.siteMap = state;
-  document.dispatchEvent(new CustomEvent('sitemap:ask'));
+  if (fit) watchFit();
 }
 
 async function onClick(e) {

@@ -86,27 +86,27 @@
 
         <main id="main" class="views" tabindex="-1">
           <section class="view view-ask" id="view-ask" aria-label="Ask">
-            <section class="card pstrip pstrip-m" aria-labelledby="pstrip-m-h">
-              <h2 class="sr-only" id="pstrip-m-h">At Microsoft Copilot Studio</h2>
-              <p class="pstrip-role"></p>
-              <div class="pstrip-list" data-strip><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
-              <p class="pstrip-foot"><a class="btn primary sm" href="resume.pdf" download="Peter-Jin-Resume.pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download résumé (PDF)</a><a class="btn soft btn-icon btn-social pstrip-social" href="https://github.com/jinllllll" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub" aria-describedby="newtab-note"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="btn soft btn-icon btn-social pstrip-social" href="https://www.linkedin.com/in/peter-jin-410a00200/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn" aria-describedby="newtab-note"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a></p>
-            </section>
             <div class="panes">
               <section class="card pane chat" aria-labelledby="ask-h">
                 <div class="ask-top">
-                  <h2 class="ask-h" id="ask-h" tabindex="-1">Ask my AI about my work</h2>
-                  <p class="ask-sub">A second AI checks every answer before you see it.</p>
+                  <div class="intro-id" aria-hidden="true"><p class="intro-name">Peter Jin</p><p class="intro-role">AI evaluation tech lead at Microsoft Copilot Studio</p></div>
+                  <h2 class="ask-h sr-only" id="ask-h" tabindex="-1">Ask my AI about my work</h2>
                   <form id="ask" class="ask" autocomplete="off">
-                    <label class="sr-only" for="q">Ask anything about my work</label>
-                    <input id="q" name="q" type="text" placeholder="e.g. What has Peter built?" aria-describedby="fine-note" maxlength="200">
+                    <label class="sr-only" for="q">Ask my AI about my work</label>
+                    <input id="q" name="q" type="text" placeholder="Ask my AI about my work…" aria-describedby="fine-note" maxlength="200">
                     <button type="submit" class="btn primary">Ask</button>
                   </form>
+                  <p class="judge-line">A second AI checks each answer. <button type="button" class="linkish see-how" id="see-how" aria-expanded="false" aria-controls="how-panel">See how <span aria-hidden="true">→</span></button></p>
+                  <section class="how-panel" id="how-panel" aria-labelledby="sm-how-h" hidden>
+                    <button type="button" class="how-close" id="how-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                    <div class="sm-host" id="how-map"><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
+                  </section>
                   <p class="fine" id="fine-note">No personal info · <button type="button" class="linkish" data-open="privacy">Privacy</button> · <a class="fit-entry" href="#/fit">Check fit for a role</a><span class="quota"> · 5 questions an hour</span></p>
                   <p class="api-offline-note">The live agent is temporarily offline. Suggested questions still work: they replay recorded real runs.</p>
                   <div class="try">
                     <span class="try-label" id="chips-label">Try one:</span>
                     <div id="chips" class="chips" role="group" aria-labelledby="chips-label"><span class="chip-skel" aria-hidden="true"></span><span class="chip-skel" aria-hidden="true"></span><span class="chip-skel" aria-hidden="true"></span></div>
+                    <button type="button" class="more-q" id="more-q" aria-expanded="false" aria-controls="chips" hidden>More questions</button>
                   </div>
                   <div class="cta-home" id="eval-cta-home"><button type="button" id="eval-cta" class="eval-cta" aria-labelledby="eval-cta-title" aria-describedby="eval-cta-sub"><span class="eval-cta-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.5v11l9-5.5z" fill="currentColor"/></svg></span><span class="eval-cta-t"><span class="eval-cta-title" id="eval-cta-title">Watch an AI recruiter interview my AI</span><span class="eval-cta-sub" id="eval-cta-sub">Live: it asks, my AI answers, the judge checks each turn <span class="eval-cta-nb">· about 1 min</span></span></span></button></div>
                 </div>
@@ -229,7 +229,7 @@
             </div>
           </section>
         </main>
-        <footer class="foot"><button type="button" class="linkish" data-open="feedback">Feedback</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="contact">Email Peter</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="privacy">Privacy</button></footer>
+        <footer class="foot"><button type="button" class="linkish" data-open="feedback">Feedback</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="contact">Email Peter</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="privacy">Privacy</button><span class="foot-m"> <span aria-hidden="true">·</span> <a href="resume.pdf" download="Peter-Jin-Resume.pdf">Download résumé (PDF)</a> <span aria-hidden="true">·</span> <a href="https://github.com/jinllllll" target="_blank" rel="noopener" aria-describedby="newtab-note">GitHub</a> <span aria-hidden="true">·</span> <a href="https://www.linkedin.com/in/peter-jin-410a00200/" target="_blank" rel="noopener" aria-describedby="newtab-note">LinkedIn</a></span></footer>
       </div>
     </div>
   </div>

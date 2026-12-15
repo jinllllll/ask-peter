@@ -1,13 +1,13 @@
 """E2E: "How this site works" (js/site-map.js, data/site_map.json), on the built site with the production CSP, every /api
 call mocked or refused: no model call, and a spy on /api/ask proves no box ever makes one.
 
-- Ask, desktop: the map is the right panel before any question, with no tabs: its heading "Every answer is
-  fact-checked", four larger boxes in flow order (You → Agent → Judge ✓ gate → Answer), at least 52 px tall with 16 px
+- Ask, desktop: the map is behind "See how" in the intro column, with no judge pane before any question: its heading
+  "Every answer is fact-checked", four larger boxes in flow order (You → Agent → Judge ✓ gate → Answer), at least 52 px tall with 16 px
   labels, with their captions, the Judge's caption the System card's generated headline.short ("0 of 136 got through")
   and its tooltip headline.lead with the eval date, the judge's four checks, the proof line ("… planted lies got through
   · System card →"), the day-job line and the links row (Fit check → · Incidents →).
-- Keyboard order follows the flow: the four boxes left to right, the Watch card under the checks, then the proof line's
-  System card link, then the links.
+- Keyboard order follows the flow: the four boxes left to right, then the proof line's System card link, then the
+  links (the Watch card isn't in it: it has one place, under the suggested questions).
 - You focuses the Ask box. With no run, Agent, Judge and Answer replay the recorded "What is Peter building now?" chip
   run (its chip becomes the current one) with no /api/ask request; Agent opens the Trace tab and Judge the Judge
   report (complete while the trace still replays), each with focus on that tab's panel; Answer lands on the released
@@ -18,13 +18,14 @@ call mocked or refused: no model call, and a spy on /api/ask proves no box ever 
   card #/system-card.
 - The System card opens with the same map (no link to itself) and the "Around it" line, word for word, above its
   headline; its boxes open the Ask page and the run there.
-- Phones (390 px): Agent from the panel's empty state focuses the trace panel and brings it on screen. At 390 and
+- Phones (390 px): Agent from "See how" focuses the trace panel and brings it on screen. At 390 and
   360 px the Judge caption is at most two lines and never breaks mid-number, and the boxes keep 14 px labels.
 - The small ▶ "replay" marks show from 600 px up where they fit (not 900-1199 px), never on phones, and never make a
   box wrap.
-- Quiet fallbacks: a malformed site_map.json (bad JSON, or JSON off the schema) leaves the old one-line empty state on
-  Ask (the Watch card in the chat pane, after the chips) and no map on the System card; a recording or the chips' index that can't load leaves a quiet message.
-- One soft pulse along the boxes per session, starting at least 600 ms after the map shows and over within 1.2 s;
+- Quiet fallbacks: a malformed site_map.json (bad JSON, or JSON off the schema) leaves "See how" a quiet "System card →"
+  link and the trace pane its old one-line empty state (the Watch card in the column, after the chips), and no map on
+  the System card; a recording or the chips' index that can't load leaves a quiet message.
+- One soft pulse along the boxes per session, starting at least 600 ms after the map shows (opened by "See how") and over within 1.2 s;
   none on reload or another page in the same session, and none under prefers-reduced-motion.
 - No page errors or CSP violations anywhere.
 
@@ -82,31 +83,41 @@ def page(b, w=1440, h=900, pulse=False, reduced=False, routes=()):
     for pat, fn in routes: pg.route(pat, fn)
     return ctx, pg
 
-def ask_page(pg, base, sel='#site-map .sm-box'):
-    pg.goto(base); pg.wait_for_selector(sel); pg.wait_for_selector('.chip')
+def open_how(pg, sel='#how-map .sm-box'):
+    # (A click before js/ask.js has wired the button does nothing, so it's tried again.)
+    pg.wait_for_selector('#see-how')
+    for _ in range(20):
+        if pg.locator('#see-how').get_attribute('aria-expanded') != 'true': pg.locator('#see-how').click()
+        try: pg.wait_for_selector(sel, timeout=1500); return
+        except Exception: pass
+    pg.wait_for_selector(sel, timeout=1)
+
+def ask_page(pg, base, sel='#how-map .sm-box'):
+    # The map on Ask is behind "See how" in the intro column.
+    pg.goto(base); pg.wait_for_selector('.chip'); open_how(pg, sel)
     pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(300)
 
 ACTIVE = """() => { const a = document.activeElement; return { tag: a.tagName.toLowerCase(), id: a.id, cls: a.className || '',
   text: (a.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 60), run: a.dataset?.run || null }; }"""
-box = lambda pg, node, root='#site-map': pg.locator(f'{root} .sm-node[data-node="{node}"] .sm-box')
+box = lambda pg, node, root='#how-map': pg.locator(f'{root} .sm-node[data-node="{node}"] .sm-box')
 tab = lambda pg: pg.evaluate("document.querySelector('[role=tab][aria-selected=true]').id")
 shot = lambda pg, name: SHOTS and pg.screenshot(path=os.path.join(SHOTS, name))
 
 def content(b, base):
     ctx, pg = page(b)
     ask_page(pg, base)
-    m = pg.evaluate("""() => { const s = document.querySelector('#site-map .site-map');
+    m = pg.evaluate("""() => { const s = document.querySelector('#how-map .site-map');
       return { eyebrow: s.querySelector('.sm-h').innerText.trim(), boxes: [...s.querySelectorAll('.sm-box')].map(b => b.innerText.replace(/\\s+/g, ' ').trim()),
         names: [...s.querySelectorAll('.sm-box')].map(b => b.getAttribute('aria-describedby') && document.getElementById(b.getAttribute('aria-describedby')).innerText.trim()),
         caps: [...s.querySelectorAll('.sm-cap')].map(c => c.innerText.trim()), tip: s.querySelector('[data-node=judge] .sm-box').title,
         job: s.querySelector('.sm-job').innerText.trim(), links: s.querySelector('.sm-links').innerText.replace(/\\s+/g, ' ').trim(),
         checks: [...s.querySelectorAll('.sm-checks li')].map(li => li.innerText.replace(/\\s+/g, ' ').trim()), proof: s.querySelector('.sm-proof')?.innerText.replace(/\\s+/g, ' ').trim(),
-        under: !document.querySelector('.pane.trace .pane-head').getClientRects().length && s.getBoundingClientRect().top - document.querySelector('.pane.trace').getBoundingClientRect().top < 40,
+        under: !document.querySelector('.pane.trace').checkVisibility() && !!s.closest('#how-panel') && !document.body.classList.contains('in-thread'),
         xs: [...s.querySelectorAll('.sm-box')].map(b => Math.round(b.getBoundingClientRect().left)),
         hs: [...s.querySelectorAll('.sm-box')].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10),
         label: [...new Set([...s.querySelectorAll('.sm-label')].map(l => getComputedStyle(l).fontSize))],
         old: document.querySelectorAll('.ask-more, .how-pick').length }; }""")
-    check(m['eyebrow'] == 'Every answer is fact-checked', f'Ask: the panel\'s heading reads "Every answer is fact-checked" ({m["eyebrow"]!r})')
+    check(m['eyebrow'] == 'Every answer is fact-checked', f'Ask: "See how" opens on "Every answer is fact-checked" ({m["eyebrow"]!r})')
     check(m['boxes'] == ['You', 'Agent', 'Judge ✓ gate', 'Answer'] and m['xs'] == sorted(m['xs']), f'Ask: four boxes, left to right in flow order {m["boxes"]}')
     check(min(m['hs']) >= 52 and m['label'] == ['16px'], f'Ask: the larger boxes, at least 52 px tall with 16 px labels {m["hs"]} {m["label"]}')
     check(m['caps'] == ['Ask', 'My record', CARD['short'], 'What you see'] and m['names'] == m['caps'],
@@ -117,14 +128,14 @@ def content(b, base):
     lead = CARD['lead']
     check(m['checks'] == [f'✓ {c["text"]}' for c in CHECKS] and m['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →',
           f'Ask: the judge\'s 4 checks and the proof line, from the card {m["checks"]} {m["proof"]!r}')
-    check(m['under'] and m['old'] == 0, 'Ask: the map is the panel, at its top, with no tabs before any run')
+    check(m['under'] and m['old'] == 0, 'Ask: the map is in the intro column\'s "See how" panel, with no judge pane before any run')
     # Keyboard: the boxes, then the links, in flow order.
     norm = lambda s: ' '.join(s.replace('→', '').replace('✓', '').split())
     box(pg, 'you').focus()
     order = [norm(pg.evaluate(ACTIVE)['text'])]
-    for _ in range(7): pg.keyboard.press('Tab'); order.append(norm(pg.evaluate(ACTIVE)['text']))
-    check(order[:4] == ['You', 'Agent', 'Judge gate', 'Answer'] and order[4].startswith('Watch an AI recruiter interview my AI') and order[5:] == ['System card', 'Fit check', 'Incidents'],
-          f'Ask: Tab follows the flow: the four boxes, the Watch card, the proof line\'s link, then the links {order}')
+    for _ in range(6): pg.keyboard.press('Tab'); order.append(norm(pg.evaluate(ACTIVE)['text']))
+    check(order == ['You', 'Agent', 'Judge gate', 'Answer', 'System card', 'Fit check', 'Incidents'],
+          f'Ask: Tab follows the flow: the four boxes, the proof line\'s link, then the links (no Watch card in it) {order}')
     box(pg, 'agent').focus(); pg.keyboard.press('Shift+Tab')
     ring = pg.evaluate("() => { const s = getComputedStyle(document.activeElement); return [s.outlineStyle, s.outlineWidth, document.activeElement.matches(':focus-visible')]; }")
     check(ring[0] == 'solid' and ring[1] != '0px' and ring[2], f'Ask: a box focused from the keyboard shows a focus ring {ring}')
@@ -151,7 +162,7 @@ def agent(b, base):
     ctx.close()
     ctx, pg = page(b)
     ask_page(pg, base)
-    pg.evaluate("() => { const b = document.querySelector('#site-map .sm-node[data-node=agent] .sm-box'); b.click(); b.click(); b.click(); }")
+    pg.evaluate("() => { const b = document.querySelector('#how-map .sm-node[data-node=agent] .sm-box'); b.click(); b.click(); b.click(); }")
     pg.wait_for_function("() => document.activeElement?.id === 'runs'", timeout=10000); pg.wait_for_timeout(800)
     n = pg.evaluate("() => [document.querySelectorAll('#runs .run').length, document.querySelectorAll('.msg.user').length]")
     check(n == [1, 1], f'Agent clicked three times at once: one run, one question {n}')
@@ -178,11 +189,11 @@ def answer(b, base):
     s = pg.evaluate("""() => { const m = document.activeElement, r = m.getBoundingClientRect(), box = document.getElementById('messages').getBoundingClientRect(), o = getComputedStyle(m);
       return { lit: m.classList.contains('is-spotlit'), outline: o.outlineStyle, body: m.querySelector('.body').innerText.trim().slice(0, 80), onScreen: r.top >= box.top - 1 && r.top < box.bottom,
                top: Math.round(r.top - box.top), inView: r.top >= 0 && r.top < innerHeight - 250, room: Math.round(box.bottom - r.top), inTrace: !!m.closest('.pane.trace'),
-               released: m.querySelector('.who-tag .verdict-tag')?.innerText.trim() || '', compact: document.body.classList.contains('chips-compact') }; }""")
+               released: m.querySelector('.who-tag .verdict-tag')?.innerText.trim() || '', compact: document.body.classList.contains('chips-compact'),
+               end: (c => c.scrollTop >= c.scrollHeight - c.clientHeight - 1)(document.getElementById('messages')) }; }""")
     check(s['lit'] and s['outline'] == 'solid' and s['onScreen'] and not s['inTrace'], f'Answer, no run: the answer in the chat is focused, on screen and outlined {s}')
-    # (The Watch card sits between the chips and the chat after a run, as it did before PR BB, so the room is a little less.)
-    check(s['top'] <= 20 and s['inView'] and s['room'] >= 220 and s['compact'],
-          f'Answer: the card opens at the top of the chat (chips in their one row), with room for the answer under it ({s["top"]} px from the chat top, {s["room"]} px of room)')
+    check((s['top'] <= 20 or s['end']) and s['inView'] and s['room'] >= 220 and s['compact'],
+          f'Answer: the card opens at the top of the chat, or the chat is scrolled as far as it goes (chips in their one row), with room for the answer under it ({s["top"]} px from the chat top, {s["room"]} px of room)')
     check(len(s['body']) > 40 and 'thinking' not in s['body'] and s['released'].startswith('✓'), f'Answer: it is the released answer of the recorded run ({s["released"]}: {s["body"][:40]!r}…)')
     check(tab(pg) == 'tab-trace', f'Answer: doesn\'t open Transcript ({tab(pg)})')
     shot(pg, 'w-answer-click-1440.png')
@@ -194,7 +205,7 @@ def links(b, base):
     ctx, pg = page(b)
     for label, want, sel in [('Fit check', '#/fit', '#view-fit'), ('Incidents', '#/lab', '#view-lab'), ('System card', '#/system-card', '#view-system-card')]:
         ask_page(pg, base)
-        pg.locator('#site-map :is(.sm-links, .sm-proof) a', has_text=label).click()
+        pg.locator('#how-map :is(.sm-links, .sm-proof) a', has_text=label).click()
         pg.wait_for_function(f"() => location.hash === '{want}' && !document.querySelector('{sel}').hidden", timeout=5000)
         ok = True
         if label == 'Incidents':
@@ -256,7 +267,7 @@ def marks(b, base):
                        (899, 700, True), (600, 800, True), (599, 800, False), (390, 844, False), (360, 740, False)]:
         ctx, pg = page(b, w, h)
         ask_page(pg, base)
-        m = pg.evaluate("""() => { const bs = [...document.querySelectorAll('#site-map .sm-box')];
+        m = pg.evaluate("""() => { const bs = [...document.querySelectorAll('#how-map .sm-box')];
           return { shown: bs.map(b => getComputedStyle(b.querySelector('.sm-go')).display !== 'none'), hs: bs.map(b => Math.round(b.getBoundingClientRect().height * 10) / 10) }; }""")
         check(len(m['shown']) == 4 and all(x == want for x in m['shown']), f'{w}px: the ▶ marks are {"shown" if want else "hidden"} ({m["shown"]})')
         if want: check(max(m['hs']) <= (52.5 if w >= 900 else 44.5), f'{w}px: with the marks, every box stays one line ({52 if w >= 900 else 44} px) {m["hs"]}')
@@ -267,14 +278,14 @@ def caption(b, base):
     for w, h in [(390, 844), (360, 740)]:
         ctx, pg = page(b, w, h)
         ask_page(pg, base)
-        c = pg.evaluate("""() => { const cap = document.querySelector('#site-map [data-node=judge] .sm-cap'), nb = cap.querySelector('.sm-nb'), r = document.createRange();
+        c = pg.evaluate("""() => { const cap = document.querySelector('#how-map [data-node=judge] .sm-cap'), nb = cap.querySelector('.sm-nb'), r = document.createRange();
           r.selectNodeContents(cap);
           return { text: cap.innerText.replace(/\\s+/g, ' ').trim(), lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, nb: nb?.textContent, nbRects: nb ? nb.getClientRects().length : 0,
-                   inside: cap.getBoundingClientRect().right <= document.getElementById('runs').getBoundingClientRect().right + 0.5 }; }""")
+                   inside: cap.getBoundingClientRect().right <= document.getElementById('how-panel').getBoundingClientRect().right + 0.5 }; }""")
         check(c['text'] == CARD['short'] and c['lines'] <= 2 and c['nbRects'] == 1 and c['nb'] == ' '.join(CARD['short'].split()[:3]) and c['inside'],
               f'{w}px: the Judge caption is at most two lines, "{c["nb"]}" on one ({c})')
-        s = pg.evaluate("""() => [[...document.querySelectorAll('#site-map .sm-box')].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10),
-          [...new Set([...document.querySelectorAll('#site-map .sm-label')].map(l => getComputedStyle(l).fontSize))]]""")
+        s = pg.evaluate("""() => [[...document.querySelectorAll('#how-map .sm-box')].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10),
+          [...new Set([...document.querySelectorAll('#how-map .sm-label')].map(l => getComputedStyle(l).fontSize))]]""")
         check(min(s[0]) >= 44 and s[1] == ['14px'], f'{w}px: the boxes are at least 44 px tall with 14 px labels {s}')
         ctx.close()
 
@@ -282,11 +293,13 @@ def fallbacks(b, base):
     serve_body = lambda body: (lambda route: route.fulfill(status=200, content_type='application/json', body=body))
     for body, what in [('{"version": 1, "nodes": [', 'bad JSON'), ('{"version": 1, "title": "x", "nodes": [], "links": []}', 'JSON off the schema')]:
         ctx, pg = page(b, routes=[('**/data/site_map.json*', serve_body(body))])
-        ask_page(pg, base, '#site-map .sm-fallback')
-        t = pg.locator('#site-map').inner_text().strip()
-        check(t.startswith('Pick a question to see its trace here.') and pg.locator('.sm-box').count() == 0, f'site_map.json with {what}: Ask keeps the quiet one-line empty state ({t!r})')
+        ask_page(pg, base, '#how-map .sm-fallback')
+        t = pg.locator('#how-map').inner_text().strip()
+        check(t == 'System card →' and pg.locator('#how-map a[href="#/system-card"]').count() == 1 and pg.locator('.sm-box').count() == 0,
+              f'site_map.json with {what}: "See how" shows a quiet link to the System card ({t!r})')
+        check(pg.locator('#site-map').inner_text().strip().startswith('Pick a question to see its trace here.'), f'site_map.json with {what}: the trace pane keeps its quiet one-line empty state')
         pg.wait_for_selector('#eval-cta[data-slug]')
-        check(pg.locator('#eval-cta-home > #eval-cta').is_visible(), f'site_map.json with {what}: the Watch card stays in the chat pane, after the chips')
+        check(pg.locator('#eval-cta-home > #eval-cta').is_visible(), f'site_map.json with {what}: the Watch card stays in the column, after the chips')
         pg.goto(base + '#/system-card'); pg.wait_for_selector('.sc-headline'); pg.wait_for_timeout(500)
         check(pg.locator('#sc-map').inner_html().strip() == '' and pg.locator('#sc-proof .proof-item').count() > 0, f'site_map.json with {what}: the System card shows without the map')
         ctx.close()
@@ -299,36 +312,36 @@ def fallbacks(b, base):
     ctx.close()
     # The chips' index can't load: the map's own status line says so.
     ctx, pg = page(b, routes=[('**/data/traces/index.json*', lambda r: r.fulfill(status=404, body='nope'))])
-    pg.goto(base); pg.wait_for_selector('#site-map .sm-box')
+    pg.goto(base); open_how(pg)
     box(pg, 'judge').click()
-    pg.wait_for_function("() => /Couldn't load the recorded run right now/.test(document.querySelector('#site-map .sm-status')?.innerText || '')", timeout=20000)
+    pg.wait_for_function("() => /Couldn't load the recorded run right now/.test(document.querySelector('#how-map .sm-status')?.innerText || '')", timeout=20000)
     check(pg.locator('#runs .run').count() == 0, 'Judge with the chips\' index unreachable: a quiet message under the map, no run started')
     ctx.close()
 
 PULSES = """() => { window.__pulses = []; new MutationObserver(ms => { for (const m of ms) if (m.target.classList?.contains('sm-flow')) {
   const on = m.target.classList.contains('is-pulsing'); if (on !== m.target.__on) { m.target.__on = on; window.__pulses.push([on, performance.now()]); } }
-  for (const m of ms) for (const n of m.addedNodes || []) if (n.querySelector?.('.sm-flow') && !window.__shown) window.__shown = performance.now(); })
+  for (const m of ms) for (const n of m.addedNodes || []) if (n.parentElement?.id === 'how-map' && n.querySelector?.('.sm-flow') && !window.__shown) window.__shown = performance.now(); })
   .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); }"""
 
 def pulse(b, base):
     ctx, pg = page(b, pulse=True)
     pg.add_init_script(f'({PULSES})()')
-    pg.goto(base); pg.wait_for_selector('#site-map .sm-box')
+    pg.goto(base); open_how(pg)
     pg.wait_for_function("() => window.__pulses.length >= 1", timeout=5000)
-    timing = pg.evaluate("""() => { const b = document.querySelectorAll('#site-map .sm-box'); return [...b].map(x => { const s = getComputedStyle(x);
+    timing = pg.evaluate("""() => { const b = document.querySelectorAll('#how-map .sm-box'); return [...b].map(x => { const s = getComputedStyle(x);
       return parseFloat(s.animationDelay) + parseFloat(s.animationDuration); }); }""")
     pg.wait_for_timeout(2500)
     p = pg.evaluate('[window.__pulses, window.__shown]')
     starts = [t for on, t in p[0] if on]
     check(len(starts) == 1 and starts[0] - p[1] >= 590, f'pulse: once, at least 600 ms after the map shows ({[round(t - p[1]) for t in starts]} ms)')
     check(max(timing) <= 1.2 and len(timing) == 4 and timing == sorted(timing), f'pulse: You → Agent → Judge → Answer, over within 1.2 s {timing}')
-    pg.reload(); pg.wait_for_selector('#site-map .sm-box'); pg.wait_for_timeout(2200)
+    pg.reload(); open_how(pg); pg.wait_for_timeout(2200)
     pg.evaluate("location.hash = '#/system-card'"); pg.wait_for_selector('#sc-map .sm-box'); pg.wait_for_timeout(2200)
     check(pg.evaluate('window.__pulses.length') == 0, 'pulse: none on reload or on the System card in the same session')
     ctx.close()
     ctx, pg = page(b, pulse=True, reduced=True)
     pg.add_init_script(f'({PULSES})()')
-    pg.goto(base); pg.wait_for_selector('#site-map .sm-box'); pg.wait_for_timeout(2500)
+    pg.goto(base); open_how(pg); pg.wait_for_timeout(2500)
     check(pg.evaluate('window.__pulses.length') == 0, 'pulse: none under prefers-reduced-motion')
     ctx.close()
 
@@ -338,7 +351,7 @@ def shots(b, base):
                                 (390, 844, 'w-ask-390x844.png', False), (390, 844, 'w-ask-390x844-map.png', True), (360, 740, 'w-ask-360x740-map.png', True)]:
         ctx, pg = page(b, w, h)
         ask_page(pg, base)
-        if scroll: pg.evaluate("document.querySelector('#site-map').scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(300)
+        if scroll: pg.evaluate("document.querySelector('#how-map').scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(300)
         pg.screenshot(path=os.path.join(SHOTS, name))
         ctx.close()
 
