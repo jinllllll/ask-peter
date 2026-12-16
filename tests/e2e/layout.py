@@ -25,13 +25,19 @@ title holds it.
 
 Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360×740, 375×667): one centered column, at most 720 px
 wide: the column's "Peter Jin" is the only visible name (the header's is only read out), the role line "AI evaluation
-tech lead at Microsoft Copilot Studio", the Ask box ("Ask my AI about my work…", 56 px or taller; 44 on short phones), "A second AI checks
-each answer. See how →", three suggested questions and "More questions", and the full-width Watch card under them; no
+tech lead at Microsoft Copilot Studio", the composer (one white surface, "Ask my AI about my work…", 56 px or taller,
+its submit an inset 44 px button named "Ask"), three suggested questions and "More questions", and the full-width Watch
+card under them, all on one axis (the name's ink, the role line, the composer, the chips' column and the Watch card
+within 2 px); "A second AI checks each answer. See how →" and "No personal info · Privacy · Check fit for a role" in
+the footer (at its right edge on desktop, in flow under the Watch card on phones), one Privacy and one fit link; no
 judge pane, tabs, map or outcome lines; on desktop all of it in view with the page unscrolled; on phones all of it above
 the tab bar on load, the whole Watch card at least 12 px above it. "More questions" (390) shows all five, focusing
 the first new one, still the intro.
 
-"See how" (1440×900, 1280×720, 390×844, 360×740): Enter opens the judge's map in the column ("Every answer is
+The composer (1440, 390): its arrow is quiet at rest and near-black once there's a question; Tab reaches it with a focus
+ring; Enter and a click or tap both send (/api/ask held); in the thread it's the input and "Ask" pill as before.
+
+"See how" (1440×900, 1280×720, 390×844, 360×740): Enter on it (in the footer) opens the judge's map at the end of the column, focus moving into it (on desktop the whole panel scrolls into view, the page unscrolled) ("Every answer is
 fact-checked", four boxes on one row inside the panel, the 4 checks from data/system_card.json, the proof line "N of M
 planted lies got through · System card →"), in view, with no second Watch control and 44 px targets on phones; Esc
 (from the button, from inside, or while typing in the Ask box) and ✕ close it, focus going back to "See how" (or staying
@@ -146,10 +152,27 @@ INTRO = """() => {
   const v = r('#view-ask'), port = innerWidth < 900 ? Math.min(innerHeight, r('.rail').top) : v.bottom;
   const inView = b => !!b && b.height > 0 && b.top >= Math.max(0, v.top) - 0.5 && b.bottom <= port + 0.5;
   const col = r('.view-ask > .panes'), cta = q('#eval-cta'), cr = cta.getBoundingClientRect();
-  const parts = { name: r('.intro-name'), role: r('.intro-role'), input: r('#q'), seeHow: r('#see-how'), privacy: r('.fine'), chips: r('#chips'), more: r('#more-q'), watch: cr };
+  const parts = { name: r('.intro-name'), role: r('.intro-role'), input: r('#q'), chips: r('#chips'), more: r('#more-q'), watch: cr };
+  // The optical axis: the name's ink (its text box less the trailing letter-spacing), the role line's text, the
+  // composer's one surface, the visible chips' column and the Watch card.
+  const ink = el => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), ls = parseFloat(getComputedStyle(el).letterSpacing) || 0; return (b.left + b.right - ls) / 2; };
+  const mid = b => (b.left + b.right) / 2, vc = [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.getBoundingClientRect());
+  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
+  const go = q('#ask .ask-go'), gb = go.getBoundingClientRect(), field = r('#q'), gs = getComputedStyle(go);
+  const fa = q('.foot-ask'), foot = r('.foot');
   return { names: [...document.querySelectorAll('.name-main, .intro-name')].filter(e => vis(e) && (e.closest('.head .name')?.getBoundingClientRect().width ?? 3) > 2).map(e => e.className),
            role: q('.intro-role').innerText.trim(), placeholder: q('#q').placeholder, label: q('#q').labels[0]?.textContent.trim(), inputH: Math.round(r('#q').height),
            judgeLine: q('.judge-line').textContent.replace(/\\s+/g, ' ').trim(), body: Math.round(r('.ask-top').width), seeHowH: Math.round(r('#see-how').height),
+           axis: Object.fromEntries(Object.entries(axis).map(([k, x]) => [k, Math.round(x * 10) / 10])),
+           go: { w: Math.round(gb.width), h: Math.round(gb.height), inset: gb.left >= field.left && gb.right <= field.right && gb.top >= field.top && gb.bottom <= field.bottom,
+                 label: go.getAttribute('aria-label'), name: go.textContent.trim(), bg: gs.backgroundColor, pad: parseFloat(getComputedStyle(q('#q')).paddingRight), clear: field.right - gb.left },
+           formW: Math.round(r('#ask').width), fieldW: Math.round(field.width),
+           between: [...q('.ask-top').querySelectorAll('.judge-line, .fine, #see-how')].filter(vis).length,
+           util: { shown: vis(fa), inFoot: !!fa?.closest('.foot'), right: vis(fa) && innerWidth >= 900 ? Math.round(foot.right - fa.getBoundingClientRect().right) : null,
+                   leftOf: vis(fa) && innerWidth >= 900 ? fa.getBoundingClientRect().left > q('.foot-l').getBoundingClientRect().right : null,
+                   top: vis(fa) ? Math.round(fa.getBoundingClientRect().top + scrollY) : null, watchEnd: Math.round(cr.bottom + scrollY),
+                   privacy: [...document.querySelectorAll('[data-open="privacy"]')].filter(vis).length, fit: [...document.querySelectorAll('a.fit-entry')].filter(vis).length,
+                   fine: fa ? fa.querySelector('.foot-fine').textContent.replace(/\\s+/g, ' ').trim() : null },
            trace: vis(q('.pane.trace')), tabs: vis(q('.pane.trace .pane-head')), map: vis(q('#site-map')), how: vis(q('#how-panel')), thread: document.body.classList.contains('in-thread'),
            wins: document.querySelectorAll('.pstrip, .pstrip-m, .pstrip-items').length,
            chips: [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.dataset.chip), more: vis(q('#more-q')), moreText: q('#more-q').textContent.trim(),
@@ -231,6 +254,7 @@ HERO = """() => { const n = getComputedStyle(document.querySelector('.name-main'
   return { size: n.fontSize, bg: s.backgroundColor, border: s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none', color: s.color }; }"""
 
 INTRO_CHIPS = ['run_building_now', 'run_impact', 'run_eval_agents']
+axes = {}
 ROLE_LINE = 'AI evaluation tech lead at Microsoft Copilot Studio'
 margins = {}
 
@@ -254,8 +278,20 @@ def intro(b):
         m = pg.evaluate(INTRO)
         tag = f'{w}×{h} Ask intro'
         check(m['names'] == ['intro-name'] and m['role'] == ROLE_LINE, f'{tag}: one identity, the column\'s "Peter Jin" and its role line (the header\'s name is only read out) {m["names"]} {m["role"]!r}')
-        check(m['placeholder'] == 'Ask my AI about my work…' and m['label'] == 'Ask my AI about my work' and m['inputH'] >= (56 if w >= 900 or h > 780 else 44), f'{tag}: the Ask box says "Ask my AI about my work", {m["inputH"]} px tall')
-        check(m['judgeLine'] == 'A second AI checks each answer. See how →' and m['seeHowH'] >= (44 if w < 900 else 24), f'{tag}: "A second AI checks each answer. See how →" under it ({m["seeHowH"]} px target)')
+        check(m['placeholder'] == 'Ask my AI about my work…' and m['label'] == 'Ask my AI about my work' and m['inputH'] >= 56, f'{tag}: the Ask box says "Ask my AI about my work", {m["inputH"]} px tall')
+        g = m['go']
+        check(m['fieldW'] == m['formW'] and g['inset'] and g['w'] >= 44 and g['h'] >= 44 and g['label'] == 'Ask' and g['pad'] >= g['clear'] - 0.5 and g['bg'] != 'rgb(17, 18, 23)',
+              f'{tag}: the composer is one white surface the form\'s width ({m["fieldW"]} of {m["formW"]} px), its submit an inset {g["w"]}×{g["h"]} px button named "Ask", quiet at rest, the text kept clear of it {g}')
+        ax = m['axis']
+        off = round(max(ax.values()) - min(ax.values()), 1)
+        axes[f'{w}×{h}'] = off
+        check(off <= 2, f'{tag}: the name, role line, composer, suggestions and Watch card share one axis (spread {off} px) {ax}')
+        u = m['util']
+        check(m['between'] == 0 and m['judgeLine'] == 'A second AI checks each answer. See how →' and u['shown'] and u['inFoot'] and u['privacy'] == 1 and u['fit'] == 1
+              and u['fine'] == 'No personal info · Privacy · Check fit for a role' and m['seeHowH'] >= (44 if w < 900 else 24),
+              f'{tag}: "See how" and the privacy line are in the footer, not between the composer and the suggestions; one Privacy, one fit link ({m["seeHowH"]} px See how) {u}')
+        if w >= 900: check(u['right'] is not None and abs(u['right']) <= 1 and u['leftOf'], f'{tag}: on desktop at the footer\'s right edge, right of its links {u}')
+        else: check(u['top'] >= u['watchEnd'], f'{tag}: on a phone, in flow below the Watch card {u}')
         check(not m['trace'] and not m['tabs'] and not m['map'] and not m['how'] and not m['thread'], f'{tag}: no judge pane, no tabs and no map until a question or "See how"')
         check(m['wins'] == 0, f'{tag}: no outcome lines (wins) on Ask')
         check(m['chips'] == INTRO_CHIPS and m['more'] and m['moreText'] == 'More questions', f'{tag}: three suggested questions, then "More questions" {m["chips"]}')
@@ -283,6 +319,44 @@ def intro(b):
     check(mo['chips'] == 5 and not mo['more'] and mo['focus'] == mo['first'] and not mo['thread'] and mo['clipped'] == 0, f'390 "More questions": all five questions, the first new one focused, still the intro {mo}')
     pg.close()
 
+COMPOSER = """() => { const go = document.querySelector('#ask .ask-go'), s = getComputedStyle(go), rgb = s.backgroundColor.match(/\\d+/g).slice(0, 3).map(Number);
+  return { bg: rgb.reduce((a, b) => a + b, 0), color: s.color, focus: document.activeElement === go, ring: [s.outlineStyle, s.outlineWidth, go.matches(':focus-visible')] }; }"""
+
+def composer(b):
+    """The intro's composer: its inset submit is light at rest and near-black once there's a question, shows the focus
+    ring from the keyboard, and Enter and a click on it both send (/api/ask held, no model call)."""
+    for w, h in [(1440, 900), (390, 844)]:
+        pg = page(b, w, h)
+        asks = []
+        pg.route('**/api/**', api_up)
+        pg.route('**/api/ask', lambda r: asks.append(r.request.post_data))
+        ready(pg)
+        tag = f'{w}×{h} composer'
+        rest = pg.evaluate(COMPOSER)
+        pg.locator('#q').fill('What does Peter own end to end?'); pg.wait_for_timeout(250)
+        typed = pg.evaluate(COMPOSER)
+        check(rest['bg'] > 600 and typed['bg'] < 120, f'{tag}: the arrow button is quiet at rest and near-black once there\'s a question (rgb sums {rest["bg"]} → {typed["bg"]})')
+        if w >= 900:
+            pg.locator('#q').focus(); pg.keyboard.press('Tab'); pg.wait_for_timeout(100)
+            k = pg.evaluate(COMPOSER)
+            check(k['focus'] and k['ring'][0] == 'solid' and k['ring'][1] != '0px' and k['ring'][2], f'{tag}: Tab from the box reaches the button, with a focus ring {k["ring"]}')
+        pg.locator('#q').press('Enter'); pg.wait_for_timeout(500)
+        check(len(asks) == 1 and pg.evaluate("document.body.classList.contains('in-thread')"), f'{tag}: Enter sends the question ({len(asks)} /api/ask)')
+        pg.close()
+        pg = page(b, w, h)
+        asks = []
+        pg.route('**/api/**', api_up)
+        pg.route('**/api/ask', lambda r: asks.append(r.request.post_data))
+        ready(pg)
+        pg.locator('#q').fill('What does Peter own end to end?')
+        go = pg.locator('#ask .ask-go')
+        go.tap() if w < 900 else go.click()
+        pg.wait_for_timeout(500)
+        check(len(asks) == 1, f'{tag}: a {"tap" if w < 900 else "click"} on the arrow sends it ({len(asks)} /api/ask)')
+        check(pg.locator('#ask .ask-go').inner_text().strip() == 'Ask' and pg.evaluate("getComputedStyle(document.querySelector('#ask .ask-go')).position") == 'static',
+              f'{tag}: in the thread the composer is the input and the "Ask" pill as before')
+        pg.close()
+
 def see_how(b):
     """"See how": the judge's map in the column, opened and closed from the keyboard or a tap, starting nothing."""
     card = None
@@ -300,7 +374,13 @@ def see_how(b):
         pg.locator('#see-how').focus(); pg.keyboard.press('Enter')
         pg.wait_for_selector('#how-map .sm-proof'); pg.wait_for_timeout(500)
         m = pg.evaluate(HOWMAP)
-        check(pg.locator('#see-how').get_attribute('aria-expanded') == 'true', f'{tag}: Enter on "See how" opens it (aria-expanded)')
+        check(pg.locator('#see-how').get_attribute('aria-expanded') == 'true' and pg.evaluate("document.activeElement.id") == 'how-panel', f'{tag}: Enter on "See how" (in the footer) opens it (aria-expanded), focus moving into it')
+        if w >= 900:
+            # (a smooth scroll: give it time to land)
+            try: pg.wait_for_function("() => { const p = document.getElementById('how-panel').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect(); return p.bottom <= v.bottom + 1; }", timeout=4000)
+            except Exception: pass
+            pv = pg.evaluate("() => { const p = document.getElementById('how-panel').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect(); return [Math.round(p.top - v.top), Math.round(v.bottom - p.bottom), document.scrollingElement.scrollHeight - innerHeight]; }")
+            check(pv[0] >= -1 and pv[1] >= -1 and pv[2] <= 0, f'{tag}: the whole panel scrolls into view in the column, the page itself unscrolled {pv}')
         check(m['h'] == 'Every answer is fact-checked' and m['n'] == 4 and m['rows'] == 1 and m['inside'] and m['wide'] <= w, f'{tag}: "Every answer is fact-checked" and the four boxes on one row, inside the panel ({m["rows"]} rows)')
         check(m['checks'] == [c['text'] for c in card['judge']['checks']] and len(m['checks']) == 4, f'{tag}: the judge\'s 4 checks, from the card {m["checks"]}')
         check(m['proof'] == f'{lead["escaped"]} of {lead["runs"]} planted lies got through · System card →', f'{tag}: the proof line, its numbers from data/system_card.json ({m["proof"]!r})')
@@ -466,6 +546,7 @@ with sync_playwright() as p:
     pages(b)
     nav(b)
     intro(b)
+    composer(b)
     see_how(b)
     thread(b)
     for w in [390, 360, 1280]:
@@ -609,4 +690,5 @@ with sync_playwright() as p:
         pg.close()
     b.close()
 print('margins (px): ' + ', '.join(f'{k}: {v}' for k, v in margins.items()))
+print('axis spread (px): ' + ', '.join(f'{k}: {v}' for k, v in axes.items()))
 sys.exit(1 if failures else 0)

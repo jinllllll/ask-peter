@@ -163,7 +163,7 @@ def scenario(pg, name, wide):
     check(b.get('kind') == 'feedback' and b.get('name') == '' and b.get('email') == '', f'{name}: private feedback posts kind "feedback" without contact details')
     check(b.get('context', {}).get('run') == run and b['context'].get('viewport') == f'{vw["width"]}x{vw["height"]}', f'{name}: private feedback carries the run context')
     pg.keyboard.press('Escape')
-    check(pg.locator('.foot [data-open="privacy"]').count() == 1 and 'AI' in pg.locator('#privacy').inner_text() and 'Email Peter' in pg.locator('#privacy').inner_text(), f'{name}: privacy note covers the contact form')
+    check(pg.locator('.foot [data-open="privacy"]:visible').count() == 1 and 'AI' in pg.locator('#privacy').inner_text() and 'Email Peter' in pg.locator('#privacy').inner_text(), f'{name}: privacy note covers the contact form')
     check(not errors, f'{name}: no page errors or CSP violations {errors[:3]}')
 
 srv = None

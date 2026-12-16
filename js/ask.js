@@ -1158,10 +1158,11 @@ export function placeCta() {
 new MutationObserver(syncThread).observe(messagesEl, { childList: true });
 syncThread();
 
-// "See how": the judge's map ("Every answer is fact-checked", the checks, the proof line, its links) as a disclosure
-// in the intro column, drawn on first open (js/site-map.js). It starts nothing; the map's boxes still replay a recorded
-// run, which opens the thread. Esc or ✕ closes it, focus going back to "See how" only if it was inside the panel, so a
-// draft in the Ask box and its focus are kept.
+// "See how" (in the footer, beside the privacy line): the judge's map ("Every answer is fact-checked", the checks, the
+// proof line, its links) as a disclosure at the end of the intro column, drawn on first open (js/site-map.js). The
+// panel comes before its button in the page, so opening it takes focus there. It starts nothing; the map's boxes still
+// replay a recorded run, which opens the thread. Esc or ✕ closes it, focus going back to "See how" only if it was
+// inside the panel, so a draft in the Ask box and its focus are kept.
 const howBtn = $('#see-how'), howPanel = $('#how-panel');
 let howDrawn = false;
 function openHow() {
@@ -1172,8 +1173,11 @@ function openHow() {
     howDrawn = true;
     const fallback = html`<p class="sm-fallback"><a href="#/system-card">System card <span aria-hidden="true">→</span></a></p>`;
     import('./site-map.js').then(m => m.renderSiteMap($('#how-map'), { where: 'ask', idp: 'sm-how', fit: false, fallback }))
-      .catch(() => { $('#how-map').innerHTML = fallback; });
+      .catch(() => { $('#how-map').innerHTML = fallback; })
+      // drawn: the panel has its full height now, so bring all of it into view
+      .then(() => { if (!howPanel.hidden) requestAnimationFrame(() => howPanel.scrollIntoView({ ...motion(), block: 'nearest' })); });
   }
+  howPanel.focus({ preventScroll: true });
   requestAnimationFrame(() => howPanel.scrollIntoView({ ...motion(), block: 'nearest' }));
 }
 function closeHow(refocus) {

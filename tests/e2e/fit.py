@@ -123,9 +123,10 @@ def fit_page(ctx, name, base, mobile):
     posts, mode = [], {'fit': 'ok'}
     mocks(pg, posts, mode)
     pg.goto(base); pg.wait_for_selector('.chip')
-    entry = pg.locator('.ask-top a.fit-entry')
-    check(entry.count() == 1 and entry.is_visible() and entry.inner_text().strip() == 'Check fit for a role', f'{name}: the entry is on Ask, under the question box')
-    fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.fit-entry')).fontSize)")
+    # Before a question it's in the footer's privacy line (under the Watch card on phones); in the thread, under the box.
+    entry = pg.locator('a.fit-entry:visible')
+    check(entry.count() == 1 and entry.inner_text().strip() == 'Check fit for a role' and pg.locator('.foot-ask a.fit-entry').is_visible(), f'{name}: the entry is on Ask, in the footer\'s privacy line')
+    fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.foot-ask .fit-entry')).fontSize)")
     ask_fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ask button[type=submit]')).fontSize)")
     check(fs < ask_fs and 'btn' not in (entry.get_attribute('class') or ''), f'{name}: and it is a small link, secondary to Ask ({fs} px vs {ask_fs} px)')
     entry.click()
