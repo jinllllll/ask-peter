@@ -1,7 +1,7 @@
 """E2E: "How this site works" (js/site-map.js, data/site_map.json), on the built site with the production CSP, every /api
 call mocked or refused: no model call, and a spy on /api/ask proves no box ever makes one.
 
-- Ask, desktop: the map is behind "See how" in the intro column, with no judge pane before any question: its heading
+- Ask, desktop: the map is behind "See how" (in the footer), at the end of the intro column, with no judge pane before any question: its heading
   "Every answer is fact-checked", four larger boxes in flow order (You → Agent → Judge ✓ gate → Answer), at least 52 px tall with 16 px
   labels, with their captions, the Judge's caption the System card's generated headline.short ("0 of 136 got through")
   and its tooltip headline.lead with the eval date, the judge's four checks, the proof line ("… planted lies got through

@@ -94,13 +94,8 @@
                   <form id="ask" class="ask" autocomplete="off">
                     <label class="sr-only" for="q">Ask my AI about my work</label>
                     <input id="q" name="q" type="text" placeholder="Ask my AI about my work…" aria-describedby="fine-note" maxlength="200">
-                    <button type="submit" class="btn primary">Ask</button>
+                    <button type="submit" class="btn primary ask-go" aria-label="Ask"><span class="ask-go-t">Ask</span><svg class="ask-go-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
                   </form>
-                  <p class="judge-line">A second AI checks each answer. <button type="button" class="linkish see-how" id="see-how" aria-expanded="false" aria-controls="how-panel">See how <span aria-hidden="true">→</span></button></p>
-                  <section class="how-panel" id="how-panel" aria-labelledby="sm-how-h" hidden>
-                    <button type="button" class="how-close" id="how-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-                    <div class="sm-host" id="how-map"><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
-                  </section>
                   <p class="fine" id="fine-note">No personal info · <button type="button" class="linkish" data-open="privacy">Privacy</button> · <a class="fit-entry" href="#/fit">Check fit for a role</a><span class="quota"> · 5 questions an hour</span></p>
                   <p class="api-offline-note">The live agent is temporarily offline. Suggested questions still work: they replay recorded real runs.</p>
                   <div class="try">
@@ -109,6 +104,10 @@
                     <button type="button" class="more-q" id="more-q" aria-expanded="false" aria-controls="chips" hidden>More questions</button>
                   </div>
                   <div class="cta-home" id="eval-cta-home"><button type="button" id="eval-cta" class="eval-cta" aria-labelledby="eval-cta-title" aria-describedby="eval-cta-sub"><span class="eval-cta-ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.5v11l9-5.5z" fill="currentColor"/></svg></span><span class="eval-cta-t"><span class="eval-cta-title" id="eval-cta-title">Watch an AI recruiter interview my AI</span><span class="eval-cta-sub" id="eval-cta-sub">Live: it asks, my AI answers, the judge checks each turn <span class="eval-cta-nb">· about 1 min</span></span></span></button></div>
+                  <section class="how-panel" id="how-panel" aria-labelledby="sm-how-h" tabindex="-1" hidden>
+                    <button type="button" class="how-close" id="how-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                    <div class="sm-host" id="how-map"><div class="skel" role="status"><span class="sr-only">Loading…</span><span class="skel-line" aria-hidden="true"></span><span class="skel-line" aria-hidden="true"></span></div></div>
+                  </section>
                 </div>
                 <div id="messages" class="messages"></div>
               </section>
@@ -230,7 +229,7 @@
             </div>
           </section>
         </main>
-        <footer class="foot"><button type="button" class="linkish" data-open="feedback">Feedback</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="contact">Email Peter</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="privacy">Privacy</button><span class="foot-m"> <span aria-hidden="true">·</span> <a href="resume.pdf" download="Peter-Jin-Resume.pdf">Download résumé (PDF)</a> <span aria-hidden="true">·</span> <a href="https://github.com/jinllllll" target="_blank" rel="noopener" aria-describedby="newtab-note">GitHub</a> <span aria-hidden="true">·</span> <a href="https://www.linkedin.com/in/peter-jin-410a00200/" target="_blank" rel="noopener" aria-describedby="newtab-note">LinkedIn</a></span></footer>
+        <footer class="foot"><span class="foot-l"><button type="button" class="linkish" data-open="feedback">Feedback</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="contact">Email Peter</button><span class="foot-priv"> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="privacy">Privacy</button></span><span class="foot-m"> <span aria-hidden="true">·</span> <a href="resume.pdf" download="Peter-Jin-Resume.pdf">Download résumé (PDF)</a> <span aria-hidden="true">·</span> <a href="https://github.com/jinllllll" target="_blank" rel="noopener" aria-describedby="newtab-note">GitHub</a> <span aria-hidden="true">·</span> <a href="https://www.linkedin.com/in/peter-jin-410a00200/" target="_blank" rel="noopener" aria-describedby="newtab-note">LinkedIn</a></span></span><span class="foot-ask"><span class="judge-line">A second AI checks each answer. <button type="button" class="linkish see-how" id="see-how" aria-expanded="false" aria-controls="how-panel">See how <span aria-hidden="true">→</span></button></span><span class="foot-dot" aria-hidden="true">·</span><span class="foot-fine">No personal info · <button type="button" class="linkish" data-open="privacy">Privacy</button> · <a class="fit-entry" href="#/fit">Check fit for a role</a></span></span></footer>
       </div>
     </div>
   </div>
