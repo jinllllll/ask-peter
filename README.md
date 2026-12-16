@@ -345,6 +345,7 @@ Three layers, from the one that acts first to the backstop. Only the first two s
    - With the stop on, every live check answers as a spent day does, so visitors get the recorded replays, and every spend reservation and site model call is refused.
    - It never deletes anything, and only a person turns live AI back on, by removing the setting.
    - Billing data lags a day or two, so this layer can't stop a spike as it happens: layers 1 and 2 do.
+   - Cost Management throttles its query API hard. Only when all 5 spaced attempts are throttled does the check read the resource group's monthly cost budget instead. That budget's current spend is Azure's last budget evaluation, not a fresh query, so it can lag further, and the run log and any issue say so. The budget must be this resource group's, unfiltered, monthly, active and in USD; a missing amount is an error, never $0. The figure is compared with the same $60 cap, not the budget's own amount. Nothing else falls back: an authorization error, another failure or a malformed answer fails the run, which writes nothing and opens a "Spend guard failed" issue.
    - It signs in with OIDC as an identity that can only read cost and the site's settings (set-up: `deploy/setup-spend-guard.ps1`). Manual runs are dry runs by default, and `--mock-cost` never calls Azure.
 
 ## Run locally

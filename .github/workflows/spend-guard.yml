@@ -4,6 +4,8 @@
 # replays), and opens one "Spend hard stop: live AI is off" issue. It never deletes anything, and only a person turns
 # live AI back on (by removing the setting). Cost Management lags a day or two, so this is a backstop: the real stops
 # are the in-code meters and the deployments' rate limits (README "Spend controls").
+# If Cost Management throttles all 5 attempts, the check reads the resource group's monthly cost budget instead:
+# Azure's last budget evaluation, not a fresh query, flagged with a warning annotation. Any other failure fails the run.
 #
 # Azure sign-in is OIDC (no stored secret, through the runner's az CLI) as a dedicated managed identity that can only read cost and read or write the site's
 # app settings (deploy/setup-spend-guard.ps1). Its IDs are variables of the "spend-guard" environment, which only main
