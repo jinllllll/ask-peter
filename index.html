@@ -121,11 +121,12 @@
                     <button type="button" role="tab" id="tab-transcript" aria-controls="transcript" aria-selected="false" tabindex="-1">Transcript</button>
                     <button type="button" role="tab" id="tab-calibration" aria-controls="calibration" aria-selected="false" tabindex="-1">Judge report</button>
                   </div>
-                  <div class="seg" role="group" aria-label="Filter runs" hidden>
-                    <button type="button" class="on" data-filter="all" aria-pressed="true">All <span class="seg-n" id="n-all">0</span></button>
-                    <button type="button" data-filter="live" aria-pressed="false">Live <span class="seg-n" id="n-live">0</span></button>
-                    <button type="button" data-filter="recorded" aria-pressed="false">Recorded <span class="seg-n" id="n-recorded">0</span></button>
-                  </div>
+                  <p class="trace-state pill" id="trace-state" hidden><span class="pdot" aria-hidden="true"></span><span class="ts-t"></span></p>
+                </div>
+                <div class="seg" role="group" aria-label="Filter runs" hidden>
+                  <button type="button" class="on" data-filter="all" aria-pressed="true">All <span class="seg-n" id="n-all">0</span></button>
+                  <button type="button" data-filter="live" aria-pressed="false">Live <span class="seg-n" id="n-live">0</span></button>
+                  <button type="button" data-filter="recorded" aria-pressed="false">Recorded <span class="seg-n" id="n-recorded">0</span></button>
                 </div>
                 <div id="runs" class="runs" data-filter="all" role="tabpanel" aria-labelledby="tab-trace">
                   <div class="conf-row">

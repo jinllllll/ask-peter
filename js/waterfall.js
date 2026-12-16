@@ -82,9 +82,10 @@ let mounts = 0;
 /**
  * Mounts a waterfall in `host`. update(events, { pending, pendingMs, total }) redraws while a run streams
  * (`pending` is the event in progress, drawn growing for pendingMs; `total` fixes the axis); finish(events)
- * draws the final tree with its critical path and enables the OTLP download.
+ * draws the final tree with its critical path and enables the OTLP download. `replay` marks a recorded run being
+ * replayed: its caption says "replaying…", not "running…".
  */
-export function mountWaterfall(host, { runId = 'run', otlp = true } = {}) {
+export function mountWaterfall(host, { runId = 'run', otlp = true, replay = false } = {}) {
   const id = `wfx-${++mounts}`;
   const st = { events: [], done: false, model: null, selected: null, seen: new Set(), origin: 0 };
   host.classList.add('wfx-host');
@@ -124,7 +125,7 @@ export function mountWaterfall(host, { runId = 'run', otlp = true } = {}) {
     geometry(host);
     const crit = $('.wfx-crit');
     if (st.done && m.caption) crit.textContent = `· critical path: ${m.caption.text}`;
-    else crit.textContent = st.done ? '' : '· running…';
+    else crit.textContent = st.done ? '' : replay ? '· replaying…' : '· running…';
     if (st.done) {
       $('.wfx-sr').textContent = `Spans: ${m.spans.map(s => `${s.label} ${fmtSpanMs(s.ms)}${s.critical ? ' (critical path)' : ''}`).join(', ')}.`;
     }
