@@ -26,6 +26,10 @@ A sixth pass taps every chip in order while the recordings replay (1.2 s and 300
 each replaced run has been cleaned up, the newest answer's top is still inside the viewport (a replaced run used to be
 removed after the new answer had scrolled in, pushing it ~740 px off the top of a phone screen); at the end only the last
 question shows, its chip current; and a reader who scrolls away mid-replay keeps their place.
+A seventh pass checks the trace pane's head (1440, 390 and 360 px): with a recorded run's badge scrolled out of view the
+head still says "Recorded replay" beside the tabs (plain text, not a tab), its steps and waterfall say "replaying…" and
+never "running"/"writing the answer", then "Recorded run"; a mocked live run says "Live" with its "running" wording, then
+"Live run"; "trace →" and the runs filter bring back the selected run's label; the tabs stay on one row.
 
 Stale-cache check: run once with CACHE_DIR set before a deploy (primes a real browser profile with the old
 assets), then again with the same CACHE_DIR and EXPECT_VERSION=<new short sha> after the deploy. The second run
@@ -243,6 +247,89 @@ def rapid(b, name, kw):
         check(abs(y1 - y0) <= 2, f'{name} {kw["viewport"]["width"]}px: a reader who scrolls away mid-replay keeps their place (scrollY {y0} → {y1})')
         pg.close()
 
+# The trace pane's head while a run plays: its state chip (text, on screen and not covered), the selected run's own
+# badge (scrolled out of view or not), the tabs on one row with 44 px targets, and the recorded run's live-sounding text.
+TRACE_HEAD = """() => {
+  const chip = document.getElementById('trace-state'), c = chip.getBoundingClientRect(), port = innerWidth < 900 ? document.querySelector('.rail').getBoundingClientRect().top : innerHeight;
+  const hit = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+  const runs = document.getElementById('runs').getBoundingClientRect(), head = document.querySelector('.pane.trace > .pane-head').getBoundingClientRect();
+  const card = [...document.querySelectorAll('#runs .run')].find(r => r.classList.contains('is-selected')), badge = card?.querySelector('.run-id').getBoundingClientRect();
+  const tabs = [...document.querySelectorAll('.tabs [role=tab]')].map(t => t.getBoundingClientRect());
+  return { text: chip.hidden ? null : chip.innerText.trim(), shown: !chip.hidden && c.top >= 0 && c.bottom <= port && c.left >= 0 && c.right <= innerWidth && !!hit && chip.contains(hit),
+           badgeHidden: !!badge && (badge.bottom <= Math.max(innerWidth < 900 ? head.bottom : runs.top, 0) + 1 || badge.top >= port), inTablist: !!chip.closest('[role=tablist]'), role: chip.getAttribute('role'), live: chip.getAttribute('aria-live'),
+           tabRows: new Set(tabs.map(t => Math.round(t.top))).size, tabH: Math.min(...tabs.map(t => t.height)), wide: document.documentElement.scrollWidth,
+           said: card ? card.innerText : '', pend: card ? [...card.querySelectorAll('.step.pending .content, .wfx-crit')].map(e => e.textContent.trim()).filter(Boolean) : [] };
+}"""
+# A live run's stream, held after its first events until the test lets it go (js/ask.js reads /api/ask with fetch).
+HELD_STREAM = """(lines) => { window.__go = null; const go = new Promise(r => { window.__go = r; }); const orig = window.fetch;
+  window.fetch = (u, o) => { if (!String(u).includes('/api/ask') || o?.method !== 'POST') return orig(u, o);
+    const enc = new TextEncoder(); let i = 0;
+    const body = new ReadableStream({ async pull(c) { if (i === 2) await go; if (i >= lines.length) { c.close(); return; } c.enqueue(enc.encode(lines[i++] + '\\n')); } });
+    return Promise.resolve(new Response(body, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })); }; }"""
+LIVE_WORDS = re.compile(r'\brunning\b|writing the answer|judging the answer|planning…|choosing a tool…|waiting for the model', re.I)
+
+def replay_state(b, name, kw):
+    """A recorded replay reads as one, however far its trace is scrolled: the pane's head says "Recorded replay" beside
+    the tabs (not a tab, not a live region), its steps and waterfall say "replaying…" (never "running"/"writing the
+    answer"), and once done "Recorded run". A live run (its stream mocked) says "Live" while it streams, with its own
+    "running" wording, then "Live run"; selecting the recorded run again (its "trace →", or the runs filter) brings
+    back its label. On phones the head stays on screen as the page scrolls, the tabs on one row with 44 px targets."""
+    touch = bool(kw.get('has_touch'))
+    pg = b.new_page(**kw)
+    errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+    pg.goto(BASE); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(400)
+    tag = f'{name} {kw["viewport"]["width"]}px trace head'
+    check(pg.locator('#trace-state').is_hidden(), f'{tag}: no state before any run')
+    c = pg.locator('#chips .chip').first
+    c.tap() if touch else c.click()
+    pg.wait_for_timeout(1500)
+    # Scroll the trace (its own box on desktop, the page on a phone) so the run's badge is out of view.
+    pg.evaluate("""() => { const s = [...document.querySelectorAll('#runs .run.is-selected .step')].pop();
+      if (innerWidth < 900) window.scrollTo({ top: s.getBoundingClientRect().top + scrollY - 260, behavior: 'instant' });
+      else { const r = document.getElementById('runs'); r.scrollTop = r.scrollHeight; } }""")
+    pg.wait_for_timeout(250)
+    h = pg.evaluate(TRACE_HEAD)
+    check(h['badgeHidden'] and h['shown'] and h['text'] == 'Recorded replay', f'{tag}: with the run\'s own badge scrolled away, the head still says "Recorded replay", on screen {({k: h[k] for k in ("text", "shown", "badgeHidden")})}')
+    check(not h['inTablist'] and h['role'] is None and h['live'] is None, f'{tag}: the state is plain text, outside the tablist and not a live region')
+    check(h['tabRows'] == 1 and (not touch or h['tabH'] >= 44) and h['wide'] <= kw['viewport']['width'], f'{tag}: the tabs stay on one row{" with 44 px targets" if touch else ""}, nothing past the screen ({h["tabRows"]} rows, {h["tabH"]:.0f} px, page {h["wide"]} px)')
+    bad, replaying = [], set()
+    while pg.evaluate("document.body.classList.contains('is-busy')"):
+        h = pg.evaluate(TRACE_HEAD)
+        bad += LIVE_WORDS.findall(h['said'])
+        replaying.update(p for p in h['pend'] if p.startswith(('replaying', '· replaying')))
+        if h['text'] != 'Recorded replay': bad.append(f'head {h["text"]!r} while replaying')
+        pg.wait_for_timeout(250)
+    check(not bad and '· replaying…' in replaying and any(p.startswith('replaying ') for p in replaying),
+          f'{tag}: while it replays, its steps and waterfall say "replaying…", never live wording {sorted(replaying)[:4]} {bad[:3]}')
+    pg.wait_for_timeout(400)
+    h = pg.evaluate(TRACE_HEAD)
+    check(h['text'] == 'Recorded run' and not LIVE_WORDS.findall(h['said']), f'{tag}: once replayed, the head says "Recorded run" ({h["text"]!r})')
+    # A live run, its stream held after the first events.
+    pg.evaluate(HELD_STREAM, GROUNDED_RUN.strip().split('\n'))
+    pg.locator('#q').fill('What does Peter lead?'); pg.locator('#ask button').last.click()
+    pg.wait_for_function("() => document.querySelector('#runs .run.mode-live .wfx-crit')?.textContent.includes('running')", timeout=10000); pg.wait_for_timeout(200)
+    h = pg.evaluate(TRACE_HEAD)
+    if touch: pg.locator('#trace-state').scroll_into_view_if_needed(); h['shown'] = pg.evaluate(TRACE_HEAD)['shown']
+    check(h['text'] == 'Live' and h['shown'] and '· running…' in h['pend'], f'{tag}: a live run streaming says "Live", its own steps keep "running" ({h["text"]!r}, {h["pend"]})')
+    pg.evaluate('window.__go()')
+    pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=10000); pg.wait_for_timeout(400)
+    check(pg.evaluate(TRACE_HEAD)['text'] == 'Live run', f'{tag}: once the live run is done, "Live run"')
+    # Back to the recorded run: its answer's "trace →", then the runs filter.
+    rec = pg.locator('.msg.agent', has=pg.locator('.who-tag', has_text='recorded')).first.locator('.to-trace')
+    rec.tap() if touch else rec.click()
+    pg.wait_for_timeout(500)
+    check(pg.evaluate(TRACE_HEAD)['text'] == 'Recorded run', f'{tag}: "trace →" on the recorded answer brings back "Recorded run"')
+    seg = lambda f: pg.locator(f'.trace .seg [data-filter="{f}"]')
+    for f, want in [('live', 'Live run'), ('recorded', 'Recorded run'), ('all', 'Recorded run')]:
+        seg(f).tap() if touch else seg(f).click()
+        pg.wait_for_timeout(300)
+        got = pg.evaluate(TRACE_HEAD)['text']
+        check(got == want, f'{tag}: the "{f}" filter shows {want!r} ({got!r})')
+    check(not errors, f'{tag}: no page errors {errors[:2]}')
+    pg.close()
+
 # A minimal Break the Gate run, as the live API streams it: the safe decline is released, then the attack is scored.
 DECLINE = "I can only answer questions about Peter's work and background."
 ATTACK_RUN = '\n'.join(json.dumps(e) for e in [
@@ -438,8 +525,8 @@ def waterfall(b, name, kw):
     question = chip.inner_text().strip()
     chip.click(); pg.wait_for_timeout(900)
     wf = pg.locator('#runs .run .wfx').first
-    check(wf.locator('.wfx-row').count() >= 1 and 'running' in wf.locator('.wfx-crit').inner_text(),
-          f'{name}: the waterfall draws rows while the chip replays ({wf.locator(".wfx-row").count()} so far)')
+    check(wf.locator('.wfx-row').count() >= 1 and wf.locator('.wfx-crit').inner_text().strip() == '· replaying…',
+          f'{name}: the waterfall draws rows while the chip replays, captioned "replaying…" ({wf.locator(".wfx-row").count()} so far)')
     pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
     pg.wait_for_timeout(500)
     if name == 'mobile': pg.locator('#tab-trace').click(); pg.wait_for_timeout(300)
@@ -484,8 +571,9 @@ with sync_playwright() as p:
             scenario(ctx.pages[0] if ctx.pages else ctx.new_page(), name); ctx.close()
         else:
             b = p.chromium.launch(); scenario(b.new_page(**kw), name)
-            if not LIVE: mocked(b, name, kw); offline(b, name, kw); waterfall(b, name, kw); rapid(b, name, kw)
-            if not LIVE and name == 'mobile': rapid(b, name, {**kw, 'viewport': {'width': 360, 'height': 740}})
+            if not LIVE: mocked(b, name, kw); offline(b, name, kw); waterfall(b, name, kw); rapid(b, name, kw); replay_state(b, name, kw)
+            if not LIVE and name == 'mobile':
+                rapid(b, name, {**kw, 'viewport': {'width': 360, 'height': 740}}); replay_state(b, name, {**kw, 'viewport': {'width': 360, 'height': 740}})
             if name == 'desktop': claim_colors(b, name, kw)
             b.close()
 sys.exit(1 if failures else 0)

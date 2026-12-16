@@ -231,6 +231,14 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
 .tabs button { border: 0; background: transparent; height: 30px; padding: 0 14px; border-radius: 9px; cursor: pointer; font: 500 var(--fs-2) var(--font); color: var(--muted); }
 .tabs button:hover { color: var(--text); }
 .tabs button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow-sm); }
+/* The selected run's state beside the tabs (js/ask.js syncTraceState): quiet, the dot breathing while it plays. */
+.trace-state { margin: 0 auto 0 0; color: var(--muted); background: none; border: 1px solid var(--line-2); }
+/* The runs filter sits under the head, so the head is only the tabs and the run's state. */
+.pane.trace > .seg { align-self: flex-start; flex: none; margin: -4px 20px 10px; }
+.trace-state[data-state="live"], .trace-state[data-state="live-done"] { color: var(--blue-ink); }
+.trace-state:is([data-state="replaying"], [data-state="live"]) .pdot { animation: ts-breathe 1.6s ease-in-out infinite; }
+@keyframes ts-breathe { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .trace-state .pdot { animation: none; } }
 
 /* segmented tabs with counts */
 .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line-2); }
@@ -714,6 +722,11 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .rail-item[aria-current="page"] { background: var(--card-2); color: var(--text); box-shadow: none; }
   .rail-item[aria-current="page"]::before { left: 14px; right: 14px; top: auto; bottom: 3px; width: auto; height: 3px; border-radius: 2px; }
   html { scroll-padding-bottom: 84px; }
+  /* The page scrolls the trace on a phone: its head (the tabs and the run's state) stays at the top while the pane is
+     on screen, and a run card scrolled to sits clear of it. */
+  .pane.trace > .pane-head { position: sticky; top: 0; z-index: 4; background: var(--card); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 12px; gap: 6px 8px; }
+  .pane.trace .run { scroll-margin-top: 104px; }
+  .pane.trace > .seg { margin: 2px 12px 6px; }
   /* One compact header on every page: the logo, the name on one line and Email Peter beside it (GitHub and LinkedIn
      join it where there's room). The role line moves into the proof strip on Ask. */
   .head-l { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }

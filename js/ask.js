@@ -118,6 +118,14 @@ const PENDING = {
   answer: () => 'writing the answer…',
   judge: () => 'judging the answer…',
 };
+// A recorded run's steps are being replayed, not run: its answer is already shown and checked.
+const PENDING_REPLAY = {
+  plan: () => 'replaying the plan…',
+  tool_call: () => 'replaying the tool call…',
+  tool_result: ev => `replaying ${ev.tool}…`,
+  answer: () => 'replaying the answer…',
+  judge: () => "replaying the judge's check…",
+};
 
 function stepName(ev) {
   if (ev.type === 'plan') return ev.model === 'router' ? 'router · code' : `planner · step ${ev.step}`;
@@ -232,8 +240,28 @@ export function select(id, scrollTrace) {
   document.querySelectorAll('.is-selected').forEach(n => n.classList.remove('is-selected'));
   document.querySelectorAll(`[data-run="${id}"]`).forEach(n => n.classList.add('is-selected'));
   syncExpanded();
+  syncTraceState();
   if (scrollTrace && activeTab() === 'trace') document.getElementById(id)?.scrollIntoView({ ...motion(), block: 'start' });
 }
+
+// The trace pane's head says what the selected run is, beside the tabs, however far its trace is scrolled: a
+// recording replaying at its measured pace (its answer already shown and checked), a finished recording, or a live
+// run streaming or done. Plain text, not a tab and not announced: the status line (#sr-status) speaks for the run.
+const traceState = $('#trace-state');
+const TRACE_STATE = { replaying: 'Recorded replay', recorded: 'Recorded run', live: 'Live', 'live-done': 'Live run' };
+function syncTraceState() {
+  if (!traceState) return;
+  const run = selectedId && RUNS.get(selectedId), card = run && document.getElementById(run.id);
+  if (!card) { traceState.hidden = true; delete traceState.dataset.state; return; }
+  const done = card.classList.contains('done');
+  const key = run.mode === 'live' ? (done ? 'live-done' : 'live') : (done ? 'recorded' : 'replaying');
+  traceState.hidden = false;
+  if (traceState.dataset.state === key) return;
+  traceState.dataset.state = key;
+  traceState.querySelector('.ts-t').textContent = TRACE_STATE[key];
+}
+// A run finishing, stopping or leaving changes a card's class or the list: the head follows.
+new MutationObserver(() => syncTraceState()).observe(runsEl, { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
 
 // Finished runs collapse to their summary unless selected; expose that state on the question button.
 function syncExpanded() {
@@ -328,7 +356,7 @@ function addRunCard(run, { mock = false } = {}) {
     <ol class="steps" id="${run.id}-steps"></ol>
     <div class="wfx-host"></div>`;
   card.querySelector('.run-link').addEventListener('click', () => selectFromTrace(run.id));
-  run.wf = mountWaterfall(card.querySelector('.wfx-host'), { runId: run.id });
+  run.wf = mountWaterfall(card.querySelector('.wfx-host'), { runId: run.id, replay: recorded });
   follow(runsEl, () => runsEl.appendChild(card));
   updateCounts();
   return card;
@@ -337,12 +365,13 @@ function addRunCard(run, { mock = false } = {}) {
 function addStep(card, ev) {
   const li = document.createElement('li');
   const t = TYPE[ev.type];
+  const pending = card.classList.contains('mode-live') ? PENDING : PENDING_REPLAY;
   li.className = `step pending k-${ev.type}`;
   li.innerHTML = html`
     <div class="step-ic">${t.icon}</div>
     <div class="body">
       <div class="meta"><span class="pill">${t.label}</span><span class="nm">${stepName(ev)}</span><span class="lat">…</span></div>
-      <div class="content">${PENDING[ev.type](ev)}</div>
+      <div class="content">${pending[ev.type](ev)}</div>
     </div>`;
   follow(runsEl, () => card.querySelector('.steps').appendChild(li));
   return li;
@@ -1168,6 +1197,7 @@ document.addEventListener('keydown', e => {
 // back when the run ends or the visitor takes their turn. Turn cards stay, hidden, so an answer's "details" can bring
 // its turn back.
 const MOCK_WAIT = { start: 'connecting to the live agent…', replay: 'replaying the recorded turn…', judge: 'the judge is checking the draft…' };
+// A recorded take's turn waits on its recording, never on "the model".
 export function mockTraceTurn({ question, mode = 'live', turn, show = true }) {
   const run = { id: `mock_t${turn}_${String(++runSeq).padStart(2, '0')}`, question, mode, events: [], mock: true };
   const card = addRunCard(run, { mock: true });
@@ -1177,19 +1207,20 @@ export function mockTraceTurn({ question, mode = 'live', turn, show = true }) {
   if (show) showMockTrace(run.id);
   let waiting = addWaiting(card, mode === 'live' ? MOCK_WAIT.start : MOCK_WAIT.replay);
   const wait = label => { waiting?.remove(); waiting = label ? addWaiting(card, label) : null; };
+  const next = mode === 'live' ? 'waiting for the model…' : MOCK_WAIT.replay;
   return {
     id: run.id,
     /** One stream event, rendered exactly as playLive renders it. */
     event(ev) {
       if (ev.type === 'server') { run.server = ev; return; }
-      if (ev.type === 'meta') { run.meta = ev; wait('waiting for the model…'); run.wf.update(wfEvents(run), { waiting: true }); return; }
+      if (ev.type === 'meta') { run.meta = ev; wait(next); run.wf.update(wfEvents(run), { waiting: true }); return; }
       if (ev.type === 'transcript') { run.transcript = ev; return; }
       if (!KIND[ev.type]) return;
       run.events.push(ev);
       waiting?.remove();
       completeStep(addStep(card, ev), ev, run.meta?.prices);
       run.wf.update(wfEvents(run), { waiting: ev.type !== 'judge' });
-      waiting = ev.type === 'judge' || ev.type === 'answer' ? null : addWaiting(card);
+      waiting = ev.type === 'judge' || ev.type === 'answer' ? null : addWaiting(card, next);
     },
     judging() { wait(MOCK_WAIT.judge); },
     /** The turn's summary once its judge ran; a turn cut short is marked stopped. */
@@ -1469,6 +1500,9 @@ function updateCounts() {
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.seg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
   runsEl.dataset.filter = b.dataset.filter;
+  // A filter that hides the selected run selects the newest run it shows, so the tabs and the head describe a run in view.
+  const shown = [...runsEl.querySelectorAll('.run:not(.mock-turn)')].filter(c => c.checkVisibility());
+  if (shown.length && !shown.some(c => c.id === selectedId)) select(shown[shown.length - 1].id, false);
 }));
 
 // One icon per suggested question (keyed by recorded run id); every chip's icon circle is the same neutral grey.
