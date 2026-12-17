@@ -163,7 +163,7 @@ Opt-in public links to one released live answer and its trace (`api/src/share.js
 
 ### Check fit for a role: `#/fit`
 
-A recruiter pastes a job description and gets, for each of its main requirements, what my knowledge base records (`api/src/fit.js`, `api/src/fit_http.js`, `api/src/functions/fit.js`, `js/fit.js`, `js/fit-render.js`). It's my own self-description checked against my own knowledge base, not a screening tool, and the page says so: there's **no score, match percentage or overall verdict anywhere**, by construction (code computes none, a row whose evidence quotes a percentage is downgraded, and a requirement's own "%" is written as "percent"). The entry is a small "Check fit for a role" link in the fine print under the Ask box. Off unless `FIT_ENABLED=true` (and off whenever `LIVE_AGENT_ENABLED=false`); switched off, `POST /api/fit` answers 503 `disabled` and the page says the fit check isn't available right now.
+A recruiter pastes a job description and gets, for each of its main requirements, what my knowledge base records (`api/src/fit.js`, `api/src/fit_http.js`, `api/src/functions/fit.js`, `js/fit.js`, `js/fit-render.js`). It's my own self-description checked against my own knowledge base, not a screening tool, and the page says so: there's **no score, match percentage or overall verdict anywhere**, by construction (code computes none, a row whose evidence quotes a percentage is downgraded, and a requirement's own "%" is written as "percent"). The entry is a small "Check fit for a role" link in the fine print under the Ask box. Off unless `FIT_ENABLED=true` (and off whenever `LIVE_AGENT_ENABLED=false`); switched off, `POST /api/fit` answers 503 `disabled` and the page says the fit check isn't available right now.
 
 **Paste a job description into the Ask box.** The Ask box takes questions up to 200 characters; a paste that wouldn't fit is caught before the browser cuts it (`js/jd-paste.js`, its rule in `js/jd-paste-model.js`, `tests/jd_paste.test.mjs`). One of 400 characters or more, or of 3 or more non-empty lines, is a job description: it opens `#/fit` with the text, intact (up to the form's 6,000 characters, as a paste there would be), in the job description box, focused, with "From the Ask box. Review it, then press Check fit."; nothing is sent until the visitor presses Check fit, and the Ask box's draft is left as it was. A shorter paste past the limit could be either, so a small choice shows under the box: **Check fit with it →** or **Keep as a question** (which inserts it cut to 200 characters, as a paste always was); Esc puts it away. A paste that fits, a pasted link and anything typed behave as before. The pasted text is only ever in the page: never in the URL, storage, a log or a request other than the visitor's own Check fit. If the fit check is switched off or limited, Check fit says so as usual and the text stays in the box.
 
@@ -335,6 +335,22 @@ The "▶ Or let my AI interview me" button card on Ask runs the Ask interview (j
 - **Compare two eval runs** (`#/compare`, linked from the System card's Evaluation section): pick two logged runs of one question set and see, per question, passes in A and B, the flips (pass → fail, fail → pass) and the change in the judge's groundedness and relevance scores, with the pass-rate difference and a 95% CI from a paired bootstrap that resamples questions (`js/ab.js`, using `clusterBootstrapCI` from `stats.js`). Runs of different sets are never paired; a set that changed between runs is compared on the questions both have, and the page says so. It's static: `tools/runs_index.mjs` writes `data/runs_index.json` and `data/runs/<id>.json` from `evals/runs/*.jsonl` with outcomes and scores only (no question or answer text, quotes or hashes), and CI fails when they're stale (`--check`).
 - **Energy** (`data/energy_model.json`) is modeled, not measured: 0.24 Wh per model call (Google's reported median Gemini Apps text prompt, [arXiv:2508.15734](https://arxiv.org/abs/2508.15734)), times an uncertainty band of 0.5–4× for different models, times an assumed grid intensity of 0.125–0.4 gCO2e/Wh (low-carbon to typical grids).
 
+## Gap topics (off by default)
+
+Aggregate counts of the broad skill topics visitors' checks find missing, so Peter can decide what his knowledge base should cover. Code: `api/src/gaps.js`. It's off unless `GAP_TOPICS_ENABLED=true`, and it stays off until the privacy notice describes it.
+
+- **What counts.** Only these, each adding at most 1 per topic per source:
+  - a **fresh fit check whose judge ran**: requirements that are Not evidenced (`fit_not_evidenced`), Partly evidenced (`fit_partly`), or downgraded by a code or judge check (`fit_filtered`, a filtered verdict kept apart from missing evidence);
+  - a **live Ask answer released as exactly the canonical** "That isn't in Peter's knowledge base." reply (`ask_not_in_kb`), from its question.
+- **What never counts:** cached repeats, Break the Gate presets, the canary, live agent eval turns, judge-failed, errored or incomplete checks, malformed results, withheld answers, off-topic or false-premise declines, and an answer that only starts with the canonical sentence.
+- **Topics** come from a fixed allowlist of 14 keyword patterns. Text is matched in memory and never stored, logged or sent. There are no model calls. The patterns are specific so that job-description boilerplate (benefits, equity compensation, equal-opportunity statements, privacy notices) matches nothing.
+- **Stored:** one row per UTC day, source and topic in the rate-limit table (`gt-<yyyymmdd>` / `<source>.<topic>`), holding a `count` and nothing else. Two denominators sit beside them: `fit.checks` and `ask.not_in_kb`.
+  - There's no text, job description, employer, ID, hash or visitor key, and no public feed.
+  - At most 60 keys a check; a row stops at 100,000 a day.
+  - A write is abandoned after 2 s and never affects the response.
+- **Retention:** rows are deleted after `GAP_TOPICS_RETENTION_DAYS` (90, at most 180) by the calibration read's purge, whether counting is on or off.
+- **Reading (private, read-only):** `node tools/gap_topics.mjs --days 30` prints JSON (schema `gap-topics/v1`: `totals` and newest-first `by_day`, each with `denominators` and per-source topic counts). Add `--table` for a readable view. It uses `api/local.settings.json` and your Azure CLI login, and reads only allowlisted keys.
+
 ## Spend controls
 
 Three layers, from the one that acts first to the backstop. Only the first two stop spending as it happens.
@@ -466,6 +482,7 @@ node tools/sync_site_data.mjs   # writes data/resume.json and data/stats.json
 | `api/src/ratelimit.js` | Per-visitor and global counters in Azure Table Storage |
 | `api/src/functions/ask.js` | `POST /api/ask`: validation, rate limit, NDJSON streaming, signed `label_ref` on the judge event |
 | `api/src/aoai.js`, `api/src/prices.js` | The only model client: plain on the site, metered on the monthly dev cap (eval deployments only) everywhere else ([Spend controls](#spend-controls)) |
+| `api/src/gaps.js`, `tools/gap_topics.mjs` | Gap topics: aggregate counts of missing skill topics (off by default) and their private read-only reader |
 | `tools/spend_killswitch.mjs`, `.github/workflows/spend-guard.yml`, `deploy/setup-spend-guard.ps1`, `deploy/aoai-capacity.ps1` | The monthly hard stop, its identity set-up, and the deployments' rate limits |
 | `api/data/attacks.json`, `api/src/defenses.js` | Break the Gate presets (with the patterns that must never reach a visitor) and the "which defense fired" logic; `data/attacks.json` is the public copy |
 | `data/incidents.json` | The incident log |
@@ -577,6 +594,7 @@ SWA Free managed functions can't use a managed identity, so set these as **SWA a
 - optionally, for ratings and disputes: `FEEDBACK_IP_PER_HOUR` (30), `DISPUTE_IP_PER_HOUR` (10), `FEEDBACK_GLOBAL_PER_DAY` (1000), `DISPUTE_GLOBAL_PER_DAY` (200)
 - optionally, for shared runs: `SHARE_ENABLED` (off unless `true`), `SHARE_TABLE` (default `shares`), `SHARE_VISITOR_PER_DAY` (5), `SHARE_GLOBAL_PER_DAY` (100), `SHARE_READS_PER_VISITOR_PER_HOUR` (60)
 - optionally, for the live mock interview: `MOCK_LIVE_ENABLED` (off unless `true`), `MOCK_TABLE` (default `mockruns`), `MOCK_TRANSCRIPT_TABLE` (default `mocktranscripts`; both created on first use), `MOCK_DAILY_USD_CAP` (0.25), `MOCK_VISITOR_PER_HOUR` (1), `MOCK_IP_PER_HOUR` (3); it uses the agent's and the judge's deployments and the rate-limit storage account
+- optionally, for gap topics ([Gap topics](#gap-topics-off-by-default)): `GAP_TOPICS_ENABLED` (off unless `true`; add the privacy notice's item first), `GAP_TOPICS_RETENTION_DAYS` (90, at most 180)
 - optionally, for the fit check: `FIT_ENABLED` (off unless `true`), `FIT_DAILY_USD_CAP` (0.15), `FIT_VISITOR_PER_HOUR` (1), `FIT_IP_PER_HOUR` (4), `FIT_MAX_IN_FLIGHT` (2); it uses the agent's and the judge's deployments and the rate-limit table, so it needs nothing else
 - optionally, for the daily canary ([docs/canary.md](docs/canary.md)): `CANARY_ENABLED` (off unless `true`), `CANARY_TOKEN_SHA256` (sha256 hex of the canary token; the token itself is only a GitHub environment secret), `CANARY_DAILY_USD_CAP` (0.05)
 - optionally, for visitor questions as tests: `QUARANTINE_ENABLED` (off unless `true`), `QUARANTINE_TABLE` (default `quarantine`), `QUARANTINE_DAYS` (30, at most 30), `QUARANTINE_VISITOR_PER_DAY` (3), `QUARANTINE_GLOBAL_PER_DAY` (20)

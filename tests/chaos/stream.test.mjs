@@ -66,3 +66,28 @@ test('a canned decline: the fixed reply is released, nothing of the draft leaves
   assert.equal(r.events.find(e => e.type === 'answer').text, FIXED);
   assert.equal(r.events.find(e => e.type === 'transcript').agent.at(-1).content, FIXED);
 });
+
+test('gap topics: an exact not-in-knowledge-base decline counts its question\'s topics; a prefixed or ordinary answer counts nothing', { skip }, async () => {
+  const { storage } = await import('./harness.mjs');
+  const NOT_FOUND = "That isn't in Peter's knowledge base. Try asking about his roles, projects or side projects.";
+  const decline = text => async function* () {
+    yield meta; yield { ...answer, text, citations: [] };
+    yield { ...judge({ passed: true, reason: 'not in the knowledge base', citations: [] }), unsupported_claims: [], scores: [] };
+    yield transcript;
+  };
+  process.env.GAP_TOPICS_ENABLED = 'true';
+  try {
+    storage.gapKeys.length = 0;
+    script = decline(NOT_FOUND);
+    const r = await ask(handler, { question: 'Has Peter run human-in-the-loop annotation with Pandas?' });
+    assert.equal(r.events.find(e => e.type === 'answer')?.text, NOT_FOUND);
+    assert.deepEqual(storage.gapKeys.sort(), ['ask.not_in_kb', 'ask_not_in_kb.analytics_sql', 'ask_not_in_kb.human_annotation']);
+    for (const text of [`${NOT_FOUND} He did build evaluation platforms [profile].`, DRAFT]) {
+      storage.gapKeys.length = 0;
+      script = decline(text);
+      await ask(handler, { question: 'Has Peter run human-in-the-loop annotation with Pandas?' });
+      assert.deepEqual(storage.gapKeys, [], `nothing counted for: ${text.slice(0, 60)}`);
+    }
+    assert.ok(!JSON.stringify(storage.gapKeys).includes('Pandas'), 'no question text is ever a key');
+  } finally { delete process.env.GAP_TOPICS_ENABLED; }
+});
