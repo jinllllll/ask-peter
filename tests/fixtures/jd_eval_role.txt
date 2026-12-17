@@ -1,0 +1,37 @@
+Machine Learning Engineer, Model Evaluation (Responsible AI and Safety)
+
+About the team
+Our applied AI group builds assistant features used by millions of people every day. The evaluation team decides what "good" means for those features before and after they ship: we design the benchmarks, the human and automated grading, and the release gates that keep quality and safety from regressing. We work closely with research, product and policy partners, and we publish internal guidance on how every model change is measured.
+
+What you'll do
+- Design and own evaluation suites for large language models and agentic features, covering helpfulness, factual accuracy, refusal behavior and harmful-content risks.
+- Build scalable offline evaluation pipelines that run on every candidate model and report regressions with clear confidence intervals.
+- Develop LLM-as-a-judge graders, calibrate them against expert human labels, and track their agreement over time.
+- Create adversarial and red-team test sets, including prompt-injection and jailbreak scenarios, and turn real failures into regression cases.
+- Define launch criteria with product and policy teams, and run the release reviews that apply them.
+- Monitor production quality signals, investigate drift, and close the loop from incidents back into the test sets.
+- Write clear documentation of methods and results for both technical and non-technical audiences.
+
+Minimum qualifications
+- Bachelor's degree in computer science, statistics or a related field, or equivalent practical experience.
+- 4+ years of experience building machine learning systems or data pipelines in production.
+- Strong programming skills in Python; experience with at least one deep learning framework.
+- Hands-on experience evaluating NLP or generative models, including designing metrics and test sets.
+- Working knowledge of statistics for experiment analysis: sampling, significance and confidence intervals.
+- Ability to communicate trade-offs and results crisply in writing.
+
+Preferred qualifications
+- Master's or PhD in a relevant field.
+- Experience with responsible AI practices: fairness, safety taxonomies, harm measurement and mitigation.
+- Experience building or operating LLM-as-a-judge systems, including bias and agreement analysis against human raters.
+- Experience with agent evaluation: multi-step tasks, tool use, trajectory metrics and simulated users.
+- Familiarity with large-scale data processing (Spark or similar) and workflow orchestration.
+- Experience with cloud infrastructure and CI/CD for ML, such as gated model releases.
+- A track record of leading cross-team technical work and mentoring other engineers.
+- Publications or open-source contributions in evaluation, robustness or AI safety.
+
+What we offer
+A small, senior team with real ownership; the chance to set the evaluation standards a whole product line follows; and the time to do careful, honest measurement. This role is hybrid, with three days a week in the office.
+
+How to apply
+Send your résumé and a short note about an evaluation you designed: what you measured, what you learned, and what you would change. We read every application.

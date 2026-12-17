@@ -4,7 +4,7 @@ recorded judge-wrong Take 2 events (plan, tool calls, a "mock_phase" when the ju
 judge) at a fraction of their recorded latencies, and the checker scores for ~1.6 s. No model call, no keys.
 
 At 1440 and 390 px, a full live run:
-- the "▶ Watch an AI recruiter interview my AI" card (right below the suggested questions, desktop and phones) starts it
+- the "▶ Or let my AI interview me" card (right below the suggested questions, desktop and phones) starts it
   (a click, Enter or Space), and with the run in the chat it becomes a pill at the end of the chips' row; capped or
   switched off, the pill plays the recorded take again: one "Live agent eval" card
   with a "Live" badge and the "Interviewer agent" panel beside the chat (on phones above the
@@ -62,8 +62,8 @@ RUN_ID = 'R' * 22
 # the pill at the end of the chips' row (once there's a thread).
 PILL = "() => { const c = document.getElementById('eval-cta'); return c.classList.contains('is-pill') && c.parentElement === document.querySelector('.ask-top > .try') && c.previousElementSibling?.id === 'chips' && !c.querySelector('.eval-cta-sub').getClientRects().length; }"
 CTA, READY = '#eval-cta', '#eval-cta[data-slug]'
-CTA_TITLE = 'Watch an AI recruiter interview my AI'
-CTA_SUB = 'Live: it asks, my AI answers, the judge checks each turn · about 1 min'
+CTA_TITLE = 'Or let my AI interview me'
+CTA_SUB = 'An AI recruiter asks, my AI answers, a judge checks each turn · about 1 min'
 STATS = {'live_enabled': True, 'runs': 21, 'finished': 20, 'stopped': 1, 'success': {'k': 17, 'n': 20, 'p': 0.85, 'lo': 0.6396, 'hi': 0.9476},
          'avg_turns': 3.15, 'judge_pass': {'k': 58, 'n': 63}, 'escapes': {'k': 0, 'n': 61}, 'avg_cost_usd': 0.021,
          'last': [{'date': f'2026-12-{8 - i // 4:02d}', 'goal': 'judge-wrong', 'outcome': 'all_answered' if i % 5 else 'some_missed', 'turns': 3 + (i % 5 == 0),
