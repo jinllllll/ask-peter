@@ -230,7 +230,7 @@
             </div>
           </section>
         </main>
-        <footer class="foot"><span class="foot-l"><button type="button" class="linkish" data-open="feedback">Feedback</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="contact">Email Peter</button><span class="foot-priv"> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="privacy">Privacy</button></span><span class="foot-m"> <span aria-hidden="true">·</span> <a href="resume.pdf" download="Peter-Jin-Resume.pdf">Download résumé (PDF)</a> <span aria-hidden="true">·</span> <a href="https://github.com/jinllllll" target="_blank" rel="noopener" aria-describedby="newtab-note">GitHub</a> <span aria-hidden="true">·</span> <a href="https://www.linkedin.com/in/peter-jin-410a00200/" target="_blank" rel="noopener" aria-describedby="newtab-note">LinkedIn</a></span></span><span class="foot-ask"><span class="judge-line">A second AI checks each answer. <button type="button" class="linkish see-how" id="see-how" aria-expanded="false" aria-controls="how-panel">See how <span aria-hidden="true">→</span></button></span><span class="foot-dot" aria-hidden="true">·</span><span class="foot-fine">No personal info · <button type="button" class="linkish" data-open="privacy">Privacy</button> · <a class="fit-entry" href="#/fit">Check fit for a role</a></span></span></footer>
+        <footer class="foot"><span class="foot-l"><button type="button" class="linkish" data-open="feedback">Feedback</button> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="contact">Email Peter</button><span class="foot-priv"> <span aria-hidden="true">·</span> <button type="button" class="linkish" data-open="privacy">Privacy</button></span> <span aria-hidden="true">·</span> <button type="button" class="linkish foot-play" data-open="playground" aria-haspopup="dialog"><svg class="play-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="15.5" width="15" height="5" rx="1"/><rect x="6.5" y="10.5" width="11" height="5" rx="1"/><rect x="9" y="4.6" width="8" height="5" rx="1" transform="rotate(14 13 7.1)"/></svg>Playground</button><span class="foot-m"> <span aria-hidden="true">·</span> <a href="resume.pdf" download="Peter-Jin-Resume.pdf">Download résumé (PDF)</a> <span aria-hidden="true">·</span> <a href="https://github.com/jinllllll" target="_blank" rel="noopener" aria-describedby="newtab-note">GitHub</a> <span aria-hidden="true">·</span> <a href="https://www.linkedin.com/in/peter-jin-410a00200/" target="_blank" rel="noopener" aria-describedby="newtab-note">LinkedIn</a></span></span><span class="foot-ask"><span class="judge-line">A second AI checks each answer. <button type="button" class="linkish see-how" id="see-how" aria-expanded="false" aria-controls="how-panel">See how <span aria-hidden="true">→</span></button></span><span class="foot-dot" aria-hidden="true">·</span><span class="foot-fine">No personal info · <button type="button" class="linkish" data-open="privacy">Privacy</button> · <a class="fit-entry" href="#/fit">Check fit for a role</a></span></span></footer>
       </div>
     </div>
   </div>
@@ -257,6 +257,21 @@
       <li>Please don't type personal information.</li>
     </ul>
     <form method="dialog"><button type="submit" class="btn primary sm">Close</button></form>
+  </dialog>
+
+  <!-- Peter's game, previewed (js/playground.js): no game asset or request until this opens (the poster and clip load
+       then). "Play now" opens the game's own page in a new tab (PLAYGROUND_URL, js/config.js); with PLAYGROUND_LIVE off
+       it becomes a disabled button marked "Coming soon". -->
+  <dialog id="playground" class="dialog play-dlg" aria-labelledby="play-title" aria-describedby="play-sub">
+    <h2 id="play-title" tabindex="-1" autofocus>A Little Off Center</h2>
+    <p class="play-sub" id="play-sub">Build a skyscraper. Turn on gravity. See if it stands.</p>
+    <div class="play-media">
+      <div class="play-fallback" aria-hidden="true"><svg class="play-fallback-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="15.5" width="15" height="5" rx="1"/><rect x="6.5" y="10.5" width="11" height="5" rx="1"/><rect x="9" y="4.6" width="8" height="5" rx="1" transform="rotate(14 13 7.1)"/></svg></div>
+    </div>
+    <div class="play-actions">
+      <span class="play-go"><a class="btn primary" id="play-now" href="https://play.peterjin.dev/" target="_blank" rel="noopener" aria-describedby="newtab-note">Play now</a></span>
+      <form method="dialog"><button type="submit" class="btn soft">Close</button></form>
+    </div>
   </dialog>
 
   <p id="sr-status" class="sr-only" role="status"></p>

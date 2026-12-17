@@ -30,6 +30,7 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *                    (its pure parts: mock-model.js)
  *   intent.js        the intent chips and starter templates in Email Peter (contact.js)
  *   case-studies.js  the Selected work cards on the Résumé page
+ *   playground.js    the footer's Playground: a preview of Peter's game, loaded on first open
  * This file only wires the page up. Only what every page needs is imported up front, so the Résumé and Timeline
  * render as soon as their data arrives; the chat and the other pages load alongside, and only what uses them waits.
  * ------------------------------------------------------------------ */
@@ -59,6 +60,11 @@ document.addEventListener('click', e => {
   privacyDlg.showModal();
   const item = t.dataset.privacyItem && document.getElementById(t.dataset.privacyItem);
   if (item) item.scrollIntoView({ block: 'start' });
+});
+// The Playground (js/playground.js): loaded on first open, so nothing of the game is fetched with the page.
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-open="playground"]');
+  if (t) import('./js/playground.js').then(m => m.openPlayground(t));
 });
 privacyDlg.addEventListener('click', e => {
   const r = privacyDlg.getBoundingClientRect();
