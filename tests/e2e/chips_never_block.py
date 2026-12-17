@@ -255,7 +255,7 @@ TRACE_HEAD = """() => {
   const runs = document.getElementById('runs').getBoundingClientRect(), head = document.querySelector('.pane.trace > .pane-head').getBoundingClientRect();
   const card = [...document.querySelectorAll('#runs .run')].find(r => r.classList.contains('is-selected')), badge = card?.querySelector('.run-id').getBoundingClientRect();
   const tabs = [...document.querySelectorAll('.tabs [role=tab]')].map(t => t.getBoundingClientRect());
-  return { text: chip.hidden ? null : chip.innerText.trim(), shown: !chip.hidden && c.top >= 0 && c.bottom <= port && c.left >= 0 && c.right <= innerWidth && !!hit && chip.contains(hit),
+  return { text: chip.hidden ? null : chip.innerText.trim(), done: !!card?.classList.contains('done'), shown: !chip.hidden && c.top >= 0 && c.bottom <= port && c.left >= 0 && c.right <= innerWidth && !!hit && chip.contains(hit),
            badgeHidden: !!badge && (badge.bottom <= Math.max(innerWidth < 900 ? head.bottom : runs.top, 0) + 1 || badge.top >= port), inTablist: !!chip.closest('[role=tablist]'), role: chip.getAttribute('role'), live: chip.getAttribute('aria-live'),
            tabRows: new Set(tabs.map(t => Math.round(t.top))).size, tabH: Math.min(...tabs.map(t => t.height)), wide: document.documentElement.scrollWidth,
            said: card ? card.innerText : '', pend: card ? [...card.querySelectorAll('.step.pending .content, .wfx-crit')].map(e => e.textContent.trim()).filter(Boolean) : [] };
@@ -299,7 +299,8 @@ def replay_state(b, name, kw):
         h = pg.evaluate(TRACE_HEAD)
         bad += LIVE_WORDS.findall(h['said'])
         replaying.update(p for p in h['pend'] if p.startswith(('replaying', '· replaying')))
-        if h['text'] != 'Recorded replay': bad.append(f'head {h["text"]!r} while replaying')
+        # (read with the card's own state in one call: the run can finish between two calls)
+        if not h['done'] and h['text'] != 'Recorded replay': bad.append(f'head {h["text"]!r} while replaying')
         pg.wait_for_timeout(250)
     check(not bad and '· replaying…' in replaying and any(p.startswith('replaying ') for p in replaying),
           f'{tag}: while it replays, its steps and waterfall say "replaying…", never live wording {sorted(replaying)[:4]} {bad[:3]}')

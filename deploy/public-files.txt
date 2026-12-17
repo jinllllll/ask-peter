@@ -31,6 +31,10 @@ data/mock/judge-wrong/
 data/runs/
 data/traces/
 images/
+# The Playground's preview (js/playground.js): a 1280×720 WebP poster and an 8 s silent H.264 clip, loaded only when
+# its dialog opens.
+media/playground/poster.webp
+media/playground/gameplay.mp4
 fonts/
 .well-known/
 # The PDF résumé (at most 2 pages): tools/resume_pdf.py prints it from data/resume_pdf.md (deploy/deploy-swa.ps1, CI e2e).

@@ -112,7 +112,9 @@
     ".json": "application/json",
     ".woff2": "font/woff2",
     ".pdf": "application/pdf",
-    ".txt": "text/plain; charset=utf-8"
+    ".txt": "text/plain; charset=utf-8",
+    ".webp": "image/webp",
+    ".mp4": "video/mp4"
   },
   "platform": {
     "apiRuntime": "node:22"

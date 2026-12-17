@@ -146,6 +146,10 @@ jobs:
         env:
           SITE_DIR: ${{ runner.temp }}/site
         run: python tests/e2e/site_map.py
+      - name: Playground (the footer entry on every route at 1440 and 390 px, the dialog by keyboard and pointer, focus back and the draft kept, Play now staged and live, no game request with the page or from another host, the poster and clip with generated fixtures, reduced motion, a failed clip)
+        env:
+          SITE_DIR: ${{ runner.temp }}/site
+        run: python tests/e2e/playground.py
 
   semgrep:
     # Required check on main: keep the job id and no custom name. ERROR findings block; WARNING ones only report.

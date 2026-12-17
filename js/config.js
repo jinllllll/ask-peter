@@ -13,3 +13,13 @@ export const CANARY_LIVE = true;
 
 const EMAIL_PARTS = ['peter', 'peterjin.dev'];
 export const directEmail = () => EMAIL_PARTS.join('@');
+
+// The Playground (js/playground.js): a preview of Peter's game, A Little Off Center, from the footer. With PLAYGROUND_LIVE
+// on, "Play now" links to the game's own page (a standalone page in a new tab, never embedded); switched off (if that page
+// is ever down), it's a disabled button marked "Coming soon". PLAYGROUND_MEDIA says the poster and the clip are in
+// media/playground/ (listed in deploy/public-files.txt); off, the preview is a plain panel and loads nothing.
+export const PLAYGROUND_URL = 'https://play.peterjin.dev/';
+export const PLAYGROUND_LIVE = true;
+export const PLAYGROUND_MEDIA = true;
+export const PLAYGROUND_POSTER = 'media/playground/poster.webp';
+export const PLAYGROUND_VIDEO = 'media/playground/gameplay.mp4';
