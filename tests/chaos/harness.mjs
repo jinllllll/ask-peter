@@ -45,7 +45,7 @@ class FakeAzureOpenAI {
 }
 
 // visitorIds: the verified visitor-cookie id (or null) each live question was counted under; visitorLimit: a refusal to return.
-export const storage = { rateLimiterDown: false, attacks: [], judgedLive: [], shares: new Map(), counted: [], visitorIds: [], visitorLimit: null };
+export const storage = { gapKeys: [], rateLimiterDown: false, attacks: [], judgedLive: [], shares: new Map(), counted: [], visitorIds: [], visitorLimit: null };
 const handlers = {};
 
 // Table storage for shared runs (api/src/share.js): an in-memory table with the calls the share store makes.
@@ -110,6 +110,8 @@ if (MOCKS_AVAILABLE) {
       settleMockCall: async (cost, usd, at) => storage.mockLimits?.settle?.(cost, usd, at),
       // Spend controls (api/src/aoai.js): the site never uses the dev meter; the hard stop is off unless a test sets it.
       hardStopped: () => process.env.SPEND_HARD_STOP === 'on',
+      // Gap topics (api/src/gaps.js): row keys only, recorded for the tests to read.
+      countGapTopics: async keys => { storage.gapKeys.push(...keys); },
       devMonthlyCapUsd: () => 20,
       reserveDevCall: async () => { throw new Error('the site must not use the dev meter'); },
       settleDevCall: async () => { throw new Error('the site must not use the dev meter'); },

@@ -11,6 +11,7 @@ import { JUDGE_VERSION } from '../judge.js';
 import { runLogLine, runOutcome } from '../telemetry.js';
 import { shareOffer } from '../share.js';
 import { isCanary, CANARY_HEADERS } from '../canary.js';
+import { askGapCounts, recordGapTopics } from '../gaps.js';
 import { visitorFromRequest, cookieHeaders, issueCookie } from '../visitor_cookie.js';
 import { MOCK, mockEnabled, mockTurnRequest, devReserve } from '../mock/live.js';
 
@@ -196,6 +197,7 @@ app.http('ask', {
           const meter = { started: 0, finished: 0 };
           const tAgent = performance.now();
           let busy = false;
+          let gapCounts = null;   // api/src/gaps.js: topic counts only, decided from the released view
           try {
             send(serverEvent());
             for await (const ev of runAgent(question, { mode: 'live', meter })) {
@@ -209,6 +211,7 @@ app.http('ask', {
               if (ev.type === 'judge') {
                 // Only now does anything of the answer leave the server, and only what the gate released.
                 const shown = visitorView(held, ev);
+                gapCounts = askGapCounts(question, shown, { canary, mock: Boolean(mock), attack: Boolean(attack) });
                 if (shown.judge.gate.passed && !attack && !canary && !mock) {
                   try { shown.judge.label_ref = signLabelRef({ judge: ev, question }); } catch (e) { ctx.error('label ref failed', e); }
                 }
@@ -257,6 +260,7 @@ app.http('ask', {
             // The judge's verdict on every live run (counts only): the population the validation report corrects.
             const judged = events.find(e => e.type === 'judge');
             if (judged && !attack && !canary && !mock) await countJudgedLive(verdictOf(judged)).catch(e => ctx.error('judged counter update failed', e));
+            if (!failed && gapCounts) await recordGapTopics(gapCounts).catch(() => {});
             logRun(runOutcome(events, failed), events);
             await purgeBriefly(m => console.log(m));
           }
