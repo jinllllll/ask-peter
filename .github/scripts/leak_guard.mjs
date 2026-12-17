@@ -144,12 +144,23 @@ if (range) {
     }
     // Added lines per file, numbered as in the commit's version of the file.
     const patch = git('show', '--format=', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=0', '--no-renames', '--text', c);
-    let file = null, line = 0;
+    // A file that is binary in this commit (a NUL in its first 8000 bytes, the tree scan's rule above) is skipped like
+    // in the tree scan: --text renders its bytes as lines, and compressed data (a video, an image) can spell a short
+    // term by chance. Its name is still checked.
+    let file = null, line = 0, binary = false;
     for (const l of patch.split('\n')) {
-      if (l.startsWith('+++ ')) { file = l.slice(4).replace(/^b\//, ''); if (file !== '/dev/null') checkName(`commit ${short}`, file); continue; }
+      if (l.startsWith('+++ ')) {
+        file = l.slice(4).replace(/^b\//, '');
+        binary = false;
+        if (file !== '/dev/null') {
+          checkName(`commit ${short}`, file);
+          try { binary = isBinary(gitBuf('show', `${c}:${file}`)); } catch { binary = false; }
+        }
+        continue;
+      }
       const m = l.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
       if (m) { line = Number(m[1]); continue; }
-      if (l.startsWith('+') && file) { if (hits(l.slice(1)).length) report(`commit ${short}`, file); line++; }
+      if (l.startsWith('+') && file) { if (!binary && hits(l.slice(1)).length) report(`commit ${short}`, file); line++; }
     }
   }
 }
