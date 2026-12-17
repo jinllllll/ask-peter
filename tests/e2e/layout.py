@@ -148,8 +148,8 @@ SEP = """() => {
 # Ask before a thread (styles.css body:not(.in-thread), js/ask.js syncThread): one centered column, its parts in view,
 # the column's width and margins, and the room left under its last part (the no-scroll margin).
 # The Ask box's placeholder: its text's width against the box's text area (both forms), so neither is clipped.
-PH_JS = """() => { const b = document.getElementById('q'), s = getComputedStyle(b), c = document.createElement('canvas').getContext('2d');
-  c.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+PH_JS = """() => { const b = document.getElementById('q'), s = getComputedStyle(b), p = getComputedStyle(b, '::placeholder'), c = document.createElement('canvas').getContext('2d');
+  c.font = `${p.fontStyle} ${p.fontWeight} ${p.fontSize} ${p.fontFamily}`;
   const room = b.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
   return { text: b.placeholder, w: Math.round(c.measureText(b.placeholder).width), room: Math.round(room), longW: Math.round(c.measureText(b.getAttribute('placeholder') === b.placeholder ? b.placeholder : '').width) }; }"""
 INTRO = """() => {
@@ -288,9 +288,10 @@ def intro(b):
         tag = f'{w}×{h} Ask intro'
         check(m['names'] == ['intro-name'] and m['role'] == ROLE_LINE, f'{tag}: one identity, the column\'s "Peter Jin" and its role line (the header\'s name is only read out) {m["names"]} {m["role"]!r}')
         ph = m['ph']
-        want = PH_LONG if w >= 900 else PH_SHORT
-        check(m['placeholder'] == want and ph['w'] <= ph['room'] and m['label'] == PH_LABEL and m['inputH'] >= 56,
-              f'{tag}: the Ask box says {want!r}, unclipped ({ph["w"]} of {ph["room"]} px), named {PH_LABEL!r}, {m["inputH"]} px tall')
+        # desktop: the full form; phones: the longest short form that fits the fonts at hand
+        want = (PH_LONG,) if w >= 900 else (PH_SHORT, PH_TINY)
+        check(m['placeholder'] in want and ph['w'] <= ph['room'] and m['label'] == PH_LABEL and m['inputH'] >= 56,
+              f'{tag}: the Ask box says {m["placeholder"]!r}, unclipped ({ph["w"]} of {ph["room"]} px), named {PH_LABEL!r}, {m["inputH"]} px tall')
         g = m['go']
         check(m['fieldW'] == m['formW'] and g['inset'] and g['w'] >= 44 and g['h'] >= 44 and g['label'] == 'Ask' and g['pad'] >= g['clear'] - 0.5 and g['bg'] != 'rgb(17, 18, 23)',
               f'{tag}: the composer is one white surface the form\'s width ({m["fieldW"]} of {m["formW"]} px), its submit an inset {g["w"]}×{g["h"]} px button named "Ask", quiet at rest, the text kept clear of it {g}')

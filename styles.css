@@ -334,6 +334,8 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   background: var(--card); box-shadow: var(--shadow); font-size: var(--fs-4);
 }
 .ask input::placeholder { color: #6b7079; }
+/* a phone's box beside the thread's Ask button: the placeholder a size down, so its short form fits (js/jd-paste.js) */
+@media (max-width: 480px) { .in-thread .ask input::placeholder { font-size: var(--fs-3); } }
 .ask input:focus { outline: none; border-color: var(--blue-ink); box-shadow: 0 0 0 4px var(--blue-bg); }
 .ask .btn { height: 54px; padding: 0 26px; font-size: var(--fs-4); }
 .fine { margin: 8px 2px 0; font-size: var(--fs-2); color: var(--muted); }

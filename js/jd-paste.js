@@ -65,10 +65,10 @@ export function fitPlaceholder(box) {
   if (forms.length < 2 || !window.ResizeObserver) return;
   const ctx = document.createElement('canvas').getContext('2d');
   const sync = () => {
-    const s = getComputedStyle(box);
+    const s = getComputedStyle(box), p = getComputedStyle(box, '::placeholder');
     const room = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     if (!ctx || room <= 0) return;
-    ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    ctx.font = `${p.fontStyle} ${p.fontWeight} ${p.fontSize} ${p.fontFamily}`;
     box.placeholder = forms.find(t => ctx.measureText(t).width <= room - 2) ?? forms[forms.length - 1];
   };
   new ResizeObserver(sync).observe(box);
