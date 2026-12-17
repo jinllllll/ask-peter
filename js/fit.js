@@ -114,6 +114,28 @@ export function renderFit() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { pinned = false; hideSource(); } });
 }
 
+/**
+ * A job description pasted into the Ask box (js/jd-paste.js): it goes in this form's box, cut to its limit as a paste
+ * here would be, focused and not sent; Check fit sends it. An earlier result or message gives way, unless a check is
+ * still running. Held in the page only: no URL, storage or request.
+ */
+export function prefillJd(text) {
+  renderFit();
+  const box = $('#fit-jd');
+  if (!box) return;
+  box.value = [...String(text)].slice(0, JD_MAX).join('');
+  box.dispatchEvent(new Event('input'));
+  if (!busy) {
+    $('#fit-steps').hidden = true;
+    $('#fit-out').innerHTML = html`<p class="muted fit-pasted">From the Ask box. Review it, then press Check fit.</p>`;
+  }
+  $('#fit-status').textContent = 'Job description pasted from the Ask box. Review it, then press Check fit.';
+  box.focus({ preventScroll: true });
+  box.setSelectionRange(0, 0);
+  box.scrollTop = 0;
+  box.scrollIntoView({ block: 'nearest' });
+}
+
 function drawSteps(run) {
   const ol = $('#fit-steps');
   ol.hidden = false;

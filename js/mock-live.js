@@ -1,4 +1,4 @@
-// The live agent eval on Ask (design: PR T). The "▶ Watch an AI recruiter interview my AI" card starts a live run,
+// The live agent eval on Ask (design: PR T). The "▶ Or let my AI interview me" card starts a live run,
 // orchestrated here as short requests (api/src/mock/live.js): POST /api/mock/start, then per turn POST /api/mock/next
 // (the interviewer plans
 // the question), POST /api/ask with the turn's signed token (the real agent, gate and stream), POST /api/mock/check (the
@@ -758,7 +758,7 @@ export async function renderLiveLab(el) {
   const disputes = disputeLine(s?.disputes);
   el.innerHTML = html`<div class="mk-lab mk-live-lab">
     <ul class="mk-method">
-      <li>The "▶ Watch an AI recruiter interview my AI" button on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
+      <li>The "▶ Or let my AI interview me" button on Ask runs it live: an AI recruiter (an LLM agent) plans each question toward the goal and says which checklist item it's after.</li>
       <li>My AI answers through the same agent, judge and release gate as a typed question; then the goal checker scores that turn, with code verifying every quote.</li>
       <li>Each run keeps only its outcome here, with no text. Live runs are capped (one an hour per visitor, a small daily budget); past a cap the button plays the recorded take, labeled.</li>
     </ul>

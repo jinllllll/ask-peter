@@ -2,6 +2,7 @@ import './contact.js';
 import { $, html, WIDE, getJson, S } from './js/core.js';
 import { route } from './js/router.js';
 import { applyPrefill } from './js/ask-prefill.js';
+import { wirePaste } from './js/jd-paste.js';
 
 // Canonical host: send www.peterjin.dev to the apex (SWA config has no host-based redirect rules).
 if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin.dev' + location.pathname + location.search + location.hash);
@@ -23,6 +24,7 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   resume-facts.js  the facts those quote from data/resume.json (the outcome lines on og.png, the Timeline's year range)
  *   router.js        hash routes
  *   ask-prefill.js   #/?q= links that put a question in the Ask box (never sent)
+ *   jd-paste.js      a job description pasted into the Ask box goes to the fit check's form, intact and unsent
  *   followups.js     next steps under a released answer: follow-up questions and "Talk to Peter about this"
  *   mock.js          the recorded agent eval: the Ask button card, player card, end card, #/mock/ permalinks and Lab card
  *                    (its pure parts: mock-model.js)
@@ -64,6 +66,8 @@ privacyDlg.addEventListener('click', e => {
 });
 
 window.addEventListener('hashchange', applyPrefill);
+// A job description pasted into the Ask box goes to the fit check, intact and unsent (js/jd-paste.js).
+wirePaste();
 
 async function init() {
   route();

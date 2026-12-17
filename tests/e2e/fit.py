@@ -2,7 +2,12 @@
 call mocked: no model call.
 
 Desktop and a 390 px phone, against the site served with the production CSP from staticwebapp.config.json:
-- the entry on Ask is a small link in the fine print under the question box (not a button competing with Ask) and opens #/fit
+- the entry on Ask is a small link in the footer's privacy line (not a button competing with Ask) and opens #/fit
+- a job description pasted into the Ask box (a generic fixture, tests/fixtures/jd_eval_role.txt) lands intact in the
+  fit form on #/fit, focused and unsent, from the intro and from the thread; one explicit Check fit sends it once and
+  shows evidence and gaps, no score or hiring decision; nothing reaches /api/ask, the URL or storage; a short paste, a
+  link and a typed question behave as before; a long single-line paste offers "Check fit with it" or "Keep as a
+  question" (Esc dismisses, the draft kept); with the fit check switched off the text stays in the box
 - pasting a job description and running it sends only the description (links and contact details removed, at most 6,000
   characters) to /api/fit; the steps show as they finish; the table shows every requirement with its status, its evidence
   and source pills (a pill shows the quoted passage); a row the checks didn't confirm says why ("Not shown: …", in grey); the
@@ -213,6 +218,106 @@ def fit_page(ctx, name, base, mobile):
             check(not o['bad'] and not o['wide'], f'{name}: the "{m}" state fits 390 px {o}')
     pg.close()
 
+# A realistic job description (a generic role, no real posting), pasted into the Ask box: ~3,200 characters, 30+ lines.
+PASTE_JD = open(os.path.join(ROOT, 'tests', 'fixtures', 'jd_eval_role.txt'), encoding='utf-8').read().replace('\r\n', '\n').strip()
+LONG_Q = ('What has Peter built for evaluating AI agents, and how does that compare with running an evaluation platform '
+          'at a large company with many product teams and strict release gates? Please be specific about what he owned.')
+FIT_STATE = """() => ({ hash: location.hash, route: document.body.dataset.route, jd: document.getElementById('fit-jd')?.value ?? null,
+  focus: document.activeElement?.id || null, q: document.getElementById('q').value, choice: !document.getElementById('paste-choice').hidden,
+  ls: Object.keys(localStorage).map(k => localStorage.getItem(k)).join('\\n'), ss: Object.keys(sessionStorage).map(k => sessionStorage.getItem(k)).join('\\n') })"""
+
+def paste(pg, text):
+    """A real paste (the clipboard, then Ctrl+V into the focused Ask box), so the browser's own maxlength applies."""
+    pg.evaluate('t => navigator.clipboard.writeText(t)', text)
+    pg.locator('#q').focus()
+    pg.keyboard.press('Control+V')
+
+def paste_jd(ctx, name, base, mobile):
+    """The Ask box takes a job description too: a long paste goes, intact, to the fit check's form, focused and not
+    sent; exactly one explicit Check fit sends it once and shows evidence and gaps (no score, no hiring decision). A
+    short paste and a typed question behave as before; a long single-line paste asks which it is; with the fit check
+    switched off the text stays in the box. Nothing goes to /api/ask, the URL or storage."""
+    pg = ctx.new_page()
+    posts, mode = [], {'fit': 'ok'}
+    mocks(pg, posts, mode)
+    asks, urls = [], []
+    pg.on('request', lambda r: '/api/ask' in r.url and asks.append(r.url))
+    pg.on('framenavigated', lambda fr: urls.append(fr.url))
+    pg.goto(base); pg.wait_for_selector('#chips .chip'); pg.wait_for_selector('#eval-cta[data-slug]')
+    tag = f'{name} paste a job description'
+    secret = PASTE_JD[200:260]
+    leaked = lambda s: secret in (s['ls'] + s['ss']) or any(secret in u or 'Machine' in u for u in urls + [pg.url])
+    for where in ['landing', 'thread']:
+        if where == 'thread':
+            pg.goto(base + '#/'); pg.wait_for_selector('#chips .chip')
+            c = pg.locator('#chips .chip').first
+            c.tap() if mobile else c.click()
+            pg.wait_for_function("() => document.body.classList.contains('in-thread')"); pg.wait_for_timeout(300)
+        pg.locator('#q').fill('A draft question')
+        paste(pg, PASTE_JD)
+        pg.wait_for_function("() => document.body.dataset.route === 'fit' && document.getElementById('fit-jd')?.value.length > 0", timeout=10000); pg.wait_for_timeout(300)
+        s = pg.evaluate(FIT_STATE)
+        check(s['jd'] == PASTE_JD and s['hash'] == '#/fit' and s['focus'] == 'fit-jd', f'{tag} ({where}): a single paste lands in the fit form intact ({len(s["jd"] or "")} of {len(PASTE_JD)} characters), focused on #/fit')
+        check(not posts and not asks and not leaked(s) and s['q'] == 'A draft question', f'{tag} ({where}): nothing sent, nothing in the URL or storage, and the Ask draft is kept ({len(posts)} fit, {len(asks)} ask)')
+        check(pg.locator('#fit-n').inner_text() == f'{len(PASTE_JD):,}' and 'From the Ask box. Review it, then press Check fit.' in view_text(pg), f'{tag} ({where}): the counter and a note say where it came from')
+        if where == 'landing':
+            pg.wait_for_timeout(1500)
+            check(not posts, f'{tag}: and Check fit waits for the visitor (no request after 1.5 s)')
+            pg.locator('#fit-go').click(); pg.wait_for_selector('.fit-result')
+            check(len(posts) == 1 and posts[0] == {'jd': PASTE_JD} and not asks, f'{tag}: one explicit Check fit sends exactly that text, once ({len(posts)} fit requests)')
+            t = view_text(pg)
+            check('Honest gaps' in t and pg.locator('.fit-table tbody tr').count() == 5 and 'Evidenced' in t, f'{tag}: the result shows the evidence and the gaps')
+            # (its own disclaimer says "no score"; the evidence may say a platform "scores" conversations)
+            low = t.lower().replace('no score', '')
+            bad = re.findall(r'.{0,30}(?:\bscore\b|fit score|\d\s*%|match %|hired|hiring decision|good fit|strong fit).{0,20}', low)
+            check(not bad, f'{tag}: no score, percentage or hiring decision anywhere in it {bad[:3]}')
+            posts.clear()
+        pg.locator('a[href="#/"]', has_text='Back to Ask').first.click(); pg.wait_for_selector('#chips .chip')
+    # A short paste and a typed question: as before.
+    pg.locator('#q').fill('What does Peter ')
+    paste(pg, 'own end to end?')
+    pg.wait_for_timeout(300)
+    s = pg.evaluate(FIT_STATE)
+    check(s['q'] == 'What does Peter own end to end?' and s['route'] == 'ask' and not s['choice'], f'{tag}: a short paste goes in the box as before ({s["q"]!r})')
+    paste(pg, 'https://example.com/careers/role/123456')
+    pg.wait_for_timeout(300)
+    check(pg.evaluate(FIT_STATE)['route'] == 'ask', f'{tag}: a pasted link is just a short paste (no importer)')
+    pg.locator('#q').fill('What did Peter study?'); pg.locator('#q').press('Enter'); pg.wait_for_timeout(600)
+    check(len(asks) == 1 and not posts, f'{tag}: a typed question is sent to /api/ask, not the fit check')
+    # A long single-line paste: the choice, each way.
+    for pick in ['keep', 'fit', 'esc']:
+        pg.goto(base + '#/'); pg.wait_for_selector('#chips .chip')
+        pg.locator('#q').fill('abc' if pick == 'esc' else '')
+        paste(pg, LONG_Q)
+        pg.wait_for_timeout(300)
+        s = pg.evaluate(FIT_STATE)
+        check(s['choice'] and s['route'] == 'ask' and s['q'] == ('abc' if pick == 'esc' else ''), f'{tag}: a {len(LONG_Q)}-character single-line paste asks which it is, inserting nothing yet')
+        if mobile and pick == 'keep':
+            sizes = pg.evaluate("[...document.querySelectorAll('#paste-choice button')].map(b => Math.round(b.getBoundingClientRect().height))")
+            check(len(sizes) == 2 and min(sizes) >= 44, f'{tag}: both choices are 44 px targets {sizes}')
+        if pick == 'keep':
+            b = pg.locator('#paste-keep'); b.tap() if mobile else b.click(); pg.wait_for_timeout(200)
+            s = pg.evaluate(FIT_STATE)
+            check(s['q'] == LONG_Q[:200] and not s['choice'] and s['focus'] == 'q' and s['route'] == 'ask', f'{tag}: "Keep as a question" puts it in the box, cut to 200 characters as a paste always was')
+        elif pick == 'fit':
+            b = pg.locator('#paste-fit'); b.tap() if mobile else b.click()
+            pg.wait_for_function("() => document.body.dataset.route === 'fit'"); pg.wait_for_timeout(300)
+            check(pg.evaluate(FIT_STATE)['jd'] == LONG_Q and not posts, f'{tag}: "Check fit with it" takes it, intact, to the fit form, unsent')
+        else:
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+            s = pg.evaluate(FIT_STATE)
+            check(not s['choice'] and s['q'] == 'abc' and s['focus'] == 'q', f'{tag}: Esc puts the choice away and leaves the draft as it was')
+    # The fit check switched off: the text stays where the visitor can use it.
+    mode['fit'] = 'off'
+    pg.goto(base + '#/'); pg.wait_for_selector('#chips .chip')
+    paste(pg, PASTE_JD)
+    pg.wait_for_function("() => document.body.dataset.route === 'fit'"); pg.wait_for_timeout(300)
+    pg.locator('#fit-go').click()
+    pg.wait_for_function("() => document.getElementById('fit-out').innerText.includes(\"isn't available right now\")", timeout=10000)
+    s = pg.evaluate(FIT_STATE)
+    check(s['jd'] == PASTE_JD and len(posts) == 1 and len(asks) == 1, f'{tag}: switched off, it says so and the pasted text stays in the box ({len(s["jd"] or "")} characters, {len(posts)} fit, {len(asks)} ask: the typed one)')
+    pg.close()
+
 def narration(ctx, name, base, mobile, want):
     pg = ctx.new_page()
     posts, mode = [], {'fit': 'ok'}
@@ -293,6 +398,7 @@ with sync_playwright() as p:
         ctx = b.new_context(**kw)
         ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=base.rstrip('/'))
         fit_page(ctx, name, base, mobile)
+        paste_jd(ctx, name, base, mobile)
         narration(ctx, name, base, mobile, want)
         shared(ctx, name, base, mobile)
         if not mobile: lab(ctx, name, base)

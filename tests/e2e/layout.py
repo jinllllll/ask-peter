@@ -25,7 +25,8 @@ title holds it.
 
 Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360×740, 375×667): one centered column, at most 720 px
 wide: the column's "Peter Jin" is the only visible name (the header's is only read out), the role line "AI evaluation
-tech lead at Microsoft Copilot Studio", the composer (one white surface, "Ask my AI about my work…", 56 px or taller,
+tech lead at Microsoft Copilot Studio", the composer (one white surface, "Ask about Peter or paste a job description to
+check fit", or "Ask about Peter or paste a JD" where that wouldn't fit unclipped, named for both, 56 px or taller,
 its submit an inset 44 px button named "Ask"), three suggested questions and "More questions", and the full-width Watch
 card under them, all on one axis (the name's ink, the role line, the composer, the chips' column and the Watch card
 within 2 px); "A second AI checks each answer. See how →" and "No personal info · Privacy · Check fit for a role" in
@@ -146,7 +147,13 @@ SEP = """() => {
 
 # Ask before a thread (styles.css body:not(.in-thread), js/ask.js syncThread): one centered column, its parts in view,
 # the column's width and margins, and the room left under its last part (the no-scroll margin).
+# The Ask box's placeholder: its text's width against the box's text area (both forms), so neither is clipped.
+PH_JS = """() => { const b = document.getElementById('q'), s = getComputedStyle(b), p = getComputedStyle(b, '::placeholder'), c = document.createElement('canvas').getContext('2d');
+  c.font = `${p.fontStyle} ${p.fontWeight} ${p.fontSize} ${p.fontFamily}`;
+  const room = b.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+  return { text: b.placeholder, w: Math.round(c.measureText(b.placeholder).width), room: Math.round(room), longW: Math.round(c.measureText(b.getAttribute('placeholder') === b.placeholder ? b.placeholder : '').width) }; }"""
 INTRO = """() => {
+  const PH = """ + PH_JS + """;
   const vis = e => !!e && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 2;
   const q = s => document.querySelector(s), r = s => q(s)?.getBoundingClientRect();
   const v = r('#view-ask'), port = innerWidth < 900 ? Math.min(innerHeight, r('.rail').top) : v.bottom;
@@ -161,7 +168,7 @@ INTRO = """() => {
   const go = q('#ask .ask-go'), gb = go.getBoundingClientRect(), field = r('#q'), gs = getComputedStyle(go);
   const fa = q('.foot-ask'), foot = r('.foot');
   return { names: [...document.querySelectorAll('.name-main, .intro-name')].filter(e => vis(e) && (e.closest('.head .name')?.getBoundingClientRect().width ?? 3) > 2).map(e => e.className),
-           role: q('.intro-role').innerText.trim(), placeholder: q('#q').placeholder, label: q('#q').labels[0]?.textContent.trim(), inputH: Math.round(r('#q').height),
+           role: q('.intro-role').innerText.trim(), placeholder: q('#q').placeholder, label: q('#q').labels[0]?.textContent.trim(), inputH: Math.round(r('#q').height), ph: PH(),
            judgeLine: q('.judge-line').textContent.replace(/\\s+/g, ' ').trim(), body: Math.round(r('.ask-top').width), seeHowH: Math.round(r('#see-how').height),
            axis: Object.fromEntries(Object.entries(axis).map(([k, x]) => [k, Math.round(x * 10) / 10])),
            go: { w: Math.round(gb.width), h: Math.round(gb.height), inset: gb.left >= field.left && gb.right <= field.right && gb.top >= field.top && gb.bottom <= field.bottom,
@@ -254,6 +261,8 @@ HERO = """() => { const n = getComputedStyle(document.querySelector('.name-main'
   return { size: n.fontSize, bg: s.backgroundColor, border: s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none', color: s.color }; }"""
 
 INTRO_CHIPS = ['run_building_now', 'run_impact', 'run_eval_agents']
+PH_LONG, PH_SHORT, PH_TINY = 'Ask about Peter or paste a job description to check fit', 'Ask about Peter or paste a JD', 'Ask, or paste a JD'
+PH_LABEL = 'Ask about Peter, or paste a job description to check fit'
 axes = {}
 ROLE_LINE = 'AI evaluation tech lead at Microsoft Copilot Studio'
 margins = {}
@@ -278,7 +287,11 @@ def intro(b):
         m = pg.evaluate(INTRO)
         tag = f'{w}×{h} Ask intro'
         check(m['names'] == ['intro-name'] and m['role'] == ROLE_LINE, f'{tag}: one identity, the column\'s "Peter Jin" and its role line (the header\'s name is only read out) {m["names"]} {m["role"]!r}')
-        check(m['placeholder'] == 'Ask my AI about my work…' and m['label'] == 'Ask my AI about my work' and m['inputH'] >= 56, f'{tag}: the Ask box says "Ask my AI about my work", {m["inputH"]} px tall')
+        ph = m['ph']
+        # desktop: the full form; phones: the longest short form that fits the fonts at hand
+        want = (PH_LONG,) if w >= 900 else (PH_SHORT, PH_TINY)
+        check(m['placeholder'] in want and ph['w'] <= ph['room'] and m['label'] == PH_LABEL and m['inputH'] >= 56,
+              f'{tag}: the Ask box says {m["placeholder"]!r}, unclipped ({ph["w"]} of {ph["room"]} px), named {PH_LABEL!r}, {m["inputH"]} px tall')
         g = m['go']
         check(m['fieldW'] == m['formW'] and g['inset'] and g['w'] >= 44 and g['h'] >= 44 and g['label'] == 'Ask' and g['pad'] >= g['clear'] - 0.5 and g['bg'] != 'rgb(17, 18, 23)',
               f'{tag}: the composer is one white surface the form\'s width ({m["fieldW"]} of {m["formW"]} px), its submit an inset {g["w"]}×{g["h"]} px button named "Ask", quiet at rest, the text kept clear of it {g}')
@@ -440,6 +453,9 @@ def thread(b):
         pg.locator('#chips .chip').first.click()
         pg.wait_for_function("() => [...document.querySelectorAll('#messages .msg.agent')].some(a => a.innerText.trim().length > 40)", timeout=20000, polling='raf')
         fp = pg.evaluate(FIRST_PAINT)
+        pg.wait_for_timeout(100)
+        ph = pg.evaluate(PH_JS)
+        check(ph['text'] in (PH_LONG, PH_SHORT, PH_TINY) and ph['w'] <= ph['room'], f'{tag}: the thread\'s Ask box placeholder fits unclipped ({ph["text"]!r}, {ph["w"]} of {ph["room"]} px)')
         check(fp['thread'] and fp['compact'] and fp['pill'] and fp['trace'] and not fp['hidden'], f'{tag}: at the answer\'s first paint the thread is on (judge/trace pane, one-row chips, the Watch pill, no intro) {fp}')
         if w >= 900:
             check(fp['busy'], f'{tag}: measured while the run still replays')

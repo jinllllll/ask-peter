@@ -334,9 +334,15 @@ a, .linkish { color: var(--link); text-underline-offset: 3px; }
   background: var(--card); box-shadow: var(--shadow); font-size: var(--fs-4);
 }
 .ask input::placeholder { color: #6b7079; }
+/* a phone's box beside the thread's Ask button: the placeholder a size down, so its short form fits (js/jd-paste.js) */
+@media (max-width: 480px) { .in-thread .ask input::placeholder { font-size: var(--fs-3); } }
 .ask input:focus { outline: none; border-color: var(--blue-ink); box-shadow: 0 0 0 4px var(--blue-bg); }
 .ask .btn { height: 54px; padding: 0 26px; font-size: var(--fs-4); }
 .fine { margin: 8px 2px 0; font-size: var(--fs-2); color: var(--muted); }
+/* An ambiguous paste into the Ask box (js/jd-paste.js): a job description, or a long question? */
+.paste-choice p { margin: 8px 2px 0; font-size: var(--fs-2); color: var(--text-2); }
+.paste-choice .linkish { font-weight: 500; }
+body:not(.in-thread) .paste-choice p { margin-top: 12px; }
 /* The hourly limit only matters once someone has asked something. */
 .fine .quota { display: none; }
 .has-runs .fine .quota { display: inline; }
@@ -1523,6 +1529,7 @@ table.exp small { color: var(--muted); }
 .fit-steps li.is-done { color: var(--pass-ink); }
 .fit-steps li.is-failed { color: var(--fail-ink); }
 .fit-step-ic { flex: none; width: 1.1em; text-align: center; }
+.fit-pasted { margin: 12px 0 0; font-size: var(--fs-2); }
 .fit-msg { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--orange-bg); color: var(--orange-ink); font-size: var(--fs-3); }
 .fit-removed { margin: 12px 0 0; font-size: var(--fs-2); }
 .fit-result { margin-top: 18px; }

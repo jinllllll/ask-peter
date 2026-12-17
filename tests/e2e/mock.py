@@ -1,11 +1,11 @@
 """E2E: the recorded mock interview (js/mock.js), against the site served with the production CSP; /api is mocked, so
-no model call. The Ask page's Watch card ("▶ Watch an AI recruiter interview my AI") runs the interview live (js/mock-live.js,
+no model call. The Ask page's Watch card ("▶ Or let my AI interview me") runs the interview live (js/mock-live.js,
 tested in tests/e2e/mock_live.py, with the recorded fallback); here it is checked as the entry point, and the recorded player is opened from its permalinks. Expectations come from the served data (data/mock/index.json, review.json and the takes), so they hold
 as takes are re-recorded and reviewed. One pass adds a review-redacted third judge-wrong take from
 tests/fixtures/mock/judge-wrong-take3.json by intercepting data/mock/index.json, review.json and take3.json.
 
 At 1440, 390 and 360 px:
-- the "▶ Watch an AI recruiter interview my AI" card, with "Live: it asks, my AI answers, the judge checks each turn ·
+- the "▶ Or let my AI interview me" card, with "An AI recruiter asks, my AI answers, a judge checks each turn ·
   about 1 min" under it: before any thread, in the Ask page's centered column right below the suggested questions (and
   "More questions"), on desktop and phones. Before any thread it's at least as big as the
   card before PR BB: the full width of its column, outlined, at least 56 px tall (44 on phones),
@@ -139,8 +139,8 @@ TARGETS = """() => [...document.querySelectorAll('.mk-bar button')].map(b => { c
 # The Ask page's Watch card: where it sits (the judge panel or after the chips), its size and type against the card
 # before PR BB, its sub-line's lines, its accessible description, and what the chip row holds.
 CTA = '#eval-cta'
-CTA_TITLE = 'Watch an AI recruiter interview my AI'
-CTA_SUB = 'Live: it asks, my AI answers, the judge checks each turn · about 1 min'
+CTA_TITLE = 'Or let my AI interview me'
+CTA_SUB = 'An AI recruiter asks, my AI answers, a judge checks each turn · about 1 min'
 CARD = """() => { const c = document.getElementById('eval-cta'), s = c.querySelector('.eval-cta-sub'), r = c.getBoundingClientRect();
   const form = document.getElementById('ask').getBoundingClientRect(), fine = document.getElementById('fine-note').getBoundingClientRect(), tr = document.querySelector('.try').getBoundingClientRect();
   const col = c.parentElement.closest('.ask-top, .site-map'), cs = getComputedStyle(col), inner = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
