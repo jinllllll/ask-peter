@@ -125,3 +125,25 @@ test('leak guard: every new commit must have GitHub noreply author and committer
     assert.ok(!/corp\.example/.test(r.stdout), 'the offending email is not printed');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('leak guard: a binary file is skipped in the commit scan as in the tree scan (its name still counts); a text file is not', () => {
+  const { dir, git, base } = repo();
+  try {
+    // Compressed media can spell a term between non-letter bytes by chance; a NUL in the first 8000 bytes marks it binary.
+    writeFileSync(join(dir, 'clip.bin'), Buffer.concat([Buffer.from([0, 1, 2, 0xff]), Buffer.from(`\n${TERM}\n`), Buffer.from([0, 9])]));
+    git('add', '.'); git('commit', '-qm', 'media');
+    assert.equal(run(dir, TERM, `${base}..HEAD`).status, 0, 'random bytes in a binary file are not a leak');
+    writeFileSync(join(dir, 'readme.txt'), `about ${TERM}\n`);
+    git('add', '.'); git('commit', '-qm', 'text');
+    const r = run(dir, TERM, `${base}..HEAD`);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /readme\.txt denylisted term found in commit/);
+    assert.ok(!/clip\.bin/.test(r.stdout), 'the binary file is not reported');
+    git('rm', '-q', 'readme.txt'); git('commit', '-qm', 'drop');
+    writeFileSync(join(dir, 'widgetron-prime.bin'), Buffer.from([0, 1, 2]));
+    git('add', '.'); git('commit', '-qm', 'named');
+    const n = run(dir, TERM, `${base}..HEAD`);
+    assert.equal(n.status, 1);
+    assert.match(n.stdout, /\(file name\)/, 'the name of a binary file is still checked');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
