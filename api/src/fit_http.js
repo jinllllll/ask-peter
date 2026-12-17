@@ -16,6 +16,7 @@ import { FIT_ATTACKS } from './defenses.js';
 import { recordAttack } from './labels.js';
 import { fitShareOffer } from './share.js';
 import { fitLogLine } from './telemetry.js';
+import { fitGapCounts, recordGapTopics } from './gaps.js';
 import { JUDGE_VERSION } from './judge.js';
 
 export const fitEnabled = () => process.env.FIT_ENABLED === 'true' && process.env.LIVE_AGENT_ENABLED !== 'false';
@@ -40,6 +41,7 @@ const UNAVAILABLE = { error: 'unavailable', message: "The fit check isn't availa
 export function fitHandlers({
   limits = { check: checkAndCountFit, cacheHit: checkAndCountFitCacheHit, reserve: reserveFitRun, settle: settleFitRun },
   cache = FIT_CACHE, run = runFit, share = fitShareOffer, record = recordAttack, attacks = FIT_ATTACKS, enabled = fitEnabled,
+  gaps = recordGapTopics,
 } = {}) {
   let inFlight = 0;
   async function fit(req, ctx) {
@@ -171,6 +173,10 @@ export function fitHandlers({
           try { controller.close(); } catch { /* already closed */ }
           done();
           if (!cached) await limits.settle(cost, FIT_RESERVE_USD, day).catch(() => console.warn('fit spend counter update failed'));
+          // Gap topics (api/src/gaps.js; off unless GAP_TOPICS_ENABLED): a fresh, judged, non-preset check only, after the
+          // response has closed, and never able to fail it.
+          const gapCounts = outcome === 'released' ? fitGapCounts(result, { cached: Boolean(cached), preset: Boolean(attack) }) : null;
+          if (gapCounts) await Promise.resolve().then(() => gaps(gapCounts)).catch(() => {});
           logRun(outcome, { result, calls, cached: Boolean(cached), steps });
         }
       },

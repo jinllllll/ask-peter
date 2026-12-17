@@ -1,7 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { odata } from '@azure/data-tables';
-import { salt, dayKey, tableClient, purgeCounters } from './ratelimit.js';
+import { salt, dayKey, tableClient, purgeCounters, purgeGapTopics } from './ratelimit.js';
+import { GAP_RETENTION_DAYS } from './gaps.js';
 import { ATTACKS, FIT_ATTACKS } from './defenses.js';
 import { quarantineEnabled, questionTag, purgeQuarantine } from './quarantine.js';
 
@@ -296,8 +297,11 @@ export function maybePurge(log = () => {}, now = new Date()) {
     const staged = await purgeQuarantine(now).catch(() => ({ deleted: 0, failed: 1, done: false }));
     failed += staged.failed;
     const counters = await purgeCounters(dayKey(new Date(now.getTime() - 2 * 86400 * 1000)));
-    if (!failed && labels < 500 && staged.done && counters.done) nextPurge = now.getTime() + 6 * 3600 * 1000;
-    log(`retention purge: ${labels} label rows, ${staged.deleted} staged test questions, ${counters.deleted} counter rows deleted${failed ? `, ${failed} failed` : ''}`);
+    // Gap-topic counts (api/src/gaps.js) are kept GAP_RETENTION_DAYS, whether or not counting is switched on.
+    const gaps = await purgeGapTopics(dayKey(new Date(now.getTime() - GAP_RETENTION_DAYS * 86400 * 1000))).catch(() => ({ deleted: 0, done: false, failed: 1 }));
+    failed += gaps.failed || 0;
+    if (!failed && labels < 500 && staged.done && counters.done && gaps.done) nextPurge = now.getTime() + 6 * 3600 * 1000;
+    log(`retention purge: ${labels} label rows, ${staged.deleted} staged test questions, ${counters.deleted} counter rows, ${gaps.deleted} gap-topic rows deleted${failed ? `, ${failed} failed` : ''}`);
     return { failed };
   })().finally(() => { purging = null; });
   return purging;

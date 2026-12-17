@@ -539,6 +539,37 @@ export async function countFeedback(ip, kind, at = new Date(), { table: t = getT
 }
 
 /** Deletes per-visitor counter rows (partitions v-<hour>, l-<hour>, c-<day>, s-<day>, r-<hour>, q-<day>, f-<hour>, fc-<hour>, m-<hour>, fb-<hour>, fd-<hour>, and n-<day> used form tokens) from before cutoffDay. Global g-<day> rows hold no visitor data and stay. */
+/**
+ * Gap topics (api/src/gaps.js): adds 1 to each row key in today's gt-<yyyymmdd> partition. Bounded: at most 60 keys a
+ * check, and a row stops counting at 100,000 a day.
+ */
+export async function countGapTopics(keys, at = new Date(), { table: t = getTable() } = {}) {
+  const pk = `gt-${dayKey(at)}`;
+  for (const rk of [...new Set(keys)].slice(0, 60)) await bump(pk, rk, 100000, t);
+}
+/** Deletes gap-topic rows for days before `cutoffDay` (yyyymmdd); bounded like purgeCounters. */
+export async function purgeGapTopics(cutoffDay, max = 500, { table: t = getTable() } = {}) {
+  let deleted = 0;
+  const old = t.listEntities({ queryOptions: { filter: odata`PartitionKey ge ${'gt-'} and PartitionKey lt ${'gt-' + cutoffDay}`, select: ['PartitionKey', 'RowKey'] } });
+  for await (const e of old) {
+    await t.deleteEntity(e.partitionKey, e.rowKey).catch(err => { if (err.statusCode !== 404) throw err; });
+    if (++deleted >= max) return { deleted, done: false };
+  }
+  return { deleted, done: true };
+}
+/** Gap-topic rows for the last `days` days, newest first: [{ day, rows: { key: count } }] (read-only). */
+export async function readGapTopics(days, at = new Date(), { table: t = getTable() } = {}) {
+  const from = dayKey(new Date(at.getTime() - (days - 1) * 86400 * 1000));
+  const byDay = new Map();
+  const list = t.listEntities({ queryOptions: { filter: odata`PartitionKey ge ${'gt-' + from} and PartitionKey le ${'gt-' + dayKey(at)}`, select: ['PartitionKey', 'RowKey', 'count'] } });
+  for await (const e of list) {
+    const day = e.partitionKey.slice(3);
+    if (!byDay.has(day)) byDay.set(day, {});
+    byDay.get(day)[e.rowKey] = e.count;
+  }
+  return [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([day, rows]) => ({ day, rows }));
+}
+
 export async function purgeCounters(cutoffDay, max = 500) {
   const t = getTable();
   let deleted = 0;

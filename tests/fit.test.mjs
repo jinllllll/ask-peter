@@ -599,7 +599,7 @@ class TestContext {
 const ctx = () => new TestContext();
 const read = async res => (res.body ? (await new Response(res.body).text()).split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
 function harness(over = {}) {
-  const seen = { check: 0, cacheHits: 0, reserve: [], settle: [], runs: 0, recorded: [], offers: 0 };
+  const seen = { check: 0, cacheHits: 0, reserve: [], settle: [], runs: 0, recorded: [], offers: 0, gaps: [] };
   const limits = {
     check: async () => { seen.check++; return over.check ? over.check() : { ok: true, visitorRemaining: 0 }; },
     cacheHit: async () => { seen.cacheHits++; return over.cacheHit ? over.cacheHit() : { ok: true }; },
@@ -609,6 +609,7 @@ function harness(over = {}) {
   const llm = fakeLlm();
   const h = fitHandlers({ limits, cache: new FitCache(), enabled: () => over.enabled ?? true, record: async o => { seen.recorded.push(o); },
     share: async () => { seen.offers++; return over.offer ?? null; },
+    gaps: async c => { seen.gaps.push(c); if (over.gaps) return over.gaps(c); },
     run: (jd, o) => { seen.runs++; return runFit(jd, { ...o, llm, ...ROLES }); } });
   return { h, seen, llm };
 }
@@ -773,4 +774,27 @@ test('a row that cites none of the entries a named concept needs is at most Part
   assert.equal(conceptCap({ status: 'Evidenced', ids: ['cs-online-eval', 'this-site'] }, req).status, 'Evidenced');
   assert.equal(conceptCap({ status: 'Evidenced', ids: ['skills'] }, 'Strong programming skills in Python or TypeScript').status, 'Evidenced', 'no concept, no cap');
   assert.equal(conceptCap({ status: 'Not evidenced', ids: [] }, req).status, 'Not evidenced');
+});
+
+test('handler: gap topics are counted once for a fresh judged check, never for a cache repeat or a preset; a counting failure or stall leaves the response alone', async () => {
+  const settle = () => new Promise(r => setTimeout(r, 20));
+  const { h, seen } = harness();
+  const first = await read(await h.fit(request({ jd: JD }), ctx()));
+  await settle();
+  assert.ok(first.some(e => e.type === 'result'));
+  assert.equal(seen.gaps.length, 1, 'one count for the fresh check');
+  assert.equal(seen.gaps[0]?.kind, 'fit');
+  assert.ok(Object.values(seen.gaps[0].topics).every(ts => ts.every(t => /^[a-z_]+$/.test(t))), 'topic ids only, no text');
+  await read(await h.fit(request({ jd: JD }), ctx()));
+  await settle();
+  assert.equal(seen.gaps.length, 1, 'the cached repeat adds nothing');
+  const atk = harness();
+  await read(await atk.h.fit(request({ preset: 'fit-jd-injection' }), ctx()));
+  await settle();
+  assert.equal(atk.seen.gaps.length, 0, 'a preset is never counted');
+  for (const gaps of [() => { throw new Error('table down'); }, () => new Promise(() => {})]) {
+    const bad = harness({ gaps });
+    const evs = await read(await bad.h.fit(request({ jd: JD }), ctx()));
+    assert.ok(evs.some(e => e.type === 'result') && evs.at(-1).type === 'done', 'the response completes regardless');
+  }
 });
