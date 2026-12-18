@@ -53,9 +53,10 @@ its end fades there (and at its left once scrolled), and at 1280×720 the answer
 pane's padding. Back from the Judge Lab the thread is as it was. A typed question opens the thread before any answer;
 #/?q= fills the box and keeps the intro; #/mock/<slug> opens in the thread.
 
-Header (desktop, every route, 1280 and 1440 px): GitHub and LinkedIn as 44 px logo buttons (aria-label and title), then
-Résumé and Email Peter, all one height and on the name's row (one row on Ask before a thread), nothing under them.
-Phones keep name + Email Peter, and GitHub, LinkedIn and the résumé are in the footer.
+Header (desktop, every route, 1280 and 1440 px): Playground (tests/e2e/playground.py), GitHub and LinkedIn as 44 px logo
+buttons (aria-label and title), then Résumé and Email Peter, all one height and on the name's row (one row on Ask
+before a thread), nothing under them. Phones keep name + Email Peter (and Playground), and GitHub, LinkedIn and the
+résumé are in the footer.
 
 Wide screens (1920×1080, 2560×1440): the frame is at most 1600 px wide, centered (equal margins ±2 px), and the page
 doesn't scroll.
@@ -588,8 +589,8 @@ with sync_playwright() as p:
                 hd = pg.evaluate(HEADER)
                 gh = ['GitHub', 'GitHub', 44, 44, True, '_blank', 'https://github.com/jinllllll']
                 li = ['LinkedIn', 'LinkedIn', 44, 44, True, '_blank', 'https://www.linkedin.com/in/peter-jin-410a00200/']
-                check(hd['labels'] == ['GitHub', 'LinkedIn', 'Résumé', 'Email Peter'] and hd['heights'] == [44] and hd['row'] and not hd['under'] and hd['icons'] == [gh, li],
-                      f'{tag}: the header actions are GitHub and LinkedIn logos, Résumé and Email Peter, all 44 px, on the name\'s row, nothing under them {hd}')
+                check(hd['labels'] == ['Playground: A Little Off Center, a 3D physics toy', 'GitHub', 'LinkedIn', 'Résumé', 'Email Peter'] and hd['heights'] == [44] and hd['row'] and not hd['under'] and hd['icons'] == [gh, li],
+                      f'{tag}: the header actions are Playground, the GitHub and LinkedIn logos, Résumé and Email Peter, all 44 px, on the name\'s row, nothing under them {hd}')
         pg.goto(BASE + '#/'); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
         if w >= 900:
             # A logo button focused from the keyboard shows the focus ring.

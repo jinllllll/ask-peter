@@ -1,14 +1,24 @@
-"""E2E: the Playground (js/playground.js), a preview of Peter's game from the footer, on the built site with the
+"""E2E: the Playground (js/playground.js), a preview of Peter's game from the header, on the built site with the
 production CSP, every /api call refused and every request outside the site blocked.
 
-- The footer has a "Playground" button (a dialog opener with its blocks mark) next to Feedback and Email Peter, on
-  every route that shows the footer, at 1440 and 390 px; on a phone it's a 44 px target, in flow under the Watch card on
-  Ask and clear of the bottom tab bar, which keeps its 5 items. The Ask column is untouched.
-- Nothing of the game loads with the page: no playground module, poster or clip request until the dialog opens, and
-  never a request to the game's own host.
+- First view (1440×900, 1280×720, 390×844, 375×667, 360×740), at scrollY 0 and before anything scrolls: the header's
+  one "Playground" entry (a link to #/playground with its blocks mark, named "Playground: A Little Off Center, a 3D
+  physics toy") is wholly in view above the tab bar, and elementFromPoint across its hit shape finds it, not anything
+  over it; a click or tap at that spot (not a locator click, which could scroll first) opens the preview. It's an
+  outlined pill with no fill, smaller than the Ask box and the interview card, 44 px on phones; the rail keeps 5 items,
+  the page doesn't scroll on desktop and the Watch card stays 12 px or more above the tab bar. On desktop it's at the
+  top of every page; on a phone, where the header shows the name (other pages, the thread) there's no room beside it,
+  so the one visible entry there is a 44 px link in the footer.
+- #/playground: Enter opens it within 500 ms; Esc, Close or the backdrop close it back to the page under it (#/, or
+  #/timeline when opened there), focus on the entry, the draft kept; Back closes it, Forward reopens it, and opening
+  and closing add no history. Loaded straight from the link it opens over Ask, and closing goes to #/ in place, focus
+  on the Ask box (its heading on a phone).
+- A click before the page's script has loaded (app.js held 3.5 s) still sets #/playground, and the preview opens once
+  the script lands.
+- Nothing of the game loads with the page: no poster or clip request until the dialog opens (only js/playground.js,
+  its code, loads when the page is idle), and never a request to the game's own host.
 - The dialog: "A Little Off Center", "Build a skyscraper. Turn on gravity. See if it stands.", a 16:9 frame and
-  Play now + Close. Enter or Space on the button opens it; Esc, Close or the backdrop close it; focus goes back to the
-  button and the Ask box's draft is kept.
+  Play now + Close.
 - Play now (PLAYGROUND_LIVE on, as committed) is a link to PLAYGROUND_URL, new tab, rel=noopener, no iframe or embed,
   the only link to the game in the built page; clicking it opens the game's page in a new tab (a stub the test serves:
   the real game is never loaded) and leaves Ask as it was. Switched off (config.js rewritten on the way to the
@@ -89,9 +99,10 @@ def make_fixtures(b):
     FIXTURES['poster'] = base64.b64decode(out['poster'])
     FIXTURES['video'] = base64.b64decode(out['video'])
 
+CAL = json.dumps({'btj': {'pp': 0, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 0}, 'judged_live': {'pp': 0, 'pf': 0, 'fp': 0, 'ff': 0, 'n': 0}, 'feedback': {'up': 0, 'down': 0}})
 GAME_STUB = '<!doctype html><title>game stub</title><p>Not the game: a stub the test serves in its place.'
 
-def page(b, base, w=1440, h=900, live=None, media=None, reduced=False, poster=True, video=True):
+def page(b, base, w=1440, h=900, live=None, media=None, reduced=False, poster=True, video=True, path='#/'):
     kw = dict(viewport={'width': w, 'height': h})
     if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
     if reduced: kw['reduced_motion'] = 'reduce'
@@ -104,17 +115,19 @@ def page(b, base, w=1440, h=900, live=None, media=None, reduced=False, poster=Tr
     pg.on('console', lambda m: errors.append(f'{w}px: {m.text}') if m.type == 'error' and 'Content Security Policy' in m.text else None)
     # Nothing outside the site, ever: the game's page is a stub (for the tab Play now opens), the rest is refused.
     ctx.route(lambda u: not u.startswith(base), lambda r: r.fulfill(status=200, content_type='text/html', body=GAME_STUB) if urlparse(r.request.url).hostname == GAME_HOST else r.abort())
-    pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+    # The API as it usually is on load (the calibration counts answer, so no "offline" note), everything else 503.
+    pg.route('**/api/**', lambda r: r.fulfill(status=200, content_type='application/json', body=CAL) if '/api/calibration' in r.request.url else r.fulfill(status=503, content_type='application/json', body='{}'))
     pg.route('**/js/config.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body=flags(live, media)))
     # The real files from the built site, unless a test fails one on purpose (or the browser can't play H.264).
     if not poster: pg.route('**/media/playground/poster.*', lambda r: r.fulfill(status=404, body='nope'))
     if not video: pg.route('**/media/playground/gameplay.mp4', lambda r: r.fulfill(status=404, body='nope'))
     elif FIXTURES: pg.route('**/media/playground/gameplay.mp4', lambda r: r.fulfill(status=200, content_type='video/webm', body=FIXTURES['video']))
-    pg.goto(base); pg.wait_for_selector('#chips .chip'); pg.wait_for_selector('#eval-cta[data-slug]')
+    pg.goto(base + path); pg.wait_for_selector('#chips .chip'); pg.wait_for_selector('#eval-cta[data-slug]')
     pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
     return ctx, pg, reqs
 
-game = lambda reqs: [u for u in reqs if 'playground' in u or 'media/' in u or (GAME_HOST and GAME_HOST in u)]
+# The game's media or host (js/playground.js itself, a few KB of code, loads when the page is idle so opening is instant).
+game = lambda reqs: [u for u in reqs if 'media/' in u or (GAME_HOST and GAME_HOST in u)]
 DLG = """() => { const d = document.getElementById('playground'), r = d.getBoundingClientRect(), m = d.querySelector('.play-media').getBoundingClientRect();
   const go = d.querySelector('#play-now'), v = d.querySelector('.play-video'), img = d.querySelector('.play-poster'), t = d.querySelector('.play-toggle');
   const shown = e => !!e && !e.hidden && e.checkVisibility();
@@ -129,28 +142,54 @@ DLG = """() => { const d = document.getElementById('playground'), r = d.getBound
     focus: document.activeElement?.id || document.activeElement?.className || null, q: document.getElementById('q').value }; }""".replace('HOST', re.escape(GAME_HOST or 'x').replace('\\', '\\\\'))
 shot = lambda pg, name: SHOTS and pg.screenshot(path=os.path.join(SHOTS, name))
 
+ENTRY = '.head-r .btn-play'
+# The entry at scrollY 0, before anything scrolls: its box against the viewport and the tab bar, and what is actually on
+# top across its hit shape (Chromium hit-tests a pill's rounded shape, so its box's literal corners belong to the header
+# behind it: the probes are the ends of its straight top and bottom edges, the middles of its ends, and its center).
+FIRST = """() => { const e = document.querySelector('.head-r .btn-play'), r = e.getBoundingClientRect(), s = getComputedStyle(e);
+  const navTop = innerWidth < 900 ? document.querySelector('.rail').getBoundingClientRect().top : innerHeight;
+  const rad = Math.min(parseFloat(s.borderTopLeftRadius) || 0, r.height / 2), my = (r.top + r.bottom) / 2;
+  const pts = [[r.left + Math.max(2, rad), r.top + 2], [r.right - Math.max(2, rad), r.top + 2], [r.left + Math.max(2, rad), r.bottom - 2], [r.right - Math.max(2, rad), r.bottom - 2],
+               [r.left + 2, my], [r.right - 2, my], [(r.left + r.right) / 2, my]];
+  const on = pts.map(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); });
+  const mail = document.querySelector('.head-r .btn-mail'), ms = getComputedStyle(mail), ask = document.querySelector('#ask .ask-go') || document.querySelector('#ask button[type=submit]');
+  const watch = document.getElementById('eval-cta').getBoundingClientRect();
+  return { y: scrollY, box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], navTop: Math.round(navTop), on,
+    inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= navTop, h: Math.round(r.height), w: Math.round(r.width),
+    text: e.innerText.trim(), name: e.getAttribute('aria-label'), href: e.getAttribute('href'), tag: e.tagName, icon: !!e.querySelector('svg.play-ic[aria-hidden="true"]'),
+    bg: s.backgroundColor, border: s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0, shadow: s.boxShadow,
+    smaller: r.height <= Math.max(document.getElementById('q').getBoundingClientRect().height, watch.height) && r.width < watch.width,
+    rail: [...document.querySelectorAll('.rail-item')].filter(x => x.offsetParent).length, entries: [...document.querySelectorAll('[href="#/playground"], [data-open="playground"]')].filter(x => x.checkVisibility()).length,
+    watchGap: Math.round(navTop - watch.bottom), page: document.scrollingElement.scrollHeight - innerHeight }; }"""
+EARLY_MS = 3500
+
 def entry(b, base):
-    for w, h in [(1440, 900), (1280, 720), (390, 844), (375, 667)]:
+    for w, h in [(1440, 900), (1280, 720), (390, 844), (375, 667), (360, 740)]:
         ctx, pg, reqs = page(b, base, w, h)
         tag = f'{w}×{h} Playground entry'
-        e = pg.evaluate("""() => { const b = document.querySelector('.foot .foot-play'), r = b.getBoundingClientRect(), rail = document.querySelector('.rail');
-          const watch = document.getElementById('eval-cta').getBoundingClientRect(), fl = document.querySelector('.foot-l').getBoundingClientRect();
-          return { text: b.textContent.trim(), tag: b.tagName, icon: !!b.querySelector('svg.play-ic[aria-hidden="true"]'), h: Math.round(r.height), inFootL: !!b.closest('.foot-l'),
-            top: Math.round(r.top + scrollY), watchEnd: Math.round(watch.bottom + scrollY), railTop: innerWidth < 900 ? Math.round(rail.getBoundingClientRect().top + scrollY) : null,
-            rail: [...document.querySelectorAll('.rail-item')].filter(x => x.offsetParent).length, popup: b.getAttribute('aria-haspopup'),
-            page: document.scrollingElement.scrollHeight - innerHeight, vis: b.checkVisibility() }; }""")
-        check(e['vis'] and e['text'] == 'Playground' and e['tag'] == 'BUTTON' and e['icon'] and e['inFootL'] and e['popup'] == 'dialog', f'{tag}: "Playground" with its mark, a dialog button in the footer\'s links {e}')
+        e = pg.evaluate(FIRST)
+        check(e['y'] == 0 and e['inView'] and all(e['on']), f'{tag}: at the top of the page, wholly in view above the tab bar, nothing over it across its hit shape {e["box"]} (tab bar {e["navTop"]}) {e["on"]}')
+        check(e['tag'] == 'A' and e['href'] == '#/playground' and e['text'] == 'Playground' and e['icon'] and e['name'] == NAME and e['entries'] == 1,
+              f'{tag}: one entry, a link to #/playground labeled "Playground" with its mark, named {NAME!r} {({k: e[k] for k in ("tag", "href", "text", "entries")})}')
+        check(e['bg'] in ('rgba(0, 0, 0, 0)', 'transparent') and e['border'] and e['shadow'] == 'none' and e['smaller'] and (w >= 900 or e['h'] >= 44),
+              f'{tag}: secondary: an outlined pill with no fill or shadow, smaller than the Ask box and the interview card, {e["w"]}×{e["h"]} px')
         check(e['rail'] == 5, f'{tag}: the rail keeps its 5 items ({e["rail"]})')
         if w >= 900: check(e['page'] <= 0, f'{tag}: the page still doesn\'t scroll ({e["page"]} px)')
-        else:
-            pg.locator('.foot-play').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
-            clear = pg.evaluate("() => { const r = document.querySelector('.foot-play').getBoundingClientRect(); return r.bottom <= document.querySelector('.rail').getBoundingClientRect().top; }")
-            check(e['h'] >= 44 and e['top'] >= e['watchEnd'] and clear, f'{tag}: a 44 px target ({e["h"]} px), in flow under the Watch card and clear of the tab bar')
+        else: check(e['watchGap'] >= 12, f'{tag}: the Watch card still sits {e["watchGap"]} px above the tab bar')
         check(not game(reqs), f'{tag}: nothing of the game loads with the page {game(reqs)[:2]}')
+        # The first-view click, at its center, with nothing scrolled first.
+        x, y = (e['box'][0] + e['box'][2]) / 2, (e['box'][1] + e['box'][3]) / 2
+        (pg.touchscreen.tap(x, y) if w < 900 else pg.mouse.click(x, y))
+        try: pg.wait_for_function("() => document.getElementById('playground').open", timeout=3000); ok = True
+        except Exception: ok = False
+        check(ok and pg.evaluate('location.hash') == '#/playground', f'{tag}: a {"tap" if w < 900 else "click"} at its first-view position opens the preview (#/playground)')
         if w in (1440, 390):
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
             for route in ['#/lab', '#/timeline', '#/system-card']:
                 pg.goto(base + route); pg.wait_for_timeout(500)
-                check(pg.locator('.foot .foot-play').is_visible(), f'{tag}: also on {route}')
+                vis = pg.evaluate("() => [...document.querySelectorAll('[href=\"#/playground\"]')].filter(x => x.checkVisibility()).map(x => [x.className, Math.round(x.getBoundingClientRect().height)])")
+                if w >= 900: check(vis == [['btn soft btn-play', 44]], f'{tag}: also at the top of {route}, the one entry {vis}')
+                else: check(len(vis) == 1 and vis[0][0] == 'foot-play' and vis[0][1] >= 44, f'{tag}: on {route} (the header shows the name, no room beside it) the one entry is the footer\'s 44 px link {vis}')
         ctx.close()
     # The built page links the game once, from Play now, at the address js/config.js keeps; never as a frame.
     page_html = open(os.path.join(SITE, 'index.html'), encoding='utf-8').read()
@@ -159,36 +198,116 @@ def entry(b, base):
     check(links == [GAME_URL] and play and 'target="_blank"' in play.group(0) and 'rel="noopener"' in play.group(0) and not re.search(r'<(iframe|embed|object)\b', page_html),
           f'the built page links the game once, from Play now, in a new tab, at js/config.js\'s address, with no frame {links}')
 
+STATE = "() => ({ open: document.getElementById('playground').open, hash: location.hash, route: document.body.dataset.route, n: history.length, focus: document.activeElement?.id || document.activeElement?.className || null, q: document.getElementById('q').value })"
+
 def dialog(b, base):
     for w, h in [(1440, 900), (390, 844)]:
         ctx, pg, reqs = page(b, base, w, h)
         tag = f'{w}px Playground dialog'
         pg.locator('#q').fill('A draft question')
-        btn = pg.locator('.foot .foot-play')
-        btn.focus(); pg.keyboard.press('Enter')
-        pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(300)
+        btn = pg.locator(ENTRY)
+        btn.focus(); t0 = pg.evaluate('performance.now()'); pg.keyboard.press('Enter')
+        pg.wait_for_function("() => document.getElementById('playground').open"); ms = pg.evaluate('performance.now()') - t0
+        check(ms <= 500, f'{tag}: Enter on the entry opens it within 500 ms ({ms:.0f} ms)')
+        try: pg.wait_for_function("() => document.querySelector('.play-poster')?.naturalWidth > 0", timeout=5000)
+        except Exception: pass
         d = pg.evaluate(DLG)
-        check(d['title'] == TITLE and d['sub'] == SUB and d['ratio'] == 1.78 and d['inside'], f'{tag}: Enter opens "{TITLE}", its line and a 16:9 frame, inside the screen ({d["ratio"]})')
+        check(d['title'] == TITLE and d['sub'] == SUB and d['ratio'] == 1.78 and d['inside'], f'{tag}: "{TITLE}", its line and a 16:9 frame, inside the screen ({d["ratio"]})')
         check(d['go']['tag'] == 'A' and d['go']['href'] == GAME_URL and d['go']['target'] == '_blank' and 'noopener' in (d['go']['rel'] or '') and d['soon'] is None and d['frames'] == 0,
               f'{tag}: Play now links to the game\'s own page, in a new tab, never embedded; no "Coming soon" {d["go"]}')
         check(d['fallback'] and d['poster'] and d['posterSize'] == [1280, 720], f'{tag}: the poster shows on open, over the plain panel {d["posterSize"]}')
         try: pg.wait_for_function("() => { const v = document.querySelector('.play-video'); return v && !v.paused && v.currentTime > 1; }", timeout=8000)
         except Exception: pass
         shot(pg, f'dialog-{w}-live.png')
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
-        d = pg.evaluate(DLG)
-        check(not d['open'] and 'foot-play' in (d['focus'] or '') and d['q'] == 'A draft question', f'{tag}: Esc closes it, focus back on Playground, the draft kept ({d["focus"]})')
-        btn.focus(); pg.keyboard.press('Space'); pg.wait_for_function("() => document.getElementById('playground').open")
-        pg.locator('#playground form button').click(); pg.wait_for_timeout(200)
-        d = pg.evaluate(DLG)
-        check(not d['open'] and 'foot-play' in (d['focus'] or ''), f'{tag}: Space opens it; Close closes it, focus back on Playground')
+        n0 = pg.evaluate(STATE)['n']
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        s = pg.evaluate(STATE)
+        check(not s['open'] and s['hash'] == '#/' and s['route'] == 'ask' and 'btn-play' in (s['focus'] or '') and s['q'] == 'A draft question',
+              f'{tag}: Esc closes it, back on #/ (Ask as it was), focus on the entry, the draft kept {s}')
         btn.click(); pg.wait_for_function("() => document.getElementById('playground').open")
-        pg.mouse.click(5, 5); pg.wait_for_timeout(200)
-        check(not pg.evaluate(DLG)['open'], f'{tag}: a click on the backdrop closes it')
+        pg.locator('#playground form button').click(); pg.wait_for_timeout(300)
+        s = pg.evaluate(STATE)
+        check(not s['open'] and s['hash'] == '#/' and 'btn-play' in (s['focus'] or ''), f'{tag}: Close closes it, back on #/, focus on the entry {s}')
+        btn.click(); pg.wait_for_function("() => document.getElementById('playground').open")
+        pg.mouse.click(5, h - 5) if w >= 900 else pg.touchscreen.tap(5, 5); pg.wait_for_timeout(300)
+        check(not pg.evaluate(STATE)['open'], f'{tag}: a click on the backdrop closes it')
+        # Browser Back closes it; Forward opens it again; no history piles up from opening and closing.
+        btn.click(); pg.wait_for_function("() => document.getElementById('playground').open")
+        pg.go_back(); pg.wait_for_timeout(400)
+        s = pg.evaluate(STATE)
+        check(not s['open'] and s['hash'] in ('', '#/') and s['route'] == 'ask' and s['q'] == 'A draft question', f'{tag}: Back closes it, Ask as it was {s}')
+        pg.go_forward(); pg.wait_for_function("() => document.getElementById('playground').open", timeout=3000)
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        s = pg.evaluate(STATE)
+        check(not s['open'] and s['n'] <= n0, f'{tag}: Forward opens it again; opening and closing leave no extra history ({s["n"]} entries, {n0} before)')
+        # From another page: it opens over that page and closes back to it.
+        pg.goto(base + '#/timeline'); pg.wait_for_timeout(400)
+        pg.locator('[href="#/playground"]:visible').click(); pg.wait_for_function("() => document.getElementById('playground').open")
+        s = pg.evaluate(STATE)
+        check(s['route'] == 'timeline' and pg.locator('#view-timeline').is_visible(), f'{tag}: over the Timeline, the Timeline stays under it {s}')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        s = pg.evaluate(STATE)
+        check(not s['open'] and s['hash'] == '#/timeline' and s['route'] == 'timeline' and 'play' in (s['focus'] or ''), f'{tag}: and closes back to #/timeline, focus on the entry {s}')
         ctx.close()
+
+NAME = 'Playground: A Little Off Center, a 3D physics toy'
+
+def deep_link(b, base):
+    """https://peterjin.dev/#/playground: the site loads with Ask under the preview, open; closing it leaves the link for
+    #/ in place (no history entry), focus to the Ask box (its heading on a phone); the poster and clip still load only now."""
+    for w, h in [(1440, 900), (390, 844)]:
+        ctx, pg, reqs = page(b, base, w, h, path='#/playground')
+        tag = f'{w}px #/playground'
+        pg.wait_for_function("() => document.getElementById('playground').open", timeout=5000); pg.wait_for_timeout(500)
+        s = pg.evaluate(STATE)
+        check(s['open'] and s['route'] == 'ask' and pg.locator('#chips .chip').first.is_visible(), f'{tag}: the link opens the preview over Ask {s}')
+        check([u for u in game(reqs) if 'poster' in u] and pg.evaluate(DLG)['poster'], f'{tag}: the poster loads now, with the preview')
+        shot(pg, f'after-{w}-deeplink.png')
+        n0 = s['n']
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        s = pg.evaluate(STATE)
+        check(not s['open'] and s['hash'] == '#/' and s['route'] == 'ask' and s['n'] == n0 and s['focus'] == ('q' if w >= 900 else 'ask-h'),
+              f'{tag}: closing it goes to #/ in place (no history entry), focus on the {"Ask box" if w >= 900 else "Ask heading"} {s}')
+        pg.locator('#q').fill('Typed after'); pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open")
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        check(pg.evaluate(STATE)['q'] == 'Typed after', f'{tag}: then the entry opens it again and the draft is kept')
+        ctx.close()
+
+def early(b, base):
+    """A click before the page's script has loaded (app.js held for EARLY_MS) still opens the preview once it lands:
+    the entry is a link, so the click sets #/playground and the router opens it on start."""
+    for w, h in [(1440, 900), (375, 667)]:
+        kw = dict(viewport={'width': w, 'height': h})
+        if w < 900: kw.update(device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx = b.new_context(**kw); pg = ctx.new_page()
+        ctx.route(lambda u: not u.startswith(base), lambda r: r.abort())
+        pg.route('**/api/**', lambda r: r.fulfill(status=503, content_type='application/json', body='{}'))
+        held, pending = [], {}
+        pg.route('**/app.js', lambda r: held.append(r))
+        pg.on('request', lambda r: pending.__setitem__(r.url, 1))
+        pg.on('requestfinished', lambda r: pending.pop(r.url, None))
+        pg.on('requestfailed', lambda r: pending.pop(r.url, None))
+        # The page as parsed, its script not yet arrived (a module script holds DOMContentLoaded, so wait for the entry).
+        pg.goto(base + '#/', wait_until='commit'); pg.wait_for_selector(ENTRY, state='visible')
+        # (the web fonts load without the script; measured before they land, the header could still shift under the tap)
+        pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(150)
+        box = pg.locator(ENTRY).bounding_box()
+        x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        t0 = pg.evaluate('performance.now()')
+        (pg.touchscreen.tap(x, y) if w < 900 else pg.mouse.click(x, y))
+        hash1, ran = pg.evaluate('location.hash'), pg.evaluate("() => !!document.body.dataset.route")
+        pg.wait_for_timeout(EARLY_MS)
+        for r in held: r.continue_()
+        try: pg.wait_for_function("() => document.getElementById('playground').open", timeout=20000); ok = True
+        except Exception: ok = False
+        ms = pg.evaluate('performance.now()') - t0
+        if not ok: print('DEBUG early', w, pg.evaluate("[location.hash, document.body.dataset.route, document.getElementById('playground').open]"), list(pending)[:6])
+        check(not ran and hash1 == '#/playground' and ok, f'{w}px early click: clicked before the script had loaded (held {EARLY_MS} ms), the link set #/playground at once and the preview opened when it landed ({ms:.0f} ms after the click)')
+        ctx.close()
+
     # PLAYGROUND_MEDIA off: the plain panel, nothing fetched.
     ctx, pg, reqs = page(b, base, media=False)
-    pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(600)
+    pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(600)
     d = pg.evaluate(DLG)
     check(d['fallback'] and not d['poster'] and not d['video'] and d['toggle'] is None and not [u for u in game(reqs) if 'playground.js' not in u],
           f'media off: the frame is the plain panel and nothing is fetched {game(reqs)[:2]}')
@@ -196,7 +315,7 @@ def dialog(b, base):
     ctx.close()
     # Play now opens the game's page in a new tab (a stub here), and nothing is requested from it before the click.
     ctx, pg, reqs = page(b, base)
-    pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(300)
+    pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(300)
     check(not [u for u in reqs if GAME_HOST in u], 'nothing is requested from the game\'s host until Play now is clicked')
     with ctx.expect_page() as tab:
         pg.locator('#play-now').click()
@@ -206,7 +325,7 @@ def dialog(b, base):
     t.close(); ctx.close()
     # PLAYGROUND_LIVE off (config.js rewritten on the way): a disabled button marked "Coming soon", no link, no embed.
     ctx, pg, reqs = page(b, base, live=False)
-    pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(300)
+    pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(300)
     d = pg.evaluate(DLG)
     check(d['go']['tag'] == 'BUTTON' and d['go']['disabled'] and d['go']['href'] is None and d['soon'] == 'Coming soon' and d['links'] == 0 and d['frames'] == 0,
           f'switched off: Play now is a disabled button marked "Coming soon": no link to the game, no embed {d["go"]}')
@@ -221,7 +340,7 @@ def media(b, base):
     # Motion allowed: nothing before opening; then the poster at once, and the clip playing muted, with Pause.
     ctx, pg, reqs = page(b, base)
     check(not game(reqs), f'media ({which}): nothing of the game loads with the page')
-    pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open")
+    pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open")
     pg.wait_for_function("() => document.querySelector('.play-poster')?.naturalWidth > 0", timeout=5000)
     try: pg.wait_for_function(PLAYING, arg=0.5, timeout=10000)
     except Exception: pass
@@ -241,14 +360,14 @@ def media(b, base):
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     v = pg.evaluate("() => { const v = document.querySelector('.play-video'); return [v.paused, v.currentTime]; }")
     check(v[0] and v[1] == 0, f'media ({which}): closing stops the clip and rewinds it {v}')
-    pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open")
+    pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open")
     try: pg.wait_for_function(PLAYING, arg=0.5, timeout=10000); ok = True
     except Exception: ok = False
     check(ok, f'media ({which}): opened again, it plays again')
     ctx.close()
     # Reduced motion: no autoplay; the poster and a Play button; Play starts it.
     ctx, pg, reqs = page(b, base, reduced=True)
-    pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(1500)
+    pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(1500)
     d = pg.evaluate(DLG)
     check(d['poster'] and not d['playing'] and d['toggle'] and d['toggle'][0] == 'Play' and not [u for u in reqs if 'gameplay' in u],
           f'reduced motion ({which}): the poster, no autoplay (the clip not even fetched), a Play button {d["toggle"]}')
@@ -260,7 +379,7 @@ def media(b, base):
     ctx.close()
     # On a phone: the dialog fits, the button is 44 px.
     ctx, pg, reqs = page(b, base, 390, 844)
-    pg.locator('.foot .foot-play').tap(); pg.wait_for_function("() => document.getElementById('playground').open")
+    pg.locator(ENTRY).tap(); pg.wait_for_function("() => document.getElementById('playground').open")
     try: pg.wait_for_function("() => !document.querySelector('.play-toggle').hidden", timeout=10000)
     except Exception: pass
     d = pg.evaluate(DLG)
@@ -269,7 +388,7 @@ def media(b, base):
     # The clip fails: the poster stays, no button. Both fail: the plain panel.
     for poster, label in [(True, 'the poster stays'), (False, 'the plain panel stays')]:
         ctx, pg, reqs = page(b, base, poster=poster, video=False)
-        pg.locator('.foot .foot-play').click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(1500)
+        pg.locator(ENTRY).click(); pg.wait_for_function("() => document.getElementById('playground').open"); pg.wait_for_timeout(1500)
         d = pg.evaluate(DLG)
         check(not d['video'] and d['toggle'] is None and d['fallback'] and d['poster'] == poster, f'the clip failing (404){"" if poster else " and the poster too"}: {label}, no Play/Pause button')
         if not poster: shot(pg, 'dialog-both-failed.png')
@@ -290,7 +409,7 @@ def clip_browser(p):
 srv, base = serve()
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for part in (entry, dialog):
+    for part in (entry, dialog, deep_link, early):
         try: part(b, base)
         except Exception as e: check(False, f'{part.__name__}: {type(e).__name__}: {str(e).splitlines()[0]}')
     cb, name = clip_browser(p)
