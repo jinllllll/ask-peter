@@ -982,6 +982,12 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 @media (max-width: 639px) {
   .head-r .btn-social { display: none; }
   .head-r .btn-mail svg { display: none; }
+  .head-r .btn-play { gap: 6px; margin-right: 0; }
+  .btn-play .play-ic { width: 16px; height: 16px; }
+  /* Where the header shows the name (every page but Ask's intro), there's no room beside it: the one entry is the
+     footer's link instead. (Before the router has set a route, the header's stays, so an early tap reaches it.) */
+  :is(body[data-route]:not([data-route="ask"]), body.in-thread) .head-r .btn-play { display: none; }
+  :is(body[data-route]:not([data-route="ask"]), body.in-thread) .foot-play-m { display: inline; }
 }
 /* Narrow phones (360–389 px): "(Peng Jin)" stays on the name's line, a touch smaller, with tighter gaps (wider fonts
    included). */
@@ -1261,9 +1267,15 @@ body[data-route="ask"]:not(.in-thread) .foot { display: flex; flex-wrap: wrap; j
 body[data-route="ask"]:not(.in-thread) .foot-ask { display: inline; text-align: right; }
 body[data-route="ask"]:not(.in-thread) .foot-priv { display: none; }
 .foot-dot { margin: 0 .45em; }
-/* The Playground entry (js/playground.js): a link-sized button with its tilted-blocks mark. */
-.play-ic { width: 1.25em; height: 1.25em; margin-right: .3em; vertical-align: -.28em; flex: none; color: var(--muted); }
-.foot-play:hover .play-ic { color: currentColor; }
+/* The Playground entry (#/playground, js/playground.js): first in the header's actions, a labeled pill set apart from
+   the white buttons beside it (no fill, its tilted-blocks mark in orange), quieter than Ask and the interview card. On a
+   phone whose header shows the name (every page but Ask's intro), only the mark shows, with the same accessible name. */
+.play-ic { flex: none; }
+.head-r .btn-play { margin-right: 4px; background: transparent; border-color: var(--line-2); color: var(--text); box-shadow: none; }
+.head-r .btn-play:hover { opacity: 1; background: var(--card); }
+.btn-play .play-ic { width: 18px; height: 18px; color: var(--orange-ink); }
+.foot-play-m { display: none; }
+.foot-play .play-ic { width: 1.25em; height: 1.25em; margin-right: .3em; vertical-align: -.28em; color: var(--orange-ink); }
 /* Its preview: the title, the line, a 16:9 frame (a plain panel until the poster or the clip loads), Play now and Close. */
 .play-dlg { width: min(640px, calc(100vw - 32px)); max-width: none; }
 .play-dlg h2 { margin-bottom: 4px; }

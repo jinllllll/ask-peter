@@ -4,11 +4,12 @@
 // they fail, the frame is a plain panel. "Play now" opens the game's own page in a new tab (never an embed); with
 // PLAYGROUND_LIVE off it's a disabled button marked "Coming soon". The clip is muted and loops; it
 // plays on open unless the visitor prefers reduced motion, has a Pause/Play button, and stops and rewinds on close.
-import { $, html, REDUCED } from './core.js';
+import { $, html, REDUCED, WIDE } from './core.js';
+import { PLAY } from './router.js';
 import { PLAYGROUND_URL, PLAYGROUND_LIVE, PLAYGROUND_MEDIA, PLAYGROUND_POSTER, PLAYGROUND_VIDEO } from './config.js';
 
 const dlg = $('#playground');
-let opener = null, media = null;
+let opener = null, media = null, fromNav = false;
 
 // The link in index.html, pointed at PLAYGROUND_URL (the one place the address is kept); switched off, a disabled button.
 function wirePlay() {
@@ -53,17 +54,29 @@ function mountMedia() {
   };
 }
 
-/** Opens the preview; focus goes back to what opened it on close. */
-export function openPlayground(from) {
+/**
+ * Opens the preview (js/router.js, on #/playground). Focus goes back on close to what opened it (the header's
+ * Playground), or, opened straight from a link, to the Ask box (the heading on a phone). Closing it here (Esc, Close,
+ * the backdrop) leaves #/playground: back to the page it was opened from, or, opened straight from a link, to #/ in
+ * place (no extra history entry). Leaving the hash (Back) closes it through the router.
+ */
+export function openPlayground({ nav = false } = {}) {
   if (!dlg || dlg.open) return;
-  opener = from || document.activeElement;
+  const a = document.activeElement;
+  // (a browser that doesn't focus a clicked link leaves focus on the page: the header's entry stands in for it)
+  opener = a && a !== document.body && !a.closest('dialog') ? a : nav ? $('.head-r .btn-play') : null;
+  fromNav = nav;
   if (!dlg.dataset.wired) {
     dlg.dataset.wired = '1';
     wirePlay();
     if (PLAYGROUND_MEDIA) media = mountMedia();
     dlg.addEventListener('close', () => {
       media?.close();
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      const back = opener?.isConnected ? opener : WIDE.matches ? $('#q') : $('#ask-h');
+      back?.focus({ preventScroll: true });
+      if (location.hash !== PLAY) return;
+      if (fromNav) { dlg.dataset.closing = '1'; history.back(); }
+      else history.replaceState(history.state, '', `${location.pathname}${location.search}#/`);
     });
     // A click on the backdrop closes it, as Privacy's does.
     dlg.addEventListener('click', e => {
@@ -72,5 +85,6 @@ export function openPlayground(from) {
     });
   }
   dlg.showModal();
-  media?.open();
+  // The poster shows with the dialog; the clip starts after it has painted, so opening never waits on it.
+  requestAnimationFrame(() => media?.open());
 }

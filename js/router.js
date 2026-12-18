@@ -7,11 +7,28 @@ const ROUTES = { '#/resume': 'resume', '#/timeline': 'timeline', '#/lab': 'lab',
 // The Judge Lab, the System card and the eval run comparison load their code when first opened (app.js starts the chat's modules, which
 // include the Lab's, in the background), so the Résumé and Timeline never wait for them.
 const failed = sel => () => { $(sel).innerHTML = html`<p>Couldn't load this page right now. Check your connection and reload.</p>`; };
+// #/playground opens the Playground's preview (js/playground.js) over the page that was showing (Ask, loaded straight
+// from the link). Leaving that hash (Back, or another link) closes it; closing it leaves the hash (js/playground.js).
+export const PLAY = '#/playground';
 export function route(nav = false) {
   const h = location.hash;
+  const was = document.body.dataset.route;
+  const dlg = $('#playground');
+  if (h === PLAY) {
+    if (!was) show('ask', h, false);
+    import('./playground.js').then(m => m.openPlayground({ nav }), () => {});
+    return;
+  }
+  // Back from the preview to the page under it: that page is still there as it was, and the preview put focus back.
+  const under = !h.startsWith('#/mock/') && (ROUTES[h] || 'ask') === was;
+  if (dlg?.open) { dlg.close(); if (under) return; }
+  if (dlg?.dataset.closing) { delete dlg.dataset.closing; if (under) return; }
+  show(null, h, nav);
+}
+function show(force, h, nav) {
   // #/mock/<slug>[?take=N] opens a recorded mock interview in the Ask chat, paused (js/mock.js): the Ask page stays current.
   const mock = h.startsWith('#/mock/');
-  const name = mock ? 'ask' : ROUTES[h] || 'ask';
+  const name = force || (mock ? 'ask' : ROUTES[h] || 'ask');
   for (const v of Object.keys(VIEWS)) $(`#view-${v}`).hidden = v !== name;
   // The comparison opens from the System card, so the rail keeps the System card current; the fit check opens from Ask.
   const rail = name === 'compare' ? 'system-card' : name === 'fit' ? 'ask' : name;
