@@ -76,6 +76,7 @@ export async function renderResume() {
     ${SCHOOLS.map(id => block(E[id], ''))}
     <h3>Skills</h3>
     <ul class="r-skills">${[...E.skills.summary.split(/\.\s+(?=[A-Z][^:.]{2,40}:)/), ...E.skills.metrics].map(s => s.replace(/\.$/, '').split(/:\s*/)).map(([k, ...v]) => html`<li>${v.length ? html`<strong>${k}:</strong> ${v.join(': ')}` : k}</li>`)}</ul>
+    <p class="r-outside"><strong>Agent Hub</strong> (personal project, started Nov 2026): built a local dashboard for a fleet of coding agents. Designed opt-in automation that requires three AI reviewers to agree and match the user’s choices at least 95% of the time across 20 or more decisions per category.</p>
     <p class="r-outside">Also building: AgentDeck, a dashboard for fleets of coding agents · runningPal, an AI running coach.</p>
     <p class="r-outside">Outside work: ${/^Marathons: /.test(E.interests.metrics[0] || '') ? `Marathons (${E.interests.metrics[0].slice(11)}), ${E.interests.summary.replace(/^Marathons,\s*/, '')}` : E.interests.summary}</p>
     ${printLayout(M)}`;
