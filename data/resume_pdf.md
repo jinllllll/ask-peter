@@ -38,6 +38,7 @@ Designer / Design & Technology Lead
 
 ## SIDE PROJECTS
 - **peterjin.dev (2026):** this site, an AI agent that answers questions about my work, gated by an LLM judge; versioned judges with pre-registered promotion, live multi-turn agent evals with a simulated user, public incident log.
+- **Agent Hub (personal project, started Nov 2026):** built a local dashboard for a fleet of coding agents; designed opt-in automation that requires three AI reviewers to agree and match the user’s choices at least 95% of the time across 20 or more decisions per category.
 - **runningPal (2026, personal, in progress):** agentic AI running coach that remembers injuries and adapts training and recovery plans.
 
 ## SKILLS
