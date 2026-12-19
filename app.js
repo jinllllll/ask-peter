@@ -3,6 +3,7 @@ import { $, html, WIDE, getJson, S } from './js/core.js';
 import { route } from './js/router.js';
 import { applyPrefill } from './js/ask-prefill.js';
 import { wirePaste } from './js/jd-paste.js';
+import './js/foot.js';
 
 // Canonical host: send www.peterjin.dev to the apex (SWA config has no host-based redirect rules).
 if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin.dev' + location.pathname + location.search + location.hash);
@@ -31,6 +32,7 @@ if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin
  *   intent.js        the intent chips and starter templates in Email Peter (contact.js)
  *   case-studies.js  the Selected work cards on the Résumé page
  *   playground.js    the header's Playground (#/playground): a preview of Peter's game, loaded on first open
+ *   foot.js          phones: no footer row cut by the tab bar on a first view
  * This file only wires the page up. Only what every page needs is imported up front, so the Résumé and Timeline
  * render as soon as their data arrives; the chat and the other pages load alongside, and only what uses them waits.
  * ------------------------------------------------------------------ */

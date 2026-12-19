@@ -69,6 +69,17 @@ edge in the thread (±2 px), and it keeps its 880 px max width.
 
 Claim popups on phones: a tap on another part of the page, or a scroll, closes a claim's source popup.
 
+The footer on phones (360×740, 375×667, 390×844, 412×915, 430×932, on Ask's intro and the System card): its links in
+rows (the judge's line, the privacy line, Feedback · Email Peter, the résumé · GitHub · LinkedIn kept together), every
+link a 44 px target, no two overlapping (at least 4 px apart), each one hit by a tap at its center and inset corners;
+scrolled to the bottom, the last row at least 8 px above the tab bar. Unscrolled, no footer text line is cut by the
+tab bar's top edge (each is whole above it or under it). Privacy, "See how" and Feedback open and close from it with
+the Ask draft kept. On desktop (1440, 1280) the footer stays one line.
+
+An answer's meta line on a phone (390×844): two rows ("5 sources ▸ · trace → · What just happened ▾", then
+"9.45 s · AI-generated · how it's checked"), every item present, its targets 44 px and hit by a tap, no "·" left at a
+row's end.
+
     pip install playwright && python -m playwright install chromium
     BASE=http://127.0.0.1:4280/ python tests/e2e/layout.py
 """
@@ -557,8 +568,110 @@ def wide(b):
                   f'{w}×{h} {route}: the frame is at most 1600 px wide, centered, and the page doesn\'t scroll {fr}')
         pg.close()
 
+# The footer's targets: overlaps, the closest pair, taps that miss (center and corners 2 px in), the clearance over the
+# tab bar, and its text lines (and links) the tab bar's top edge would cut with the page unscrolled.
+FOOT = """() => {
+  const nav = document.querySelector('.rail').getBoundingClientRect().top;
+  const r = [...document.querySelectorAll('.foot a, .foot button')].filter(e => e.checkVisibility()).map(e => {
+    const b = e.getBoundingClientRect(); return { e, t: e.textContent.trim(), l: b.left, r: b.right, top: b.top, bot: b.bottom }; });
+  const over = [], gaps = [];
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
+    const a = r[i], c = r[j], ix = Math.min(a.r, c.r) - Math.max(a.l, c.l), iy = Math.min(a.bot, c.bot) - Math.max(a.top, c.top);
+    if (ix > 0 && iy > 0) over.push(`${a.t}/${c.t} ${ix.toFixed(1)}×${iy.toFixed(1)}`); else gaps.push(Math.max(-ix, -iy));
+  }
+  const miss = r.filter(a => a.top >= 0 && a.bot <= nav).filter(a => [[(a.l + a.r) / 2, (a.top + a.bot) / 2], [a.l + 2, a.top + 2], [a.r - 2, a.top + 2], [a.l + 2, a.bot - 2], [a.r - 2, a.bot - 2]]
+    .some(([x, y]) => { const h = document.elementFromPoint(x, y); return !h || !a.e.contains(h); })).map(a => a.t);
+  const cut = [], w = document.createTreeWalker(document.querySelector('.foot'), NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { if (!n.textContent.trim() || !n.parentElement.checkVisibility()) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    for (const q of g.getClientRects()) if (q.top < nav - 0.5 && q.bottom > nav + 0.5) cut.push(n.textContent.trim()); }
+  for (const a of r) if (a.top < nav - 0.5 && a.bot > nav + 0.5) cut.push(`[${a.t}]`);
+  return { n: r.length, h: Math.min(...r.map(a => a.bot - a.top)), over, gap: gaps.length ? Math.round(Math.min(...gaps) * 10) / 10 : null, miss, cut,
+           clear: Math.round((nav - Math.max(...r.map(a => a.bot))) * 10) / 10, texts: r.map(a => a.t) };
+}"""
+FOOT_LINKS = {'#/': ['Feedback', 'Email Peter', 'Download résumé (PDF)', 'GitHub', 'LinkedIn', 'See how →', 'Privacy', 'Check fit for a role'],
+              '#/system-card': ['Feedback', 'Email Peter', 'Privacy', 'Playground', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
+foot_gaps = {}
+
+def footer(b):
+    """The phone footer's link rows: separate 44 px targets, each tappable, clear of the tab bar."""
+    for w, h in [(360, 740), (375, 667), (390, 844), (412, 915), (430, 932)]:
+        pg = page(b, w, h)
+        errors = []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.route('**/api/**', api_up)
+        ready(pg)
+        f0 = pg.evaluate(FOOT)
+        check(not f0['cut'], f'{w}×{h} Ask, unscrolled: no footer line is cut by the tab bar {f0["cut"]}')
+        for route in ['#/', '#/system-card']:
+            if route != '#/': pg.goto(BASE + route); pg.wait_for_selector('.sc-headline'); pg.wait_for_timeout(400)
+            pg.evaluate('() => window.scrollTo(0, document.scrollingElement.scrollHeight)'); pg.wait_for_timeout(300)
+            f = pg.evaluate(FOOT)
+            tag = f'{w}×{h} {route} footer, scrolled to the end'
+            foot_gaps[f'{w} {route}'] = f['gap']
+            check(f['texts'] == FOOT_LINKS[route] and f['h'] >= 44 and not f['over'] and f['gap'] >= 4,
+                  f'{tag}: {f["n"]} links, each 44 px tall ({f["h"]:.1f}), none overlapping, the closest two {f["gap"]} px apart {f["over"]}')
+            check(not f['miss'] and f['clear'] >= 8, f'{tag}: a tap at each link\'s center and corners reaches it {f["miss"]}, the last row {f["clear"]} px above the tab bar')
+        check(not errors, f'{w}×{h} footer: no page errors {errors[:2]}')
+        pg.close()
+    # The draft stays through the footer's dialogs and "See how".
+    pg = page(b, 390, 844)
+    pg.route('**/api/**', api_up)
+    ready(pg)
+    draft = 'What does Peter own end to end?'
+    pg.locator('#q').fill(draft)
+    pg.evaluate('() => window.scrollTo(0, document.scrollingElement.scrollHeight)'); pg.wait_for_timeout(300)
+    seen = []
+    for sel, dlg in [('.foot-fine [data-open="privacy"]', '#privacy'), ('.foot [data-open="feedback"]', '#feedback')]:
+        pg.locator(sel).click(); pg.wait_for_selector(f'{dlg}[open]'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        seen.append(pg.evaluate(f"() => !document.querySelector('{dlg}').open"))
+    pg.locator('#see-how').click(); pg.wait_for_timeout(500)
+    seen.append(pg.locator('#how-panel').is_visible())
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    seen.append(not pg.locator('#how-panel').is_visible())
+    q = pg.locator('#q').input_value()
+    check(all(seen) and q == draft and not pg.evaluate("document.body.classList.contains('in-thread')"), f'390 footer: Privacy, Feedback and "See how" open and close, the draft kept ({q!r}) {seen}')
+    pg.close()
+    # Desktop: the footer is one line, its links side by side.
+    for w, h in [(1440, 900), (1280, 720)]:
+        pg = page(b, w, h)
+        pg.route('**/api/**', api_up)
+        ready(pg)
+        d = pg.evaluate("""() => { const f = document.querySelector('.foot').getBoundingClientRect(), r = [...document.querySelectorAll('.foot a, .foot button')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect());
+          const mids = r.map(b => (b.top + b.bottom) / 2);
+          return { h: Math.round(f.height), spread: Math.round(Math.max(...mids) - Math.min(...mids)), n: r.length, rows: getComputedStyle(document.querySelector('.foot-c')).display }; }""")
+        check(d['spread'] <= 4 and d['h'] <= 30 and d['rows'] == 'inline', f'{w}×{h}: the footer is one line ({d["n"]} links, {d["h"]} px tall) {d}')
+        pg.close()
+
+META = """() => { const m = [...document.querySelectorAll('#messages .msg.agent')].pop().querySelector('.msg-meta'), mid = b => (b.top + b.bottom) / 2;
+  const items = [...m.querySelectorAll(':scope > .mi')].map(i => ({ i, b: i.getBoundingClientRect() }));
+  const rows = []; for (const x of [...items].sort((a, c) => mid(a.b) - mid(c.b))) { const row = rows.find(r => Math.abs(mid(r[0].b) - mid(x.b)) <= 10); if (row) row.push(x); else rows.push([x]); }
+  const text = row => row.sort((a, c) => a.b.left - c.b.left).map(x => [...x.i.childNodes].filter(n => !(n.classList?.contains('md') && n.classList.contains('is-wrapped'))).map(n => n.textContent).join('')).join(' ').replace(/\\s+/g, ' ').trim();
+  const t = [...m.querySelectorAll('button, a')].map(e => { const b = e.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, h = document.elementFromPoint(x, y);
+    return { t: e.textContent.trim(), h: Math.round(b.height), hit: !!h && e.contains(h) }; });
+  return { rows: rows.map(text), h: Math.round(m.getBoundingClientRect().height), targets: t }; }"""
+
+def meta_rows(b):
+    """An answer's meta line on a phone: two rows, nothing hidden or smaller."""
+    pg = page(b, 390, 844)
+    pg.route('**/api/**', api_up)
+    ready(pg)
+    pg.locator('#chips .chip').first.click()
+    pg.wait_for_selector('.msg.agent .msg-meta .to-trace', timeout=20000)
+    pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000); pg.wait_for_timeout(600)
+    pg.evaluate("() => { const m = [...document.querySelectorAll('.msg.agent .msg-meta')].pop(); window.scrollBy(0, m.getBoundingClientRect().top - 300); }"); pg.wait_for_timeout(300)
+    m = pg.evaluate(META)
+    import re
+    ok = len(m['rows']) == 2 and re.fullmatch(r'\d+ sources? · trace → · What just happened', m['rows'][0]) and re.fullmatch(r'[\d.]+ m?s · AI-generated · how it\'s checked', m['rows'][1])
+    check(ok, f'390×844: the answer\'s meta line is two rows, no "·" ending a row ({m["h"]} px) {m["rows"]}')
+    check([x['t'] for x in m['targets']] == ['5 sources', 'trace →', "how it's checked", 'What just happened'] and all(x['h'] >= 44 and x['hit'] for x in m['targets']),
+          f'390×844: its sources, trace, "how it\'s checked" and What just happened are 44 px targets a tap reaches {m["targets"]}')
+    pg.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    footer(b)
+    meta_rows(b)
     wide(b)
     pages(b)
     nav(b)
@@ -707,5 +820,6 @@ with sync_playwright() as p:
         pg.close()
     b.close()
 print('margins (px): ' + ', '.join(f'{k}: {v}' for k, v in margins.items()))
+print('footer: closest targets (px): ' + ', '.join(f'{k}: {v}' for k, v in foot_gaps.items()))
 print('axis spread (px): ' + ', '.join(f'{k}: {v}' for k, v in axes.items()))
 sys.exit(1 if failures else 0)
