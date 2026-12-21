@@ -1227,15 +1227,11 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   /* the opened sources on a phone: small tags that wrap (the "N sources" toggle is the 44 px target) */
   .srcs-list .cite { min-height: 32px; padding: 3px 10px; font-size: var(--fs-1); line-height: 1.3; }
 }
-/* Phones: an answer's meta line in two rows of 44 px targets, what opens first ("5 sources ▸ · trace → · What just
-   happened ▾"), then how it was made ("9.45 s · AI-generated · how it's checked", the thumbs and Share after it).
-   js/ask.js's syncDots hides a "·" that ends a row. */
+/* Phones: an answer's meta line wraps in its own order (never rearranged, so the Tab order is the order shown), its
+   rows of 44 px targets stacked without a gap, the first from the rule above it (the targets' own height is the room
+   under the rule). */
 @media (max-width: 430px) {
-  .msg-foot.msg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px .3em; }
-  /* the break between the rows (6 px between them: the row gap either side of it) */
-  .msg-meta::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
-  .msg-meta > .mi:is(:nth-child(2 of .mi), :has(.ai-badge)) { order: 2; }
-  .msg-meta > :not(.mi) { order: 3; }
+  .msg-foot.msg-meta { padding-top: 0; }
 }
 .btj-call [aria-disabled="true"] { opacity: .5; cursor: default; }
 

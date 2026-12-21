@@ -76,9 +76,8 @@ scrolled to the bottom, the last row at least 8 px above the tab bar. Unscrolled
 tab bar's top edge (each is whole above it or under it). Privacy, "See how" and Feedback open and close from it with
 the Ask draft kept. On desktop (1440, 1280) the footer stays one line.
 
-An answer's meta line on a phone (390×844): two rows ("5 sources ▸ · trace → · What just happened ▾", then
-"9.45 s · AI-generated · how it's checked"), every item present, its targets 44 px and hit by a tap, no "·" left at a
-row's end.
+An answer's meta line on a phone (390×844): its items shown in their DOM order (the Tab order), at most three rows and
+shorter than the 141 px before, every item present, its targets 44 px and hit by a tap, no "·" left at a row's end.
 
     pip install playwright && python -m playwright install chromium
     BASE=http://127.0.0.1:4280/ python tests/e2e/layout.py
@@ -644,15 +643,18 @@ def footer(b):
         pg.close()
 
 META = """() => { const m = [...document.querySelectorAll('#messages .msg.agent')].pop().querySelector('.msg-meta'), mid = b => (b.top + b.bottom) / 2;
-  const items = [...m.querySelectorAll(':scope > .mi')].map(i => ({ i, b: i.getBoundingClientRect() }));
-  const rows = []; for (const x of [...items].sort((a, c) => mid(a.b) - mid(c.b))) { const row = rows.find(r => Math.abs(mid(r[0].b) - mid(x.b)) <= 10); if (row) row.push(x); else rows.push([x]); }
-  const text = row => row.sort((a, c) => a.b.left - c.b.left).map(x => [...x.i.childNodes].filter(n => !(n.classList?.contains('md') && n.classList.contains('is-wrapped'))).map(n => n.textContent).join('')).join(' ').replace(/\\s+/g, ' ').trim();
+  const items = [...m.querySelectorAll(':scope > .mi')].map((i, dom) => ({ i, dom, b: i.getClientRects()[0] }));
+  // the order shown: by row (centers within 10 px), then left to right
+  const shown = [...items].sort((a, c) => Math.abs(mid(a.b) - mid(c.b)) > 10 ? mid(a.b) - mid(c.b) : a.b.left - c.b.left);
+  const rows = []; for (const x of shown) { const row = rows.find(r => Math.abs(mid(r[0].b) - mid(x.b)) <= 10); if (row) row.push(x); else rows.push([x]); }
+  const text = row => row.map(x => [...x.i.childNodes].filter(n => !(n.classList?.contains('md') && n.classList.contains('is-wrapped'))).map(n => n.textContent).join('')).join(' ').replace(/\\s+/g, ' ').trim();
   const t = [...m.querySelectorAll('button, a')].map(e => { const b = e.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2, h = document.elementFromPoint(x, y);
     return { t: e.textContent.trim(), h: Math.round(b.height), hit: !!h && e.contains(h) }; });
-  return { rows: rows.map(text), h: Math.round(m.getBoundingClientRect().height), targets: t }; }"""
+  return { rows: rows.map(text), order: shown.map(x => x.dom), n: items.length, h: Math.round(m.getBoundingClientRect().height), targets: t }; }"""
+META_BEFORE = 141   # px: the meta line at 390×844 before PR NN (three rows)
 
 def meta_rows(b):
-    """An answer's meta line on a phone: two rows, nothing hidden or smaller."""
+    """An answer's meta line on a phone: shown in its own (Tab) order, tighter than before, nothing hidden or smaller."""
     pg = page(b, 390, 844)
     pg.route('**/api/**', api_up)
     ready(pg)
@@ -662,10 +664,14 @@ def meta_rows(b):
     pg.evaluate("() => { const m = [...document.querySelectorAll('.msg.agent .msg-meta')].pop(); window.scrollBy(0, m.getBoundingClientRect().top - 300); }"); pg.wait_for_timeout(300)
     m = pg.evaluate(META)
     import re
-    ok = len(m['rows']) == 2 and re.fullmatch(r'\d+ sources? · trace → · What just happened', m['rows'][0]) and re.fullmatch(r'[\d.]+ m?s · AI-generated · how it\'s checked', m['rows'][1])
-    check(ok, f'390×844: the answer\'s meta line is two rows, no "·" ending a row ({m["h"]} px) {m["rows"]}')
+    whole = ' · '.join(m['rows'])   # a row's last "·" hides
+    check(m['n'] == 5 and m['order'] == list(range(m['n'])) and re.fullmatch(r"\d+ sources? · [\d.]+ m?s · trace → · AI-generated · how it's checked · What just happened", whole),
+          f'390×844: the answer\'s meta line shows its items in their DOM (Tab) order {m["order"]} {m["rows"]}')
+    check(len(m['rows']) <= 3 and m['h'] < META_BEFORE and not any(r.endswith('·') for r in m['rows']),
+          f'390×844: the meta line is {len(m["rows"])} rows, {m["h"]} px (under the {META_BEFORE} px before), no "·" ending a row')
     check([x['t'] for x in m['targets']] == ['5 sources', 'trace →', "how it's checked", 'What just happened'] and all(x['h'] >= 44 and x['hit'] for x in m['targets']),
           f'390×844: its sources, trace, "how it\'s checked" and What just happened are 44 px targets a tap reaches {m["targets"]}')
+    print(f'meta line at 390×844: {len(m["rows"])} rows, {m["h"]} px')
     pg.close()
 
 with sync_playwright() as p:

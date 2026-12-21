@@ -595,14 +595,11 @@ function stampAnswer(agentMsg, run, judge) {
   if (on) agentMsg.insertAdjacentHTML('beforeend', html`<span class="stamp" aria-hidden="true">✓ CHECKED</span>`);
 }
 
-// The meta line's items, each with the "·" that follows it; a "·" hides when it ends a row (the next item, in the
-// order shown, wrapped onto a new line, or there's none: a phone's meta line moves items between its rows).
+// The meta line's items, each with the "·" that follows it; a "·" hides when the next item wrapped onto a new line.
 const metaItems = items => items.filter(Boolean).map((it, i, all) => html`<span class="mi">${it}${i < all.length - 1 ? html`<span class="md" aria-hidden="true"> ·</span>` : ''}</span> `);
 function syncDots(row) {
-  const mid = r => (r.top + r.bottom) / 2;
-  const items = [...row.querySelectorAll(':scope > .mi')].map(it => ({ it, r: it.getClientRects()[0] })).filter(x => x.r)
-    .sort((a, b) => Math.abs(mid(a.r) - mid(b.r)) > 10 ? mid(a.r) - mid(b.r) : a.r.left - b.r.left);
-  items.forEach(({ it, r }, i) => it.querySelector('.md')?.classList.toggle('is-wrapped', !items[i + 1] || mid(items[i + 1].r) > mid(r) + 10));
+  const items = [...row.querySelectorAll(':scope > .mi')];
+  items.forEach((it, i) => it.querySelector('.md')?.classList.toggle('is-wrapped', i < items.length - 1 && items[i + 1].getClientRects()[0]?.top > it.getClientRects()[0]?.top + 2));
 }
 const dotsObserver = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => syncDots(e.target))) : null;
 
