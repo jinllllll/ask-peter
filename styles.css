@@ -724,7 +724,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .name-main { font-size: 40px; }
 }
 @media (max-width: 899px) {
-  .app { height: auto; padding: 0 0 76px; }
+  .app { height: auto; padding: 0 0 calc(76px + env(safe-area-inset-bottom)); }
   .frame { height: auto; display: block; border-radius: 0; box-shadow: none; border: 0; }
   /* the rail becomes a bottom tab bar */
   .rail {
@@ -738,7 +738,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .rail-item { width: auto; flex: 1 1 auto; min-width: 52px; padding-inline: 4px; white-space: nowrap; }
   .rail-item[aria-current="page"] { background: var(--card-2); color: var(--text); box-shadow: none; }
   .rail-item[aria-current="page"]::before { left: 14px; right: 14px; top: auto; bottom: 3px; width: auto; height: 3px; border-radius: 2px; }
-  html { scroll-padding-bottom: 84px; }
+  html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* The page scrolls the trace on a phone: its head (the tabs and the run's state) stays at the top while the pane is
      on screen, and a run card scrolled to sits clear of it. */
   .pane.trace > .pane-head { position: sticky; top: 0; z-index: 4; background: var(--card); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 12px; gap: 6px 8px; }
@@ -987,7 +987,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   /* Where the header shows the name (every page but Ask's intro), there's no room beside it: the one entry is the
      footer's link instead. (Before the router has set a route, the header's stays, so an early tap reaches it.) */
   :is(body[data-route]:not([data-route="ask"]), body.in-thread) .head-r .btn-play { display: none; }
-  :is(body[data-route]:not([data-route="ask"]), body.in-thread) .foot-play-m { display: inline; }
+  :is(body[data-route]:not([data-route="ask"]), body.in-thread) .foot-play-m { display: contents; }
 }
 /* Narrow phones (360–389 px): "(Peng Jin)" stays on the name's line, a touch smaller, with tighter gaps (wider fonts
    included). */
@@ -1227,6 +1227,12 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   /* the opened sources on a phone: small tags that wrap (the "N sources" toggle is the 44 px target) */
   .srcs-list .cite { min-height: 32px; padding: 3px 10px; font-size: var(--fs-1); line-height: 1.3; }
 }
+/* Phones: an answer's meta line wraps in its own order (never rearranged, so the Tab order is the order shown), its
+   rows of 44 px targets stacked without a gap, the first from the rule above it (the targets' own height is the room
+   under the rule). */
+@media (max-width: 430px) {
+  .msg-foot.msg-meta { padding-top: 0; }
+}
 .btj-call [aria-disabled="true"] { opacity: .5; cursor: default; }
 
 /* ---------- confidence tint (opt-in; body.conf-on) ---------- */
@@ -1259,7 +1265,7 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 .btn-mail.primary svg { color: currentColor; }
 .foot { flex: none; margin: 10px 2px 0; font-size: var(--fs-1); color: var(--muted); }
 .foot-m { display: none; }
-@media (max-width: 639px) { .foot-m { display: inline; } }
+@media (max-width: 639px) { .foot-m { display: flex; } }
 /* Ask before a thread: "See how" and the privacy line, at the footer's right (one Privacy: the left one steps aside);
    on phones, in flow under the Watch card. */
 .foot-ask { display: none; }
@@ -1341,9 +1347,20 @@ body[data-route="ask"]:not(.in-thread) .foot-priv { display: none; }
 .ep-form .linkish { font-size: var(--fs-3); }
 .ep-fine { margin: 2px 0 0; font-size: var(--fs-1); color: var(--muted); }
 @media (max-width: 899px) {
+  /* The footer's links in rows, each link a 44 px target and 8 px between rows, so no two overlap however a row wraps:
+     on Ask's intro the judge's line and the privacy line, then Feedback · Email Peter (· Privacy · Playground on the
+     other pages), then the résumé, GitHub and LinkedIn together (under 640 px). js/foot.js keeps a row from being cut
+     by the tab bar on a first view. */
   .foot { margin: 6px 14px 0; }
-  body[data-route="ask"]:not(.in-thread) .foot { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 18px; }
-  body[data-route="ask"]:not(.in-thread) .foot-ask { order: -1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: var(--fs-2); }
+  .foot-l { display: flex; flex-direction: column; gap: 8px; }
+  :is(.foot-c, .judge-line, .foot-fine) { display: flex; }
+  :is(.foot-c, .foot-m, .judge-line, .foot-fine) { flex-wrap: wrap; align-items: center; gap: 8px .3em; }
+  .foot-priv { display: contents; }
+  .foot-m > [aria-hidden]:first-child { display: none; }
+  .foot :is(a[href], .linkish) { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: 0; }
+  body[data-route="ask"]:not(.in-thread) .foot { flex-direction: column; align-items: stretch; gap: 16px; margin-top: 18px; }
+  body[data-route="ask"]:not(.in-thread) .foot-ask { order: -1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: var(--fs-2); }
+  body[data-route="ask"]:not(.in-thread) :is(.judge-line, .foot-fine) { justify-content: center; }
   body[data-route="ask"]:not(.in-thread) .foot-ask .foot-dot { display: none; }
   .cdlg { padding: 20px 18px 16px; }
   .cf-pair { grid-template-columns: 1fr; }
