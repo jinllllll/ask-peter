@@ -94,6 +94,7 @@ else:
     check(not re.search(rb'file:|[A-Za-z]:\\\\|/home/|/tmp/|/Users/|runner', pdf), 'resume.pdf holds no file paths')
     check((squash(ADDR).lower() in text) == LIVE_AS_COMMITTED, f'resume.pdf has the email only while DIRECT_EMAIL_LIVE is on ({LIVE_AS_COMMITTED})')
     check(not re.search(r'agentdeck|personal-agent-dashboard', text, re.I), 'resume.pdf names only the approved side projects')
+    check(squash('agent hub (personal project, started nov 2026)') in text and text.index('agenthub') < text.index('runningpal'), 'resume.pdf lists Agent Hub (started Nov 2026) before runningPal')
     if not LIVE_AS_COMMITTED:
         on_pdf, _ = render(SITE, overrides={'js/config.js': turn_on})
         check(page_count(on_pdf) <= 2 and squash(ADDR) in squash(pdf_text(on_pdf)) and f'mailto:{ADDR}' in link_uris(on_pdf),
@@ -385,6 +386,8 @@ def pages(b, base):
     check(d.value.suggested_filename == 'Peter-Jin-Resume.pdf', f'the link downloads it as {d.value.suggested_filename}')
     side = lambda: pg.evaluate("""() => [...document.querySelectorAll('main a[href]')].filter(a => /agentdeck|runningpal|personal-agent-dashboard/i.test(a.href + ' ' + a.textContent)).length""")
     check(side() == 0 and 'AgentDeck' in pg.locator('#resume').inner_text(), 'Résumé: side projects are named but not linked')
+    hub = pg.locator('#resume').inner_text()
+    check('Agent Hub (personal project, started Nov 2026)' in hub and hub.index('Agent Hub') < hub.index('runningPal') and pg.evaluate("() => !document.querySelector('#resume a[href*=\"agent-hub\" i], #resume a[href*=\"agent-dashboard\" i]')"), 'Résumé: Agent Hub is listed, unlinked, before runningPal')
     pg.evaluate("() => document.querySelectorAll('#resume details').forEach(d => d.open = true)")
     shown = pg.locator('#resume').inner_text()
     cut = [s for s in ['Peter builds the platforms', 'AI-native', '(a change to the models', '(each planning step', '(a shadow experiment)', '(such as answer quality', '(LLM calls, time to first token'] if s in shown]
