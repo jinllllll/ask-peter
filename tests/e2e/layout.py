@@ -27,10 +27,12 @@ Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360
 wide: the column's "Peter Jin" is the only visible name (the header's is only read out), the role line "AI evaluation
 tech lead at Microsoft Copilot Studio", the composer (one white surface, "Ask about Peter or paste a job description to
 check fit", or "Ask about Peter or paste a JD" where that wouldn't fit unclipped, named for both, 56 px or taller,
-its submit an inset 44 px button named "Ask"), three suggested questions and "More questions", and the full-width Watch
-card under them, all on one axis (the name's ink, the role line, the composer, the chips' column and the Watch card
-within 2 px); "A second AI checks each answer. See how →" and "No personal info · Privacy · Check fit for a role" in
-the footer (at its right edge on desktop, in flow under the Watch card on phones), one Privacy and one fit link; no
+its submit an inset 44 px button named "Ask"), "No personal info · Privacy" right under it (at most 24 px to its text,
+muted 13 px, its Privacy a target a tap reaches, 44 px on phones, clear of the composer), three suggested questions and
+"More questions", and the full-width Watch card under them, all on one axis (the name's ink, the role line, the
+composer, the privacy line, the chips' column and the Watch card within 2 px); "A second AI checks each answer. See how
+→" and "Check fit for a role" in the footer (at its right edge on desktop, in flow under the Watch card on phones), one
+Privacy and one fit link; no
 judge pane, tabs, map or outcome lines; on desktop all of it in view with the page unscrolled; on phones all of it above
 the tab bar on load, the whole Watch card at least 12 px above it. "More questions" (390) shows all five, focusing
 the first new one, still the intro.
@@ -70,7 +72,7 @@ edge in the thread (±2 px), and it keeps its 880 px max width.
 Claim popups on phones: a tap on another part of the page, or a scroll, closes a claim's source popup.
 
 The footer on phones (360×740, 375×667, 390×844, 412×915, 430×932, on Ask's intro and the System card): its links in
-rows (the judge's line, the privacy line, Feedback · Email Peter, the résumé · GitHub · LinkedIn kept together), every
+rows (the judge's line, Check fit, Feedback · Email Peter, the résumé · GitHub · LinkedIn kept together), every
 link a 44 px target, no two overlapping (at least 4 px apart), each one hit by a tap at its center and inset corners;
 scrolled to the bottom, the last row at least 8 px above the tab bar. Unscrolled, no footer text line is cut by the
 tab bar's top edge (each is whole above it or under it). Privacy, "See how" and Feedback open and close from it with
@@ -175,7 +177,14 @@ INTRO = """() => {
   // composer's one surface, the visible chips' column and the Watch card.
   const ink = el => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), ls = parseFloat(getComputedStyle(el).letterSpacing) || 0; return (b.left + b.right - ls) / 2; };
   const mid = b => (b.left + b.right) / 2, vc = [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.getBoundingClientRect());
-  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
+  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), cue: ink(q('#fine-note')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
+  // "No personal info · Privacy" under the composer: its text, the gap from the box to its first line and to its Privacy's
+  // box, whether a tap reaches Privacy (center and corners 2 px in), and that the suggestions start below it.
+  const fn = q('#fine-note'), fg = document.createRange(); fg.selectNodeContents(fn.firstChild);
+  const ft = fg.getBoundingClientRect(), pv = fn.querySelector('[data-open="privacy"]'), pb = pv.getBoundingClientRect();
+  const cue = { shown: vis(fn), text: fn.innerText.replace(/\s+/g, ' ').trim(), gap: Math.round((ft.top - r('#q').bottom) * 10) / 10, boxGap: Math.round((pb.top - r('#ask').bottom) * 10) / 10,
+                h: Math.round(pb.height), above: Math.max(ft.bottom, pb.bottom) <= r('.try').top + 0.5, size: parseFloat(getComputedStyle(fn).fontSize), color: getComputedStyle(fn).color,
+                hit: [[pb.left + 2, pb.top + 2], [pb.right - 2, pb.top + 2], [pb.left + 2, pb.bottom - 2], [pb.right - 2, pb.bottom - 2], [(pb.left + pb.right) / 2, (pb.top + pb.bottom) / 2]].every(([x, y]) => pv.contains(document.elementFromPoint(x, y))) };
   const go = q('#ask .ask-go'), gb = go.getBoundingClientRect(), field = r('#q'), gs = getComputedStyle(go);
   const fa = q('.foot-ask'), foot = r('.foot');
   return { names: [...document.querySelectorAll('.name-main, .intro-name')].filter(e => vis(e) && (e.closest('.head .name')?.getBoundingClientRect().width ?? 3) > 2).map(e => e.className),
@@ -185,7 +194,7 @@ INTRO = """() => {
            go: { w: Math.round(gb.width), h: Math.round(gb.height), inset: gb.left >= field.left && gb.right <= field.right && gb.top >= field.top && gb.bottom <= field.bottom,
                  label: go.getAttribute('aria-label'), name: go.textContent.trim(), bg: gs.backgroundColor, pad: parseFloat(getComputedStyle(q('#q')).paddingRight), clear: field.right - gb.left },
            formW: Math.round(r('#ask').width), fieldW: Math.round(field.width),
-           between: [...q('.ask-top').querySelectorAll('.judge-line, .fine, #see-how')].filter(vis).length,
+           between: [...q('.ask-top').querySelectorAll('.judge-line, #see-how')].filter(vis).length, cue,
            util: { shown: vis(fa), inFoot: !!fa?.closest('.foot'), right: vis(fa) && innerWidth >= 900 ? Math.round(foot.right - fa.getBoundingClientRect().right) : null,
                    leftOf: vis(fa) && innerWidth >= 900 ? fa.getBoundingClientRect().left > q('.foot-l').getBoundingClientRect().right : null,
                    top: vis(fa) ? Math.round(fa.getBoundingClientRect().top + scrollY) : null, watchEnd: Math.round(cr.bottom + scrollY),
@@ -277,6 +286,7 @@ PH_LABEL = 'Ask about Peter, or paste a job description to check fit'
 axes = {}
 ROLE_LINE = 'AI evaluation tech lead at Microsoft Copilot Studio'
 margins = {}
+cue_gaps = {}
 
 def page(b, w, h, **extra):
     kw = dict(viewport={'width': w, 'height': h}, **extra)
@@ -312,8 +322,13 @@ def intro(b):
         check(off <= 2, f'{tag}: the name, role line, composer, suggestions and Watch card share one axis (spread {off} px) {ax}')
         u = m['util']
         check(m['between'] == 0 and m['judgeLine'] == 'A second AI checks each answer. See how →' and u['shown'] and u['inFoot'] and u['privacy'] == 1 and u['fit'] == 1
-              and u['fine'] == 'No personal info · Privacy · Check fit for a role' and m['seeHowH'] >= (44 if w < 900 else 24),
-              f'{tag}: "See how" and the privacy line are in the footer, not between the composer and the suggestions; one Privacy, one fit link ({m["seeHowH"]} px See how) {u}')
+              and u['fine'] == 'Check fit for a role' and m['seeHowH'] >= (44 if w < 900 else 24),
+              f'{tag}: "See how" and Check fit are in the footer, not between the composer and the suggestions; one Privacy, one fit link ({m["seeHowH"]} px See how) {u}')
+        cu = m['cue']
+        check(cu['shown'] and cu['text'] == 'No personal info · Privacy' and 0 < cu['gap'] <= 24 and cu['boxGap'] >= 0 and cu['above'] and cu['size'] >= 13 and cu['color'] == 'rgb(97, 102, 111)',
+              f'{tag}: "No personal info · Privacy" right under the composer ({cu["gap"]} px to its text), in the muted 13 px fine print, above the suggestions {cu}')
+        check(cu['hit'] and cu['h'] >= (44 if w < 900 else 18), f'{tag}: its Privacy is a {cu["h"]} px target a tap reaches, clear of the composer ({cu["boxGap"]} px)')
+        cue_gaps[f'{w}×{h}'] = cu['gap']
         if w >= 900: check(u['right'] is not None and abs(u['right']) <= 1 and u['leftOf'], f'{tag}: on desktop at the footer\'s right edge, right of its links {u}')
         else: check(u['top'] >= u['watchEnd'], f'{tag}: on a phone, in flow below the Watch card {u}')
         check(not m['trace'] and not m['tabs'] and not m['map'] and not m['how'] and not m['thread'], f'{tag}: no judge pane, no tabs and no map until a question or "See how"')
@@ -588,7 +603,7 @@ FOOT = """() => {
   return { n: r.length, h: Math.min(...r.map(a => a.bot - a.top)), over, gap: gaps.length ? Math.round(Math.min(...gaps) * 10) / 10 : null, miss, cut,
            clear: Math.round((nav - Math.max(...r.map(a => a.bot))) * 10) / 10, texts: r.map(a => a.t) };
 }"""
-FOOT_LINKS = {'#/': ['Feedback', 'Email Peter', 'Download résumé (PDF)', 'GitHub', 'LinkedIn', 'See how →', 'Privacy', 'Check fit for a role'],
+FOOT_LINKS = {'#/': ['Feedback', 'Email Peter', 'Download résumé (PDF)', 'GitHub', 'LinkedIn', 'See how →', 'Check fit for a role'],
               '#/system-card': ['Feedback', 'Email Peter', 'Privacy', 'Playground', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
 foot_gaps = {}
 
@@ -621,15 +636,15 @@ def footer(b):
     pg.locator('#q').fill(draft)
     pg.evaluate('() => window.scrollTo(0, document.scrollingElement.scrollHeight)'); pg.wait_for_timeout(300)
     seen = []
-    for sel, dlg in [('.foot-fine [data-open="privacy"]', '#privacy'), ('.foot [data-open="feedback"]', '#feedback')]:
+    for sel, dlg in [('#fine-note [data-open="privacy"]', '#privacy'), ('.foot [data-open="feedback"]', '#feedback')]:
         pg.locator(sel).click(); pg.wait_for_selector(f'{dlg}[open]'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-        seen.append(pg.evaluate(f"() => !document.querySelector('{dlg}').open"))
+        seen.append(pg.evaluate(f"() => !document.querySelector('{dlg}').open && document.activeElement === document.querySelector('{sel}')"))
     pg.locator('#see-how').click(); pg.wait_for_timeout(500)
     seen.append(pg.locator('#how-panel').is_visible())
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     seen.append(not pg.locator('#how-panel').is_visible())
     q = pg.locator('#q').input_value()
-    check(all(seen) and q == draft and not pg.evaluate("document.body.classList.contains('in-thread')"), f'390 footer: Privacy, Feedback and "See how" open and close, the draft kept ({q!r}) {seen}')
+    check(all(seen) and q == draft and not pg.evaluate("document.body.classList.contains('in-thread')"), f'390: Privacy (under the composer), Feedback and "See how" open and close, focus back on each, the draft kept ({q!r}) {seen}')
     pg.close()
     # Desktop: the footer is one line, its links side by side.
     for w, h in [(1440, 900), (1280, 720)]:
@@ -826,6 +841,7 @@ with sync_playwright() as p:
         pg.close()
     b.close()
 print('margins (px): ' + ', '.join(f'{k}: {v}' for k, v in margins.items()))
+print('privacy cue under the composer (px to its text): ' + ', '.join(f'{k}: {v}' for k, v in cue_gaps.items()))
 print('footer: closest targets (px): ' + ', '.join(f'{k}: {v}' for k, v in foot_gaps.items()))
 print('axis spread (px): ' + ', '.join(f'{k}: {v}' for k, v in axes.items()))
 sys.exit(1 if failures else 0)

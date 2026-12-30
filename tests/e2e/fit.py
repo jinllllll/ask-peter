@@ -2,7 +2,11 @@
 call mocked: no model call.
 
 Desktop and a 390 px phone, against the site served with the production CSP from staticwebapp.config.json:
-- the entry on Ask is a small link in the footer's privacy line (not a button competing with Ask) and opens #/fit
+- the entry on Ask is a small link in the footer (not a button competing with Ask) and opens #/fit
+- under the box, the count and the hourly limit on one line, and apart from it the privacy line ("Links, emails and
+  phone numbers are removed. The site doesn't save the job description. Results may stay in memory for up to 24
+  hours.") with a Privacy button (44 px on a phone) that opens the Privacy note at its fit item; Esc gives focus back
+  to it and the draft stays; "Nothing is stored" is nowhere on the page
 - a job description pasted into the Ask box (a generic fixture, tests/fixtures/jd_eval_role.txt) lands intact in the
   fit form on #/fit, focused and unsent, from the intro and from the thread; one explicit Check fit sends it once and
   shows evidence and gaps, no score or hiring decision; nothing reaches /api/ask, the URL or storage; a short paste, a
@@ -123,14 +127,21 @@ def mocks(pg, posts, mode):
 
 def view_text(pg): return pg.evaluate("document.getElementById('view-fit').innerText")
 
+FIT_PRIVACY = "Links, emails and phone numbers are removed. The site doesn't save the job description. Results may stay in memory for up to 24 hours."
+FIT_HINT = """() => { const t = id => document.getElementById(id).innerText.replace(/\\s+/g, ' ').trim(), h = document.getElementById('fit-hint'), p = document.getElementById('fit-priv');
+  const b = p.querySelector('[data-open="privacy"]'), r = b.getBoundingClientRect();
+  return { n: t('fit-n'), hint: t('fit-hint'), priv: t('fit-priv'), apart: !h.contains(p) && !p.contains(h) && p.getBoundingClientRect().top >= h.getBoundingClientRect().bottom,
+    desc: document.getElementById('fit-jd').getAttribute('aria-describedby'), stored: document.body.innerText.includes('Nothing is stored'), privH: Math.round(r.height),
+    privHit: [[r.left + 2, r.top + 2], [r.right - 2, r.bottom - 2], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].every(([x, y]) => b.contains(document.elementFromPoint(x, y))) }; }"""
+
 def fit_page(ctx, name, base, mobile):
     pg = ctx.new_page()
     posts, mode = [], {'fit': 'ok'}
     mocks(pg, posts, mode)
     pg.goto(base); pg.wait_for_selector('.chip')
-    # Before a question it's in the footer's privacy line (under the Watch card on phones); in the thread, under the box.
+    # Before a question it's in the footer (beside "See how"; under the Watch card on phones); in the thread, under the box.
     entry = pg.locator('a.fit-entry:visible')
-    check(entry.count() == 1 and entry.inner_text().strip() == 'Check fit for a role' and pg.locator('.foot-ask a.fit-entry').is_visible(), f'{name}: the entry is on Ask, in the footer\'s privacy line')
+    check(entry.count() == 1 and entry.inner_text().strip() == 'Check fit for a role' and pg.locator('.foot-ask a.fit-entry').is_visible(), f'{name}: the entry is on Ask, in the footer')
     fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.foot-ask .fit-entry')).fontSize)")
     ask_fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ask button[type=submit]')).fontSize)")
     check(fs < ask_fs and 'btn' not in (entry.get_attribute('class') or ''), f'{name}: and it is a small link, secondary to Ask ({fs} px vs {ask_fs} px)')
@@ -139,9 +150,24 @@ def fit_page(ctx, name, base, mobile):
     check(pg.evaluate('location.hash') == '#/fit' and pg.locator('#view-fit').is_visible() and pg.locator('#view-ask').is_hidden(), f'{name}: it opens #/fit')
     check("Not a screening tool" in view_text(pg) and "no score" in view_text(pg), f'{name}: the view says it is a self-description, not a screening tool, with no score')
     check(pg.locator('#fit-jd').get_attribute('maxlength') == '6000', f'{name}: the box holds at most 6,000 characters')
+    # Under the box: the count and the hourly limit, and apart from them what happens to the text, with Privacy.
+    draft = 'Synthetic role: evaluation engineer. Builds evals for AI agents.'
+    pg.locator('#fit-jd').fill(draft)
+    hint = pg.evaluate(FIT_HINT)
+    check(hint['n'] == f'{len(draft)}' and hint['hint'] == f'{len(draft)} / 6,000 · 1 live check an hour', f'{name}: the count updates as you type, on one line with the hourly limit ({hint["hint"]!r})')
+    check(hint['priv'] == FIT_PRIVACY + ' Privacy' and hint['apart'] and hint['desc'] == 'fit-hint fit-priv' and not hint['stored'],
+          f'{name}: the privacy line, its own element under the count, describes the box too, and nothing says "Nothing is stored" {hint}')
+    if mobile: check(hint['privH'] >= 44 and hint['privHit'], f'{name}: its Privacy is a 44 px target a tap reaches ({hint["privH"]} px)')
+    opener = pg.locator('#fit-priv [data-open="privacy"]')
+    opener.click(); pg.wait_for_selector('#privacy[open]'); pg.wait_for_timeout(300)
+    at = pg.evaluate("() => { const d = document.getElementById('privacy').getBoundingClientRect(), i = document.getElementById('privacy-fit').getBoundingClientRect(); return i.top >= d.top - 1 && i.top < d.bottom - 40; }")
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    back = pg.evaluate("() => ({ open: document.getElementById('privacy').open, focus: document.activeElement?.closest('#fit-priv') !== null && document.activeElement?.dataset.open === 'privacy', draft: document.getElementById('fit-jd').value })")
+    check(at and not back['open'] and back['focus'] and back['draft'] == draft and not posts,
+          f'{name}: Privacy opens the note at its fit item; Esc closes it, focus back on Privacy, the draft kept, nothing sent {back}')
     pg.locator('#fit-jd').fill(JD)
     check(pg.locator('#fit-n').inner_text() == '6,000', f'{name}: the counter shows the capped length ({pg.locator("#fit-n").inner_text()})')
-    check(pg.locator('#fit-hint').inner_text() == '6,000 / 6,000 · Links, emails and phone numbers are removed. Nothing is stored. 1 live check an hour.', f'{name}: the form note ({pg.locator("#fit-hint").inner_text()})')
+    check(pg.locator('#fit-hint').inner_text() == '6,000 / 6,000 · 1 live check an hour', f'{name}: the form note ({pg.locator("#fit-hint").inner_text()})')
     pg.locator('#fit-go').click()
     pg.wait_for_selector('.fit-result')
     sent = posts[-1] if posts else {}

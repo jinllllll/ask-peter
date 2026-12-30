@@ -384,7 +384,8 @@ body:not(.in-thread) .paste-choice p { margin-top: 12px; }
 
 /* ---------- Ask before a thread: one calm, centered column (js/ask.js syncThread sets body.in-thread) ----------
    The name and one role line, the composer, three suggested questions with "More questions", and the Watch card, all
-   on one axis. "See how" and the privacy line sit in the footer (.foot-ask). No panes, no second title: the header keeps
+   on one axis. "No personal info · Privacy" right under the composer; "See how" and Check fit in the footer
+   (.foot-ask). No panes, no second title: the header keeps
    only its logo and actions here. */
 .intro-id { display: none; }
 body:not(.in-thread) .intro-id { display: block; margin: 0 0 30px; }
@@ -407,8 +408,9 @@ body:not(.in-thread) .ask:has(#q:not(:placeholder-shown)) .ask-go { background: 
 body:not(.in-thread) .ask-go-t { display: none; }
 body:not(.in-thread) .ask-go-ic { display: block; width: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { body:not(.in-thread) .ask .ask-go { transition: none; } }
-/* Under the composer the thread's privacy line; in the intro it's in the footer instead. */
-body:not(.in-thread) .ask-top .fine { display: none; }
+/* Under the composer the privacy line: in the intro just "No personal info · Privacy" (Check fit is in the footer). */
+body:not(.in-thread) .ask-top .fine { margin: 10px 0 0; }
+body:not(.in-thread) .fine-fit { display: none; }
 .see-how { gap: .3em; padding-block: 6px; margin-block: -6px; font-weight: 500; }
 body:not(.in-thread) .api-offline-note { text-align: left; }
 body:not(.in-thread) .try { margin-top: 32px; align-items: center; gap: 10px; }
@@ -449,6 +451,11 @@ body:not(.in-thread)[data-route="ask"] .head :is(.name, .role) { position: absol
   .intro-role { margin-top: 10px; font-size: var(--fs-3); }
   body:not(.in-thread) .ask input { height: 56px; padding: 0 60px 0 16px; font-size: var(--fs-4); }
   body:not(.in-thread) .ask .ask-go { right: 6px; }
+  /* "No personal info · Privacy" under the composer and the Fit box's privacy line: Privacy a 44 px target that doesn't
+     make its line taller (13 px clear of the composer, 10 px more under the Fit line, so its box meets nothing else) */
+  body:not(.in-thread) .ask-top .fine { margin-top: 13px; }
+  :is(body:not(.in-thread) .ask-top .fine, .fit-priv) .linkish { display: inline-block; min-height: 0; padding-block: var(--tap-pad); margin-block: calc(-1 * var(--tap-pad)); }
+  .fit-form .fit-priv { margin-bottom: 10px; }
   body:not(.in-thread) .try { margin-top: 26px; }
   .how-panel { padding: 18px 14px 10px; }
   .how-close { top: 6px; right: 6px; width: var(--tap); height: var(--tap); }
@@ -1567,7 +1574,10 @@ table.exp small { color: var(--muted); }
 .fit-label { font-weight: 600; font-size: var(--fs-3); }
 .fit-form textarea { box-sizing: border-box; width: 100%; min-height: 180px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-sm); font: var(--fs-3)/1.5 var(--font); resize: vertical; background: var(--card); color: var(--text); }
 .fit-form textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
-.fit-hint { margin: 0; font-size: var(--fs-2); color: var(--muted); }
+/* Under the box: the count and the hourly limit at its right edge, then what happens to the text, left, with Privacy. */
+.page .fit-hint { max-width: none; margin: -2px 0 0; font-size: var(--fs-2); color: var(--muted); text-align: right; }
+.fit-priv { margin: 0 0 4px; font-size: var(--fs-2); color: var(--text-2); }
+.fit-priv .linkish { font-weight: 500; }
 .fit-count { font-variant-numeric: tabular-nums; }
 .fit-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fit-actions [aria-disabled="true"] { opacity: .6; cursor: progress; }
