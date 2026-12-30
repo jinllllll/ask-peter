@@ -90,8 +90,9 @@ export function renderFit() {
     <p class="fit-disclaimer">${DISCLAIMER}</p>
     <form class="fit-form" id="fit-form" autocomplete="off">
       <label class="fit-label" for="fit-jd">Job description</label>
-      <textarea id="fit-jd" name="jd" rows="9" maxlength="${JD_MAX}" placeholder="Paste the role's job description here." aria-describedby="fit-hint"></textarea>
-      <p class="fit-hint" id="fit-hint"><span class="fit-count"><span id="fit-n">0</span> / ${JD_MAX.toLocaleString('en-US')}</span> · Links, emails and phone numbers are removed. Nothing is stored. 1 live check an hour.</p>
+      <textarea id="fit-jd" name="jd" rows="9" maxlength="${JD_MAX}" placeholder="Paste the role's job description here." aria-describedby="fit-hint fit-priv"></textarea>
+      <p class="fit-hint" id="fit-hint"><span class="fit-count"><span id="fit-n">0</span> / ${JD_MAX.toLocaleString('en-US')}</span> · 1 live check an hour</p>
+      <p class="fit-priv" id="fit-priv">Links, emails and phone numbers are removed. The site doesn't save the job description. Results may stay in memory for up to 24 hours. <button type="button" class="linkish" data-open="privacy" data-privacy-item="privacy-fit">Privacy</button></p>
       <div class="fit-actions"><button type="submit" class="btn primary" id="fit-go">Check fit</button><a class="btn soft sm" href="#/">Back to Ask</a></div>
     </form>
     <ol class="fit-steps" id="fit-steps" hidden></ol>
