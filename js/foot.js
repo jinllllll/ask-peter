@@ -4,7 +4,7 @@
 import { WIDE } from './core.js';
 
 const foot = document.querySelector('.foot'), rail = document.querySelector('.rail');
-const ROWS = '.judge-line, .foot-fine, .foot-c, .foot-m';
+const ROWS = '.foot-fine, .foot-c, .foot-m';
 
 export function clearRail() {
   let rows = [...foot.querySelectorAll(ROWS)];

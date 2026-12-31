@@ -347,7 +347,11 @@ body:not(.in-thread) .paste-choice p { margin-top: 12px; }
 .fine .quota { display: none; }
 .has-runs .fine .quota { display: inline; }
 .try { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-.try-label { flex: none; font-size: var(--fs-2); font-weight: 500; color: var(--text-2); }
+/* The suggestions' caption, also their group's name (#chips aria-labelledby="chips-label"): "Recorded answers · See how
+   they're checked →" on Ask's intro, See how opening the judge's map (#how-panel). In the thread it's only read out. */
+.try-cap { margin: 0; font-size: var(--fs-2); color: var(--muted); }
+.in-thread .try-cap { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.in-thread .try-how { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { gap: 8px; min-height: var(--chip-h); padding: 4px 14px 4px 5px; overflow-wrap: normal; box-shadow: var(--shadow-sm); transition: background .15s, border-color .15s, box-shadow .15s; }
 .chip-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--tag-bg); color: var(--tag-ink); }
@@ -379,13 +383,11 @@ body:not(.in-thread) .paste-choice p { margin-top: 12px; }
 .chips-compact .chips.fade-l { scroll-padding-left: var(--fl); }
 .messages { padding: 14px 20px 12px; }
 .messages:empty { display: none; }
-/* The chips' label stays their accessible name; the questions speak for themselves. */
-.try-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Ask before a thread: one calm, centered column (js/ask.js syncThread sets body.in-thread) ----------
    The name and one role line, the composer, three suggested questions with "More questions", and the Watch card, all
-   on one axis. "No personal info · Privacy" right under the composer; "See how" and Check fit in the footer
-   (.foot-ask). No panes, no second title: the header keeps
+   on one axis. "No personal info · Privacy" right under the composer, "Recorded answers · See how they're checked →"
+   over the suggestions, Check fit in the footer (.foot-ask). No panes, no second title: the header keeps
    only its logo and actions here. */
 .intro-id { display: none; }
 body:not(.in-thread) .intro-id { display: block; margin: 0 0 30px; }
@@ -451,12 +453,14 @@ body:not(.in-thread)[data-route="ask"] .head :is(.name, .role) { position: absol
   .intro-role { margin-top: 10px; font-size: var(--fs-3); }
   body:not(.in-thread) .ask input { height: 56px; padding: 0 60px 0 16px; font-size: var(--fs-4); }
   body:not(.in-thread) .ask .ask-go { right: 6px; }
-  /* "No personal info · Privacy" under the composer and the Fit box's privacy line: Privacy a 44 px target that doesn't
-     make its line taller (13 px clear of the composer, 10 px more under the Fit line, so its box meets nothing else) */
+  /* "No personal info · Privacy" under the composer, the suggestions' caption and the Fit box's privacy line: Privacy
+     and See how 44 px targets that don't make their lines taller. Their boxes meet nothing else: 13 px clear of the
+     composer, 26 px between the two lines, 14 px from See how's line to the suggestions, 10 px more under the Fit line. */
   body:not(.in-thread) .ask-top .fine { margin-top: 13px; }
-  :is(body:not(.in-thread) .ask-top .fine, .fit-priv) .linkish { display: inline-block; min-height: 0; padding-block: var(--tap-pad); margin-block: calc(-1 * var(--tap-pad)); }
+  :is(body:not(.in-thread) .ask-top :is(.fine, .try-cap), .fit-priv) .linkish { display: inline-block; min-height: 0; padding-block: var(--tap-pad); margin-block: calc(-1 * var(--tap-pad)); }
   .fit-form .fit-priv { margin-bottom: 10px; }
   body:not(.in-thread) .try { margin-top: 26px; }
+  body:not(.in-thread) .try-cap { margin-bottom: 4px; }
   .how-panel { padding: 18px 14px 10px; }
   .how-close { top: 6px; right: 6px; width: var(--tap); height: var(--tap); }
   .more-q { min-height: var(--tap); }
@@ -477,19 +481,25 @@ body:not(.in-thread)[data-route="ask"] .head :is(.name, .role) { position: absol
   body:not(.in-thread) .intro-id { margin-bottom: 14px; }
   .intro-name { font-size: 42px; }
   .intro-role { margin-top: 4px; }
-  body:not(.in-thread) .try { margin-top: 18px; gap: 6px; }
+  body:not(.in-thread) .try { margin-top: 26px; gap: 6px; }
+  body:not(.in-thread) .try-cap { margin-bottom: 8px; }
   body:not(.in-thread) .chips { gap: 6px; }
   body:not(.in-thread) .chip { padding-block: 4px; }
   body:not(.in-thread) .cta-home .eval-cta { margin-top: 8px; }
 }
 @media (max-width: 899px) and (max-height: 700px) {
-  /* the shortest phones (375×667): the page's top padding and the header's gap tighten too, on every page */
+  /* the shortest phones (375×667): the page's top padding and the header's gap tighten too, on every page; on Ask's
+     intro the gaps around the name and the suggestions give the caption its line */
   body .main-col { padding-top: 8px; }
   body .head { margin-bottom: 4px; }
-  body:not(.in-thread) .view-ask > .panes { padding-top: 10px; }
-  body:not(.in-thread) .try { margin-top: 14px; gap: 4px; }
-  body:not(.in-thread) .chips { gap: 5px; }
-  body:not(.in-thread) .cta-home .eval-cta { margin-top: 10px; }
+  body:not(.in-thread) .view-ask > .panes { padding-top: 0; }
+  body:not(.in-thread) .intro-id { margin-bottom: 8px; }
+  .intro-role { margin-top: 0; }
+  body:not(.in-thread) .try { margin-top: 26px; gap: 4px; }
+  body:not(.in-thread) .try-cap { margin-bottom: 9px; }
+  body:not(.in-thread) .chips { gap: 4px; }
+  body:not(.in-thread) .chip { padding-block: 2px; }
+  body:not(.in-thread) .cta-home .eval-cta { margin-top: 4px; }
 }
 
 /* ---------- trace: empty ---------- */
@@ -765,7 +775,6 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   .head-r .btn { height: 30px; padding: 0 10px; font-size: var(--fs-1); }
   .ask-top { padding: 16px 14px 14px; }
   .try { flex-direction: column; gap: 6px; }
-  .try-label { padding-top: 0; }
   /* Before the first question the chips wrap, each fully on screen. After it (chips-compact) they become one swipeable
      row that snaps chip by chip (the first chip in view is never cut off) and fades on the right, so the answer starts near the top. */
   .chips { gap: 6px; }
@@ -1273,13 +1282,12 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
 .foot { flex: none; margin: 10px 2px 0; font-size: var(--fs-1); color: var(--muted); }
 .foot-m { display: none; }
 @media (max-width: 639px) { .foot-m { display: flex; } }
-/* Ask before a thread: "See how" and the privacy line, at the footer's right (one Privacy: the left one steps aside);
+/* Ask before a thread: Check fit at the footer's right (Privacy is under the composer, so the footer's steps aside);
    on phones, in flow under the Watch card. */
 .foot-ask { display: none; }
 body[data-route="ask"]:not(.in-thread) .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
 body[data-route="ask"]:not(.in-thread) .foot-ask { display: inline; text-align: right; }
 body[data-route="ask"]:not(.in-thread) .foot-priv { display: none; }
-.foot-dot { margin: 0 .45em; }
 /* The Playground entry (#/playground, js/playground.js): first in the header's actions, a labeled pill set apart from
    the white buttons beside it (no fill, its tilted-blocks mark in orange), quieter than Ask and the interview card. On a
    phone whose header shows the name (every page but Ask's intro), only the mark shows, with the same accessible name. */
@@ -1360,16 +1368,15 @@ body[data-route="ask"]:not(.in-thread) .foot-priv { display: none; }
      by the tab bar on a first view. */
   .foot { margin: 6px 14px 0; }
   .foot-l { display: flex; flex-direction: column; gap: 8px; }
-  :is(.foot-c, .judge-line, .foot-fine) { display: flex; }
-  :is(.foot-c, .foot-m, .judge-line, .foot-fine) { flex-wrap: wrap; align-items: center; gap: 8px .3em; }
+  :is(.foot-c, .foot-fine) { display: flex; }
+  :is(.foot-c, .foot-m, .foot-fine) { flex-wrap: wrap; align-items: center; gap: 8px .3em; }
   .foot-priv { display: contents; }
   .foot-m > [aria-hidden]:first-child { display: none; }
   .foot :is(a[href], .linkish) { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: 0; }
   body[data-route="ask"]:not(.in-thread) .foot { flex-direction: column; align-items: stretch; gap: 16px; margin-top: 18px; }
   body[data-route="ask"]:not(.in-thread) .foot-ask { order: -1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: var(--fs-2); }
-  body[data-route="ask"]:not(.in-thread) :is(.judge-line, .foot-fine) { justify-content: center; }
-  body[data-route="ask"]:not(.in-thread) .foot-ask .foot-dot { display: none; }
-  .cdlg { padding: 20px 18px 16px; }
+  body[data-route="ask"]:not(.in-thread) .foot-fine { justify-content: center; }
+    .cdlg { padding: 20px 18px 16px; }
   .cf-pair { grid-template-columns: 1fr; }
   .cf input, .cf textarea { font-size: var(--fs-4); }
   .fb-kind span, .cf-chip, .cdlg-close { min-height: 44px; }

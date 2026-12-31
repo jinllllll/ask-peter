@@ -28,10 +28,12 @@ wide: the column's "Peter Jin" is the only visible name (the header's is only re
 tech lead at Microsoft Copilot Studio", the composer (one white surface, "Ask about Peter or paste a job description to
 check fit", or "Ask about Peter or paste a JD" where that wouldn't fit unclipped, named for both, 56 px or taller,
 its submit an inset 44 px button named "Ask"), "No personal info · Privacy" right under it (at most 24 px to its text,
-muted 13 px, its Privacy a target a tap reaches, 44 px on phones, clear of the composer), three suggested questions and
-"More questions", and the full-width Watch card under them, all on one axis (the name's ink, the role line, the
-composer, the privacy line, the chips' column and the Watch card within 2 px); "A second AI checks each answer. See how
-→" and "Check fit for a role" in the footer (at its right edge on desktop, in flow under the Watch card on phones), one
+muted 13 px, its Privacy a target a tap reaches, 44 px on phones, clear of the composer), the caption "Recorded
+answers · See how they're checked →" right over three suggested questions (muted 13 px; the suggestions a group named
+"Recorded answers"; its See how the only one on the page, none in the footer, a target a tap reaches, 44 px on phones,
+its box clear of Privacy's) and "More questions", and the full-width Watch card under them, all on one axis (the name's
+ink, the role line, the composer, the privacy line, the caption, the chips' column and the Watch card within 2 px);
+"Check fit for a role" in the footer (at its right edge on desktop, in flow under the Watch card on phones), one
 Privacy and one fit link; no
 judge pane, tabs, map or outcome lines; on desktop all of it in view with the page unscrolled; on phones all of it above
 the tab bar on load, the whole Watch card at least 12 px above it. "More questions" (390) shows all five, focusing
@@ -40,12 +42,14 @@ the first new one, still the intro.
 The composer (1440, 390): its arrow is quiet at rest and near-black once there's a question; Tab reaches it with a focus
 ring; Enter and a click or tap both send (/api/ask held); in the thread it's the input and "Ask" pill as before.
 
-"See how" (1440×900, 1280×720, 390×844, 360×740): Enter on it (in the footer) opens the judge's map at the end of the column, focus moving into it (on desktop the whole panel scrolls into view, the page unscrolled) ("Every answer is
+"See how" (1440×900, 1280×720, 390×844, 360×740): Enter on it (in the suggestions' caption) opens the judge's map at the end of the column, focus moving into it (on desktop the whole panel scrolls into view, the page unscrolled) ("Every answer is
 fact-checked", four boxes on one row inside the panel, the 4 checks from data/system_card.json, the proof line "N of M
 planted lies got through · System card →"), in view, with no second Watch control and 44 px targets on phones; Esc
 (from the button, from inside, or while typing in the Ask box) and ✕ close it, focus going back to "See how" (or staying
-in the Ask box); the draft is kept and nothing is sent. Its "You" box focuses the Ask box and "Answer" replays a recorded
-run in the thread. With reduced motion it opens without an animation.
+in the Ask box); the draft is kept and nothing is sent (no POST). Its "You" box focuses the Ask box and "Answer" replays
+a recorded run in the thread. With reduced motion it opens without an animation. Back on Ask from the Judge Lab the
+caption and its See how work as on load; in the thread no caption or See how shows (the chips keep the name "Recorded
+answers", the panel still exists); a fresh load is the intro again.
 
 The thread (1440×900, 1280×720, 390×844, 360×740): a chip switches at once to the chat and the judge/trace panes: at the
 answer's first paint, while the recording still replays, the chips are one row with the Watch pill at its end, the
@@ -75,7 +79,7 @@ The footer on phones (360×740, 375×667, 390×844, 412×915, 430×932, on Ask's
 rows (the judge's line, Check fit, Feedback · Email Peter, the résumé · GitHub · LinkedIn kept together), every
 link a 44 px target, no two overlapping (at least 4 px apart), each one hit by a tap at its center and inset corners;
 scrolled to the bottom, the last row at least 8 px above the tab bar. Unscrolled, no footer text line is cut by the
-tab bar's top edge (each is whole above it or under it). Privacy, "See how" and Feedback open and close from it with
+tab bar's top edge (each is whole above it or under it). Privacy, "See how" and Feedback open and close with
 the Ask draft kept. On desktop (1440, 1280) the footer stays one line.
 
 An answer's meta line on a phone (390×844): its items shown in their DOM order (the Tab order), at most three rows and
@@ -177,7 +181,7 @@ INTRO = """() => {
   // composer's one surface, the visible chips' column and the Watch card.
   const ink = el => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), ls = parseFloat(getComputedStyle(el).letterSpacing) || 0; return (b.left + b.right - ls) / 2; };
   const mid = b => (b.left + b.right) / 2, vc = [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.getBoundingClientRect());
-  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), cue: ink(q('#fine-note')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
+  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), cue: ink(q('#fine-note')), caption: ink(q('.try-cap')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
   // "No personal info · Privacy" under the composer: its text, the gap from the box to its first line and to its Privacy's
   // box, whether a tap reaches Privacy (center and corners 2 px in), and that the suggestions start below it.
   const fn = q('#fine-note'), fg = document.createRange(); fg.selectNodeContents(fn.firstChild);
@@ -185,16 +189,26 @@ INTRO = """() => {
   const cue = { shown: vis(fn), text: fn.innerText.replace(/\s+/g, ' ').trim(), gap: Math.round((ft.top - r('#q').bottom) * 10) / 10, boxGap: Math.round((pb.top - r('#ask').bottom) * 10) / 10,
                 h: Math.round(pb.height), above: Math.max(ft.bottom, pb.bottom) <= r('.try').top + 0.5, size: parseFloat(getComputedStyle(fn).fontSize), color: getComputedStyle(fn).color,
                 hit: [[pb.left + 2, pb.top + 2], [pb.right - 2, pb.top + 2], [pb.left + 2, pb.bottom - 2], [pb.right - 2, pb.bottom - 2], [(pb.left + pb.right) / 2, (pb.top + pb.bottom) / 2]].every(([x, y]) => pv.contains(document.elementFromPoint(x, y))) };
+  // The suggestions' caption, "Recorded answers · See how they're checked →": right over the chips, its See how the only
+  // one on the page (none in the footer), a tap reaching it, its box clear of Privacy's.
+  const tc = q('.try-cap'), tg = document.createRange(); tg.selectNodeContents(tc.firstChild);
+  const tt = tg.getBoundingClientRect(), sh = q('#see-how'), sb = sh.getBoundingClientRect(), chr = r('#chips');
+  const caption = { shown: vis(tc), text: tc.innerText.replace(/\s+/g, ' ').trim(), first: tc.parentElement === q('.ask-top > .try') && tc.nextElementSibling === q('#chips'),
+                    above: Math.max(tt.bottom, sb.bottom) <= chr.top + 0.5, gap: Math.round((chr.top - tt.bottom) * 10) / 10, inCap: tc.contains(sh),
+                    size: parseFloat(getComputedStyle(tc).fontSize), color: getComputedStyle(tc).color, h: Math.round(sb.height), clear: Math.round((sb.top - pb.bottom) * 10) / 10,
+                    hows: [...document.querySelectorAll('#see-how, .see-how, [aria-controls="how-panel"]')].filter(vis).length, ids: document.querySelectorAll('#see-how').length,
+                    foot: !!q('.foot :is(#see-how, .see-how, .judge-line)'), exp: sh.getAttribute('aria-expanded'), controls: !!document.getElementById(sh.getAttribute('aria-controls')),
+                    hit: [[sb.left + 2, sb.top + 2], [sb.right - 2, sb.top + 2], [sb.left + 2, sb.bottom - 2], [sb.right - 2, sb.bottom - 2], [(sb.left + sb.right) / 2, (sb.top + sb.bottom) / 2]].every(([x, y]) => sh.contains(document.elementFromPoint(x, y))) };
   const go = q('#ask .ask-go'), gb = go.getBoundingClientRect(), field = r('#q'), gs = getComputedStyle(go);
   const fa = q('.foot-ask'), foot = r('.foot');
   return { names: [...document.querySelectorAll('.name-main, .intro-name')].filter(e => vis(e) && (e.closest('.head .name')?.getBoundingClientRect().width ?? 3) > 2).map(e => e.className),
            role: q('.intro-role').innerText.trim(), placeholder: q('#q').placeholder, label: q('#q').labels[0]?.textContent.trim(), inputH: Math.round(r('#q').height), ph: PH(),
-           judgeLine: q('.judge-line').textContent.replace(/\\s+/g, ' ').trim(), body: Math.round(r('.ask-top').width), seeHowH: Math.round(r('#see-how').height),
+           caption, body: Math.round(r('.ask-top').width),
            axis: Object.fromEntries(Object.entries(axis).map(([k, x]) => [k, Math.round(x * 10) / 10])),
            go: { w: Math.round(gb.width), h: Math.round(gb.height), inset: gb.left >= field.left && gb.right <= field.right && gb.top >= field.top && gb.bottom <= field.bottom,
                  label: go.getAttribute('aria-label'), name: go.textContent.trim(), bg: gs.backgroundColor, pad: parseFloat(getComputedStyle(q('#q')).paddingRight), clear: field.right - gb.left },
            formW: Math.round(r('#ask').width), fieldW: Math.round(field.width),
-           between: [...q('.ask-top').querySelectorAll('.judge-line, #see-how')].filter(vis).length, cue,
+           cue,
            util: { shown: vis(fa), inFoot: !!fa?.closest('.foot'), right: vis(fa) && innerWidth >= 900 ? Math.round(foot.right - fa.getBoundingClientRect().right) : null,
                    leftOf: vis(fa) && innerWidth >= 900 ? fa.getBoundingClientRect().left > q('.foot-l').getBoundingClientRect().right : null,
                    top: vis(fa) ? Math.round(fa.getBoundingClientRect().top + scrollY) : null, watchEnd: Math.round(cr.bottom + scrollY),
@@ -236,7 +250,7 @@ FIRST_PAINT = """() => { const m = document.getElementById('messages'), a = [...
   return { busy: document.body.classList.contains('is-busy'), thread: document.body.classList.contains('in-thread'), compact: document.body.classList.contains('chips-compact'),
            trace: document.querySelector('.pane.trace').checkVisibility(), area: Math.round(m.getBoundingClientRect().height), text: a.innerText.trim().length,
            pill: document.getElementById('eval-cta').classList.contains('is-pill'), answerTop: Math.round(ar.top), port: Math.round(port),
-           hidden: [...document.querySelectorAll('.intro-id, .judge-line, #more-q')].some(e => e.checkVisibility()) }; }"""
+           hidden: [...document.querySelectorAll('.intro-id, .try-how, #more-q')].some(e => e.checkVisibility()) }; }"""
 # Desktop header: the actions on the name's row, each one height, nothing under them; the logo buttons' names.
 HEADER = """() => { const r = e => e.getBoundingClientRect();
   // On Ask before a thread the header's name is only read out (the column carries it): the actions keep one row then.
@@ -287,6 +301,8 @@ axes = {}
 ROLE_LINE = 'AI evaluation tech lead at Microsoft Copilot Studio'
 margins = {}
 cue_gaps = {}
+cap_gaps = {}
+CAPTION = 'Recorded answers · See how they’re checked →'
 
 def page(b, w, h, **extra):
     kw = dict(viewport={'width': w, 'height': h}, **extra)
@@ -321,9 +337,17 @@ def intro(b):
         axes[f'{w}×{h}'] = off
         check(off <= 2, f'{tag}: the name, role line, composer, suggestions and Watch card share one axis (spread {off} px) {ax}')
         u = m['util']
-        check(m['between'] == 0 and m['judgeLine'] == 'A second AI checks each answer. See how →' and u['shown'] and u['inFoot'] and u['privacy'] == 1 and u['fit'] == 1
-              and u['fine'] == 'Check fit for a role' and m['seeHowH'] >= (44 if w < 900 else 24),
-              f'{tag}: "See how" and Check fit are in the footer, not between the composer and the suggestions; one Privacy, one fit link ({m["seeHowH"]} px See how) {u}')
+        check(u['shown'] and u['inFoot'] and u['privacy'] == 1 and u['fit'] == 1 and u['fine'] == 'Check fit for a role',
+              f'{tag}: Check fit is in the footer; one Privacy, one fit link {u}')
+        ca = m['caption']
+        check(ca['shown'] and ca['text'] == CAPTION and ca['first'] and ca['above'] and 0 < ca['gap'] <= 24 and ca['size'] >= 13 and ca['color'] == 'rgb(97, 102, 111)',
+              f'{tag}: "{CAPTION}" right over the suggestions ({ca["gap"]} px from its text to them), in the muted 13 px fine print {ca}')
+        check(ca['inCap'] and ca['hows'] == 1 and ca['ids'] == 1 and not ca['foot'] and ca['exp'] == 'false' and ca['controls'],
+              f'{tag}: its See how is the one on the page (none in the footer), collapsed, controlling #how-panel')
+        check(ca['hit'] and ca['h'] >= (44 if w < 900 else 24) and ca['clear'] >= 0, f'{tag}: See how is a {ca["h"]} px target a tap reaches, its box clear of Privacy\'s ({ca["clear"]} px)')
+        check(pg.get_by_role('group', name='Recorded answers', exact=True).count() == 1 and pg.get_by_role('group', name='Recorded answers', exact=True).locator('.chip').count() >= 3,
+              f'{tag}: the suggestions are a group named "Recorded answers"')
+        cap_gaps[f'{w}×{h}'] = ca['gap']
         cu = m['cue']
         check(cu['shown'] and cu['text'] == 'No personal info · Privacy' and 0 < cu['gap'] <= 24 and cu['boxGap'] >= 0 and cu['above'] and cu['size'] >= 13 and cu['color'] == 'rgb(97, 102, 111)',
               f'{tag}: "No personal info · Privacy" right under the composer ({cu["gap"]} px to its text), in the muted 13 px fine print, above the suggestions {cu}')
@@ -403,7 +427,7 @@ def see_how(b):
         pg = page(b, w, h)
         errors, asks = [], []
         pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.on('request', lambda r: '/api/ask' in r.url and asks.append(r.url))
+        pg.on('request', lambda r: ('/api/ask' in r.url or r.method == 'POST') and asks.append(r.url))
         pg.route('**/api/**', api_up)
         ready(pg)
         card = card or pg.evaluate("fetch('data/system_card.json').then(r => r.json())")
@@ -413,7 +437,7 @@ def see_how(b):
         pg.locator('#see-how').focus(); pg.keyboard.press('Enter')
         pg.wait_for_selector('#how-map .sm-proof'); pg.wait_for_timeout(500)
         m = pg.evaluate(HOWMAP)
-        check(pg.locator('#see-how').get_attribute('aria-expanded') == 'true' and pg.evaluate("document.activeElement.id") == 'how-panel', f'{tag}: Enter on "See how" (in the footer) opens it (aria-expanded), focus moving into it')
+        check(pg.locator('#see-how').get_attribute('aria-expanded') == 'true' and pg.evaluate("document.activeElement.id") == 'how-panel', f'{tag}: Enter on "See how they\'re checked" (in the suggestions\' caption) opens it (aria-expanded), focus moving into it')
         if w >= 900:
             # (a smooth scroll: give it time to land)
             try: pg.wait_for_function("() => { const p = document.getElementById('how-panel').getBoundingClientRect(), v = document.getElementById('view-ask').getBoundingClientRect(); return p.bottom <= v.bottom + 1; }", timeout=4000)
@@ -445,7 +469,7 @@ def see_how(b):
         pg.locator('#q').focus(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
         s4 = st()
         check(not s4['open'] and s4['focus'] == 'q', f'{tag}: Esc while typing closes it and leaves the focus in the Ask box {s4}')
-        check(s4['q'] == 'What does Peter own end to end?' and not s4['thread'] and s4['msgs'] == 0 and not asks, f'{tag}: the draft is kept and nothing ran ({len(asks)} /api/ask calls)')
+        check(s4['q'] == 'What does Peter own end to end?' and not s4['thread'] and s4['msgs'] == 0 and not asks, f'{tag}: the draft is kept and nothing ran ({len(asks)} /api/ask calls or POSTs)')
         if w == 1440:
             # The map's boxes still act: "You" focuses the Ask box; "Answer" replays a recorded run, which opens the thread.
             pg.locator('#see-how').click(); pg.wait_for_selector('#how-map .sm-box'); pg.wait_for_timeout(300)
@@ -465,6 +489,42 @@ def see_how(b):
     anim = pg.evaluate("() => [getComputedStyle(document.getElementById('how-panel')).animationName, document.getAnimations().filter(a => a.effect?.target?.closest?.('.ask-top')).length]")
     check(anim == ['none', 0], f'1440 reduced motion: "See how" opens with no animation {anim}')
     pg.close()
+
+CAP_STATE = """() => { const sh = document.getElementById('see-how'), tc = document.querySelector('.try-cap');
+  return { ids: document.querySelectorAll('#see-how').length, shown: [...document.querySelectorAll('#see-how, .see-how, [aria-controls="how-panel"]')].filter(e => e.checkVisibility()).length,
+           cap: tc.checkVisibility() && tc.getBoundingClientRect().width > 2, controls: !!document.getElementById(sh.getAttribute('aria-controls')), exp: sh.getAttribute('aria-expanded'),
+           thread: document.body.classList.contains('in-thread'), foot: !!document.querySelector('.foot :is(#see-how, .see-how, .judge-line)') }; }"""
+
+def caption_states(b):
+    """The caption on the way in and out: back on Ask from another page it's there with a working See how; in the thread
+    it's only the suggestions' name (no See how shows, its panel still exists); a fresh load is the intro again."""
+    for w, h in [(1440, 900), (390, 844)]:
+        pg = page(b, w, h)
+        posts = []
+        pg.on('request', lambda r: r.method == 'POST' and posts.append(r.url))
+        pg.route('**/api/**', api_up)
+        pg.goto(BASE + '#/lab'); pg.wait_for_selector('#btj .btj-card'); pg.wait_for_timeout(300)
+        pg.goto(BASE + '#/'); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(400)
+        home = pg.evaluate(CAP_STATE)
+        pg.locator('#q').fill('Synthetic draft')
+        pg.locator('#see-how').click(); pg.wait_for_selector('#how-map .sm-box'); pg.wait_for_timeout(300)
+        opened = pg.evaluate(CAP_STATE)['exp']
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        back = pg.evaluate("() => [document.getElementById('how-panel').hidden, document.activeElement?.id, document.getElementById('q').value]")
+        check(home['cap'] and home['shown'] == 1 and home['ids'] == 1 and not home['foot'] and opened == 'true' and back == [True, 'see-how', 'Synthetic draft'],
+              f'{w}×{h}: back on Ask from the Judge Lab, the caption and its one See how, which opens and closes the map, focus back on it, the draft kept {home} {back}')
+        pg.locator('#q').fill('')
+        pg.locator('#chips .chip').first.click()
+        pg.wait_for_function("() => document.body.classList.contains('in-thread')", timeout=15000); pg.wait_for_timeout(400)
+        th = pg.evaluate(CAP_STATE)
+        named = pg.get_by_role('group', name='Recorded answers', exact=True).count()
+        check(th['thread'] and not th['cap'] and th['shown'] == 0 and th['ids'] == 1 and th['controls'] and th['exp'] == 'false' and not th['foot'] and named == 1,
+              f'{w}×{h} thread: no caption or See how shows (as before), the chips still a group named "Recorded answers", no dangling control {th}')
+        pg.wait_for_function("() => !document.body.classList.contains('is-busy')", timeout=60000)
+        pg.reload(); pg.wait_for_selector('#chips .chip'); pg.wait_for_timeout(500)
+        again = pg.evaluate(CAP_STATE)
+        check(not again['thread'] and again['cap'] and again['shown'] == 1 and not posts, f'{w}×{h}: a fresh load is the intro again, with the caption; no POST anywhere {again} {posts[:2]}')
+        pg.close()
 
 def thread(b):
     """The first question switches at once to the chat and the judge/trace panes: the answer has its room from its first
@@ -603,7 +663,7 @@ FOOT = """() => {
   return { n: r.length, h: Math.min(...r.map(a => a.bot - a.top)), over, gap: gaps.length ? Math.round(Math.min(...gaps) * 10) / 10 : null, miss, cut,
            clear: Math.round((nav - Math.max(...r.map(a => a.bot))) * 10) / 10, texts: r.map(a => a.t) };
 }"""
-FOOT_LINKS = {'#/': ['Feedback', 'Email Peter', 'Download résumé (PDF)', 'GitHub', 'LinkedIn', 'See how →', 'Check fit for a role'],
+FOOT_LINKS = {'#/': ['Feedback', 'Email Peter', 'Download résumé (PDF)', 'GitHub', 'LinkedIn', 'Check fit for a role'],
               '#/system-card': ['Feedback', 'Email Peter', 'Privacy', 'Playground', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
 foot_gaps = {}
 
@@ -699,6 +759,7 @@ with sync_playwright() as p:
     intro(b)
     composer(b)
     see_how(b)
+    caption_states(b)
     thread(b)
     for w in [390, 360, 1280]:
         kw = dict(viewport={'width': w, 'height': 844 if w < 900 else 900})
@@ -842,6 +903,7 @@ with sync_playwright() as p:
     b.close()
 print('margins (px): ' + ', '.join(f'{k}: {v}' for k, v in margins.items()))
 print('privacy cue under the composer (px to its text): ' + ', '.join(f'{k}: {v}' for k, v in cue_gaps.items()))
+print('caption over the suggestions (px from its text): ' + ', '.join(f'{k}: {v}' for k, v in cap_gaps.items()))
 print('footer: closest targets (px): ' + ', '.join(f'{k}: {v}' for k, v in foot_gaps.items()))
 print('axis spread (px): ' + ', '.join(f'{k}: {v}' for k, v in axes.items()))
 sys.exit(1 if failures else 0)
