@@ -59,7 +59,9 @@ test("each Ask intro chip's topic cue is stated by its own recorded answer, and 
   const cues = Object.fromEntries([...src.match(/export const CHIP_CUE = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']+)'/g)].map(m => [m[1], m[2]]));
   const intro = JSON.parse(src.match(/const INTRO_CHIPS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
   assert.equal(intro.length, 3);
-  assert.deepEqual(Object.keys(cues).sort(), [...intro].sort());
+  // A cue is optional (new visitor-facing words need approval), but each one belongs to an intro chip.
+  assert.ok(Object.keys(cues).every(id => intro.includes(id)), `cues only on intro chips: ${Object.keys(cues)}`);
+  assert.ok(!intro.includes('run_impact') && src.includes("RETIRED_CHIPS = ['run_impact']"), '"biggest impact" is retired from the suggestions');
   const runs = new Map(readRecordedRuns(new URL('../', import.meta.url)).map(r => [r.id, r]));
   for (const [id, cue] of Object.entries(cues)) {
     const answer = shownAnswer(runs.get(id))?.toLowerCase();

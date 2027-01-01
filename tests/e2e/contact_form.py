@@ -133,7 +133,17 @@ def scenario(pg, name, wide):
         pg.locator('.msg.agent .to-trace').first.click()
         run = pg.locator('.msg.user.is-selected[data-run]').first.get_attribute('data-run')
     question = pg.locator(f'.msg.user[data-run="{run}"] p').inner_text().strip()
-    opener = pg.locator('.foot [data-open="feedback"]')          # Feedback lives in the footer only
+    # No general "Feedback" entry any more (the header's Email Peter is the one way to write): the rest of this block
+    # runs only where an opener still exists.
+    check(pg.locator('[data-open="feedback"]:visible').count() == 0 and pg.locator('.foot').get_by_text('Feedback').count() == 0,
+          f'{name}: no "Feedback" link anywhere on the page')
+    check(pg.locator('.foot [data-open="contact"]').count() == 0 and pg.locator('.head-r [data-open="contact"]').count() == 1, f'{name}: one "Email Peter" (the header\'s), none in the footer')
+    opener = pg.locator('[data-open="feedback"]')
+    if opener.count() == 0:
+        pg.keyboard.press('Escape')
+        check(pg.locator('.foot [data-open="privacy"]:visible').count() == 1 and 'AI' in pg.locator('#privacy').inner_text() and 'Email Peter' in pg.locator('#privacy').inner_text(), f'{name}: privacy note covers the contact form')
+        check(not errors, f'{name}: no page errors or CSP violations {errors[:3]}')
+        return
     opener.click()
     fb = pg.locator('#feedback')
     check(fb.is_visible() and pg.evaluate('document.activeElement.id') == 'fb-title', f'{name}: Feedback opens with focus on its title')

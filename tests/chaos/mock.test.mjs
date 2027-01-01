@@ -84,7 +84,9 @@ test('dry run: a whole hero take through the real client path, scripted models o
   const r = await record('dry-run', { interviewer: interviewer(), drafts: DRAFTS, checker: [heroChecker()] });
   assert.deepEqual([r.take.outcome, r.take.termination, r.take.turns.length], ['completed', 'max_turns', 4]);
   assert.ok(r.calls.every(b => ['gpt-41-mini-eval', 'gpt-5-mini-eval'].includes(b.model)), 'a tool only reaches the eval deployments (the interviewer the agent\'s, the checker the judge\'s)');
-  assert.ok((world.devTable.row(`dev-${AT.toISOString().slice(0, 7).replace('-', '')}`, 'spend')?.microusd ?? 0) > 0, 'every call was also charged on the monthly dev spend row');
+  // the dev meter keys its row by the real clock's month, which can differ from the accounting clock (AT)
+  const devRow = d => world.devTable.row(`dev-${d.toISOString().slice(0, 7).replace('-', '')}`, 'spend')?.microusd ?? 0;
+  assert.ok([AT, new Date()].some(d => devRow(d) > 0), 'every call was also charged on the monthly dev spend row');
   assert.ok(r.ledger.calls.every(c => c.status === 'settled'));
   assert.equal(r.table.row(PK, 'all').count, 4);
   if (process.env.MOCK_DRY_RUN_DIR) { mkdirSync(process.env.MOCK_DRY_RUN_DIR, { recursive: true }); writeFileSync(join(process.env.MOCK_DRY_RUN_DIR, 'hero-take1.dry-run.json'), r.text); }
