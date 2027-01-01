@@ -1021,6 +1021,22 @@ details.unsupported ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-
   :is(body[data-route]:not([data-route="ask"]), body.in-thread) .head-r .btn-play { display: none; }
   :is(body[data-route]:not([data-route="ask"]), body.in-thread) .foot-play-m { display: contents; }
 }
+/* Ask's intro on phones and tablets: the header shows only the PJ mark (the column carries the name), so the same five
+   neutral icons as on desktop fit beside it on one row: Playground, GitHub, LinkedIn, the résumé (PDF) and Email Peter,
+   each 44 px with its label on keyboard focus. The footer then leaves out what the header has. Under 360 px there's room
+   for three: Playground, the PDF and Email Peter; GitHub and LinkedIn stay in the footer. */
+@media (max-width: 899px) {
+  body[data-route="ask"]:not(.in-thread) .head { flex-direction: row; align-items: center; }
+  body[data-route="ask"]:not(.in-thread) .head-r { flex-wrap: nowrap; }
+  body[data-route="ask"]:not(.in-thread) .head-r .btn-pdf { display: inline-flex; }
+}
+@media (min-width: 360px) and (max-width: 639px) {
+  body[data-route="ask"]:not(.in-thread) .head-r .btn-social { display: inline-flex; }
+  body[data-route="ask"]:not(.in-thread) .foot-m { display: none; }
+}
+@media (max-width: 359px) {
+  body[data-route="ask"]:not(.in-thread) .foot-m :is(.foot-pdf, .foot-pdf + [aria-hidden]) { display: none; }
+}
 /* Narrow phones (360–389 px): "(Peng Jin)" stays on the name's line, a touch smaller, with tighter gaps (wider fonts
    included). */
 @media (min-width: 360px) and (max-width: 389px) {
