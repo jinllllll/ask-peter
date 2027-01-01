@@ -55,7 +55,10 @@ def serve():
 
 read = lambda *p: json.load(open(os.path.join(SITE, *p), encoding='utf-8'))
 NEXT = read('data', 'followups.json')['entries']
-INDEX = read('data', 'traces', 'index.json')['runs']
+# The chips in the order the page shows them (js/ask.js INTRO_CHIPS first; retired runs aren't offered).
+_RUNS = {r['id']: r for r in read('data', 'traces', 'index.json')['runs']}
+CHIP_ORDER = ['run_building_now', 'run_eval_agents', 'run_built_zero', 'run_leadership']
+INDEX = [_RUNS[i] for i in CHIP_ORDER] + [r for i, r in _RUNS.items() if i not in CHIP_ORDER and i != 'run_impact']
 def cites_of(run_id):
     evs = read('data', 'traces', f'{run_id}.json')['events']
     judge = next(e for e in evs if e['type'] == 'judge'); answer = next(e for e in evs if e['type'] == 'answer')
@@ -308,9 +311,7 @@ def chips(pg, name, base, mobile):
     pg.wait_for_timeout(3100); pg.locator('.cf-send').click(); pg.wait_for_selector('.cf-done:not([hidden])')
     check('intent' not in posts[-1], f'{name}: no intent posted when none is chosen')
     pg.keyboard.press('Escape')
-    pg.locator('.foot [data-open="feedback"]').click(); pg.locator('.fb-private').click(); pg.wait_for_selector('#contact[open]')
-    check(not pg.locator('[data-field="intent"]').is_visible(), f'{name}: private feedback has no intent chips')
-    pg.keyboard.press('Escape')
+    check(pg.locator('[data-open="feedback"]:visible').count() == 0, f'{name}: no general "Feedback" entry (Email Peter is the one)')
 
 # The stamp on the latest answer: whether it's there, aria-hidden, its text and font, its animation, and whether its box
 # overlaps the header's text or the answer's text.

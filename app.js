@@ -5,6 +5,18 @@ import { applyPrefill } from './js/ask-prefill.js';
 import { wirePaste } from './js/jd-paste.js';
 import './js/foot.js';
 
+// Keyboard modality (html.kbd): Tab sets it and any pointer press clears it, so the Ask box shows its focus ring when
+// reached from the keyboard, not when focused on load or by a click. Esc hides a header icon's label (html.tips-off)
+// until the pointer moves or focus moves on.
+const root = document.documentElement;
+addEventListener('keydown', e => {
+  if (e.key === 'Tab') root.classList.add('kbd');
+  if (e.key === 'Escape') root.classList.add('tips-off');
+}, true);
+addEventListener('pointerdown', () => root.classList.remove('kbd'), true);
+addEventListener('pointermove', () => root.classList.remove('tips-off'), { capture: true, passive: true });
+addEventListener('focusin', () => root.classList.remove('tips-off'), true);
+
 // Canonical host: send www.peterjin.dev to the apex (SWA config has no host-based redirect rules).
 if (location.hostname === 'www.peterjin.dev') location.replace('https://peterjin.dev' + location.pathname + location.search + location.hash);
 

@@ -156,7 +156,7 @@ FIRST = """() => { const e = document.querySelector('.head-r .btn-play'), r = e.
   const watch = document.getElementById('eval-cta').getBoundingClientRect();
   return { y: scrollY, box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], navTop: Math.round(navTop), on,
     inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= navTop, h: Math.round(r.height), w: Math.round(r.width),
-    text: e.innerText.trim(), name: e.getAttribute('aria-label'), href: e.getAttribute('href'), tag: e.tagName, icon: !!e.querySelector('svg.play-ic[aria-hidden="true"]'),
+    text: e.innerText.trim(), tip: e.dataset.tip || null, name: e.getAttribute('aria-label'), href: e.getAttribute('href'), tag: e.tagName, icon: !!e.querySelector('svg.play-ic[aria-hidden="true"]'),
     bg: s.backgroundColor, border: s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0, shadow: s.boxShadow,
     smaller: r.height <= Math.max(document.getElementById('q').getBoundingClientRect().height, watch.height) && r.width < watch.width,
     rail: [...document.querySelectorAll('.rail-item')].filter(x => x.offsetParent).length, entries: [...document.querySelectorAll('[href="#/playground"], [data-open="playground"]')].filter(x => x.checkVisibility()).length,
@@ -169,10 +169,10 @@ def entry(b, base):
         tag = f'{w}×{h} Playground entry'
         e = pg.evaluate(FIRST)
         check(e['y'] == 0 and e['inView'] and all(e['on']), f'{tag}: at the top of the page, wholly in view above the tab bar, nothing over it across its hit shape {e["box"]} (tab bar {e["navTop"]}) {e["on"]}')
-        check(e['tag'] == 'A' and e['href'] == '#/playground' and e['text'] == 'Playground' and e['icon'] and e['name'] == NAME and e['entries'] == 1,
-              f'{tag}: one entry, a link to #/playground labeled "Playground" with its mark, named {NAME!r} {({k: e[k] for k in ("tag", "href", "text", "entries")})}')
-        check(e['bg'] in ('rgba(0, 0, 0, 0)', 'transparent') and e['border'] and e['shadow'] == 'none' and e['smaller'] and (w >= 900 or e['h'] >= 44),
-              f'{tag}: secondary: an outlined pill with no fill or shadow, smaller than the Ask box and the interview card, {e["w"]}×{e["h"]} px')
+        check(e['tag'] == 'A' and e['href'] == '#/playground' and e['text'] == '' and e['tip'] == 'Playground' and e['icon'] and e['name'] == NAME and e['entries'] == 1,
+              f'{tag}: one entry, an icon link to #/playground with its mark and the label "Playground" on hover/focus, named {NAME!r} {({k: e[k] for k in ("tag", "href", "text", "tip", "entries")})}')
+        check(e['border'] and e['smaller'] and e['w'] == 44 and e['h'] == 44,
+              f'{tag}: secondary: an outlined 44 px icon like the header\'s others, smaller than the Ask box and the interview card, {e["w"]}×{e["h"]} px')
         check(e['rail'] == 5, f'{tag}: the rail keeps its 5 items ({e["rail"]})')
         if w >= 900: check(e['page'] <= 0, f'{tag}: the page still doesn\'t scroll ({e["page"]} px)')
         else: check(e['watchGap'] >= 12, f'{tag}: the Watch card still sits {e["watchGap"]} px above the tab bar')
@@ -188,8 +188,7 @@ def entry(b, base):
             for route in ['#/lab', '#/timeline', '#/system-card']:
                 pg.goto(base + route); pg.wait_for_timeout(500)
                 vis = pg.evaluate("() => [...document.querySelectorAll('[href=\"#/playground\"]')].filter(x => x.checkVisibility()).map(x => [x.className, Math.round(x.getBoundingClientRect().height)])")
-                if w >= 900: check(vis == [['btn soft btn-play', 44]], f'{tag}: also at the top of {route}, the one entry {vis}')
-                else: check(len(vis) == 1 and vis[0][0] == 'foot-play' and vis[0][1] >= 44, f'{tag}: on {route} (the header shows the name, no room beside it) the one entry is the footer\'s 44 px link {vis}')
+                check(vis == [['btn soft btn-icon btn-play', 44]], f'{tag}: also at the top of {route}, the one entry {vis}')
         ctx.close()
     # The built page links the game once, from Play now, at the address js/config.js keeps; never as a frame.
     page_html = open(os.path.join(SITE, 'index.html'), encoding='utf-8').read()

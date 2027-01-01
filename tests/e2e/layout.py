@@ -27,8 +27,7 @@ Ask before a thread (1440×900, 1280×720, 2560×1440, 1920×1080, 390×844, 360
 wide: the column's "Peter Jin" is the only visible name (the header's is only read out), the role line "AI evaluation
 tech lead at Microsoft Copilot Studio", the composer (one white surface, "Ask about Peter or paste a job description to
 check fit", or "Ask about Peter or paste a JD" where that wouldn't fit unclipped, named for both, 56 px or taller,
-its submit an inset 44 px button named "Ask"), "No personal info · Privacy" right under it (at most 24 px to its text,
-muted 13 px, its Privacy a target a tap reaches, 44 px on phones, clear of the composer), the caption "Recorded
+its submit an inset 44 px button named "Ask"), no privacy line under it (Privacy is a footer link), the caption "Recorded
 answers · See how they're checked →" right over three suggested questions (muted 13 px; the suggestions a group named
 "Recorded answers"; its See how the only one on the page, none in the footer, a target a tap reaches, 44 px on phones,
 its box clear of Privacy's) and "More questions", and the full-width Watch card under them, all on one axis (the name's
@@ -181,21 +180,17 @@ INTRO = """() => {
   // composer's one surface, the visible chips' column and the Watch card.
   const ink = el => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(), ls = parseFloat(getComputedStyle(el).letterSpacing) || 0; return (b.left + b.right - ls) / 2; };
   const mid = b => (b.left + b.right) / 2, vc = [...document.querySelectorAll('#chips .chip')].filter(vis).map(c => c.getBoundingClientRect());
-  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), cue: ink(q('#fine-note')), caption: ink(q('.try-cap')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
-  // "No personal info · Privacy" under the composer: its text, the gap from the box to its first line and to its Privacy's
-  // box, whether a tap reaches Privacy (center and corners 2 px in), and that the suggestions start below it.
-  const fn = q('#fine-note'), fg = document.createRange(); fg.selectNodeContents(fn.firstChild);
-  const ft = fg.getBoundingClientRect(), pv = fn.querySelector('[data-open="privacy"]'), pb = pv.getBoundingClientRect();
-  const cue = { shown: vis(fn), text: fn.innerText.replace(/\s+/g, ' ').trim(), gap: Math.round((ft.top - r('#q').bottom) * 10) / 10, boxGap: Math.round((pb.top - r('#ask').bottom) * 10) / 10,
-                h: Math.round(pb.height), above: Math.max(ft.bottom, pb.bottom) <= r('.try').top + 0.5, size: parseFloat(getComputedStyle(fn).fontSize), color: getComputedStyle(fn).color,
-                hit: [[pb.left + 2, pb.top + 2], [pb.right - 2, pb.top + 2], [pb.left + 2, pb.bottom - 2], [pb.right - 2, pb.bottom - 2], [(pb.left + pb.right) / 2, (pb.top + pb.bottom) / 2]].every(([x, y]) => pv.contains(document.elementFromPoint(x, y))) };
+  const axis = { name: ink(q('.intro-name')), role: ink(q('.intro-role')), composer: mid(r('#q')), caption: ink(q('.try-cap')), chips: (Math.min(...vc.map(b => b.left)) + Math.max(...vc.map(b => b.right))) / 2, watch: mid(cr) };
+  // No "No personal info · Privacy" line under the composer any more (Privacy is in the footer).
+  const fn = q('#fine-note');
+  const cue = { shown: vis(fn), said: document.body.innerText.includes('No personal info'), privUnder: [...q('.ask-top').querySelectorAll('[data-open="privacy"]')].filter(vis).length };
   // The suggestions' caption, "Recorded answers · See how they're checked →": right over the chips, its See how the only
-  // one on the page (none in the footer), a tap reaching it, its box clear of Privacy's.
+  // one on the page (none in the footer), a tap reaching it, its box clear of the composer.
   const tc = q('.try-cap'), tg = document.createRange(); tg.selectNodeContents(tc.firstChild);
   const tt = tg.getBoundingClientRect(), sh = q('#see-how'), sb = sh.getBoundingClientRect(), chr = r('#chips');
-  const caption = { shown: vis(tc), text: tc.innerText.replace(/\s+/g, ' ').trim(), first: tc.parentElement === q('.ask-top > .try') && tc.nextElementSibling === q('#chips'),
+  const caption = { shown: vis(tc), text: tc.innerText.replace(/\\s+/g, ' ').trim(), first: tc.parentElement === q('.ask-top > .try') && tc.nextElementSibling === q('#chips'),
                     above: Math.max(tt.bottom, sb.bottom) <= chr.top + 0.5, gap: Math.round((chr.top - tt.bottom) * 10) / 10, inCap: tc.contains(sh),
-                    size: parseFloat(getComputedStyle(tc).fontSize), color: getComputedStyle(tc).color, h: Math.round(sb.height), clear: Math.round((sb.top - pb.bottom) * 10) / 10,
+                    size: parseFloat(getComputedStyle(tc).fontSize), color: getComputedStyle(tc).color, h: Math.round(sb.height), clear: Math.round((sb.top - r('#ask').bottom) * 10) / 10,
                     hows: [...document.querySelectorAll('#see-how, .see-how, [aria-controls="how-panel"]')].filter(vis).length, ids: document.querySelectorAll('#see-how').length,
                     foot: !!q('.foot :is(#see-how, .see-how, .judge-line)'), exp: sh.getAttribute('aria-expanded'), controls: !!document.getElementById(sh.getAttribute('aria-controls')),
                     hit: [[sb.left + 2, sb.top + 2], [sb.right - 2, sb.top + 2], [sb.left + 2, sb.bottom - 2], [sb.right - 2, sb.bottom - 2], [(sb.left + sb.right) / 2, (sb.top + sb.bottom) / 2]].every(([x, y]) => sh.contains(document.elementFromPoint(x, y))) };
@@ -257,10 +252,19 @@ HEADER = """() => { const r = e => e.getBoundingClientRect();
   const acts = [...document.querySelectorAll('.head-r > *')].filter(e => e.getClientRects().length);
   const name = r(r(document.querySelector('.head .name')).width > 2 ? document.querySelector('.name-main') : acts[0]);
   const bs = acts.map(r), icons = [...document.querySelectorAll('.head-r .btn-icon')];
-  return { labels: acts.map(e => e.getAttribute('aria-label') || e.innerText.trim()), heights: [...new Set(bs.map(b => Math.round(b.height)))],
+  return { labels: acts.map(e => e.getAttribute('aria-label') || e.innerText.trim()), text: acts.map(e => e.innerText.trim()).join(''), tips: acts.map(e => e.dataset.tip || null),
+           widths: [...new Set(bs.map(b => Math.round(b.width)))], heights: [...new Set(bs.map(b => Math.round(b.height)))],
            row: Math.max(...bs.map(b => Math.abs((b.top + b.bottom) / 2 - (name.top + name.bottom) / 2))) <= 4,
            under: [...document.querySelectorAll('.head *')].some(e => e.getClientRects().length && e.matches('a, button') && r(e).top >= Math.max(...bs.map(b => b.bottom)) - 0.5),
-           icons: icons.map(e => [e.getAttribute('aria-label'), e.title, Math.round(r(e).width), Math.round(r(e).height), !!e.querySelector('svg path'), e.target, e.href]) }; }"""
+           icons: icons.map(e => [e.getAttribute('aria-label'), Math.round(r(e).width), Math.round(r(e).height), !!e.querySelector('svg :is(path, rect)'), e.target, e.href]) }; }"""
+HEAD_LABELS = ['Playground: A Little Off Center, a 3D physics toy', 'GitHub', 'LinkedIn', 'Download résumé (PDF)', 'Email Peter']
+HEAD_TIPS = ['Playground', 'GitHub', 'LinkedIn', 'Résumé (PDF)', 'Email Peter']
+# A header icon's label (its ::after, from data-tip): shown, its text, and its box inside the viewport.
+TIP = """e => { const s = getComputedStyle(e, '::after'), b = e.getBoundingClientRect(), probe = document.createElement('span');
+  probe.textContent = e.dataset.tip; probe.style.cssText = `position:fixed;visibility:hidden;white-space:nowrap;font:${s.font};padding:${s.padding}`; document.body.append(probe);
+  const w = probe.getBoundingClientRect().width; probe.remove();
+  const last = e === e.parentElement.lastElementChild, left = last ? b.right - w : (b.left + b.right) / 2 - w / 2;
+  return { on: s.opacity === '1' && s.visibility === 'visible', text: s.content.replace(/^"|"$/g, ''), inside: left >= 0 && left + w <= innerWidth }; }"""
 # After a chip: the answer area (the messages region's visible height), and whether the answer card and its meta line
 # sit inside the pane's padding (scrolled to the end of the chat).
 ANSWER = """() => { const m = document.getElementById('messages'), mr = m.getBoundingClientRect(), ms = getComputedStyle(m);
@@ -294,13 +298,13 @@ def api_up(r):
 HERO = """() => { const n = getComputedStyle(document.querySelector('.name-main')), m = document.querySelector('.head-r .btn-mail'), s = getComputedStyle(m);
   return { size: n.fontSize, bg: s.backgroundColor, border: s.borderTopWidth !== '0px' && s.borderTopStyle !== 'none', color: s.color }; }"""
 
-INTRO_CHIPS = ['run_building_now', 'run_impact', 'run_eval_agents']
+INTRO_CHIPS = ['run_building_now', 'run_eval_agents', 'run_built_zero']
+ALL_CHIPS = ['run_building_now', 'run_eval_agents', 'run_built_zero', 'run_leadership']   # run_impact is retired (js/ask.js RETIRED_CHIPS)
 PH_LONG, PH_SHORT, PH_TINY = 'Ask about Peter or paste a job description to check fit', 'Ask about Peter or paste a JD', 'Ask, or paste a JD'
 PH_LABEL = 'Ask about Peter, or paste a job description to check fit'
 axes = {}
 ROLE_LINE = 'AI evaluation tech lead at Microsoft Copilot Studio'
 margins = {}
-cue_gaps = {}
 cap_gaps = {}
 CAPTION = 'Recorded answers · See how they’re checked →'
 
@@ -337,22 +341,19 @@ def intro(b):
         axes[f'{w}×{h}'] = off
         check(off <= 2, f'{tag}: the name, role line, composer, suggestions and Watch card share one axis (spread {off} px) {ax}')
         u = m['util']
-        check(u['shown'] and u['inFoot'] and u['privacy'] == 1 and u['fit'] == 1 and u['fine'] == 'Check fit for a role',
-              f'{tag}: Check fit is in the footer; one Privacy, one fit link {u}')
+        check(u['shown'] and u['inFoot'] and u['privacy'] == 1 and u['fit'] == 1 and u['fine'] == 'Privacy · Check fit for a role',
+              f'{tag}: Privacy and Check fit are in the footer; one Privacy, one fit link {u}')
         ca = m['caption']
         check(ca['shown'] and ca['text'] == CAPTION and ca['first'] and ca['above'] and 0 < ca['gap'] <= 24 and ca['size'] >= 13 and ca['color'] == 'rgb(97, 102, 111)',
               f'{tag}: "{CAPTION}" right over the suggestions ({ca["gap"]} px from its text to them), in the muted 13 px fine print {ca}')
         check(ca['inCap'] and ca['hows'] == 1 and ca['ids'] == 1 and not ca['foot'] and ca['exp'] == 'false' and ca['controls'],
               f'{tag}: its See how is the one on the page (none in the footer), collapsed, controlling #how-panel')
-        check(ca['hit'] and ca['h'] >= (44 if w < 900 else 24) and ca['clear'] >= 0, f'{tag}: See how is a {ca["h"]} px target a tap reaches, its box clear of Privacy\'s ({ca["clear"]} px)')
+        check(ca['hit'] and ca['h'] >= (44 if w < 900 else 24) and ca['clear'] >= 0, f'{tag}: See how is a {ca["h"]} px target a tap reaches, its box clear of the composer ({ca["clear"]} px)')
         check(pg.get_by_role('group', name='Recorded answers', exact=True).count() == 1 and pg.get_by_role('group', name='Recorded answers', exact=True).locator('.chip').count() >= 3,
               f'{tag}: the suggestions are a group named "Recorded answers"')
         cap_gaps[f'{w}×{h}'] = ca['gap']
         cu = m['cue']
-        check(cu['shown'] and cu['text'] == 'No personal info · Privacy' and 0 < cu['gap'] <= 24 and cu['boxGap'] >= 0 and cu['above'] and cu['size'] >= 13 and cu['color'] == 'rgb(97, 102, 111)',
-              f'{tag}: "No personal info · Privacy" right under the composer ({cu["gap"]} px to its text), in the muted 13 px fine print, above the suggestions {cu}')
-        check(cu['hit'] and cu['h'] >= (44 if w < 900 else 18), f'{tag}: its Privacy is a {cu["h"]} px target a tap reaches, clear of the composer ({cu["boxGap"]} px)')
-        cue_gaps[f'{w}×{h}'] = cu['gap']
+        check(not cu['shown'] and not cu['said'] and cu['privUnder'] == 0, f'{tag}: no "No personal info · Privacy" line under the composer (Privacy is in the footer) {cu}')
         if w >= 900: check(u['right'] is not None and abs(u['right']) <= 1 and u['leftOf'], f'{tag}: on desktop at the footer\'s right edge, right of its links {u}')
         else: check(u['top'] >= u['watchEnd'], f'{tag}: on a phone, in flow below the Watch card {u}')
         check(not m['trace'] and not m['tabs'] and not m['map'] and not m['how'] and not m['thread'], f'{tag}: no judge pane, no tabs and no map until a question or "See how"')
@@ -371,15 +372,15 @@ def intro(b):
             margins[f'{w}×{h} Watch card above the tab bar'] = gap
         check(not errors, f'{tag}: no page errors {errors[:2]}')
         pg.close()
-    # More questions (390): all five, the first new one focused, still the intro, nothing past the screen.
+    # More questions (390): all four, the first new one focused, still the intro, nothing past the screen.
     pg = page(b, 390, 844)
     pg.route('**/api/**', api_up)
     ready(pg)
     pg.locator('#more-q').click(); pg.wait_for_timeout(300)
-    mo = pg.evaluate("""() => ({ chips: [...document.querySelectorAll('#chips .chip')].filter(e => e.checkVisibility()).length, more: document.getElementById('more-q').checkVisibility(),
+    mo = pg.evaluate("""() => ({ chips: [...document.querySelectorAll('#chips .chip')].filter(e => e.checkVisibility()).length, ids: [...document.querySelectorAll('#chips .chip')].map(e => e.dataset.chip), more: document.getElementById('more-q').checkVisibility(),
       focus: document.activeElement?.dataset.chip ?? null, first: document.querySelector('#chips .chip-extra')?.dataset.chip, thread: document.body.classList.contains('in-thread'),
       clipped: [...document.querySelectorAll('#chips .chip')].filter(c => { const b = c.getBoundingClientRect(); return b.left < -0.5 || b.right > innerWidth + 0.5; }).length })""")
-    check(mo['chips'] == 5 and not mo['more'] and mo['focus'] == mo['first'] and not mo['thread'] and mo['clipped'] == 0, f'390 "More questions": all five questions, the first new one focused, still the intro {mo}')
+    check(mo['chips'] == len(ALL_CHIPS) and mo['ids'] == ALL_CHIPS and not mo['more'] and mo['focus'] == mo['first'] and not mo['thread'] and mo['clipped'] == 0, f'390 "More questions": all four questions (no "biggest impact"), the first new one focused, still the intro {mo}')
     pg.close()
 
 COMPOSER = """() => { const go = document.querySelector('#ask .ask-go'), s = getComputedStyle(go), rgb = s.backgroundColor.match(/\\d+/g).slice(0, 3).map(Number);
@@ -663,8 +664,11 @@ FOOT = """() => {
   return { n: r.length, h: Math.min(...r.map(a => a.bot - a.top)), over, gap: gaps.length ? Math.round(Math.min(...gaps) * 10) / 10 : null, miss, cut,
            clear: Math.round((nav - Math.max(...r.map(a => a.bot))) * 10) / 10, texts: r.map(a => a.t) };
 }"""
-FOOT_LINKS = {'#/': ['Feedback', 'Email Peter', 'Download résumé (PDF)', 'GitHub', 'LinkedIn', 'Check fit for a role'],
-              '#/system-card': ['Feedback', 'Email Peter', 'Privacy', 'Playground', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
+# No Feedback, no second Email Peter and no See how (it's in the suggestions' caption) (the header's is the one); Playground shows in the footer only where the header
+# has no room for it (under 375 px off Ask's intro).
+FOOT_LINKS = {'#/': ['Download résumé (PDF)', 'GitHub', 'LinkedIn', 'Privacy', 'Check fit for a role'],
+              '#/system-card': ['Privacy', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
+FOOT_LINKS_NARROW = {**FOOT_LINKS, '#/system-card': ['Privacy', 'Playground', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
 foot_gaps = {}
 
 def footer(b):
@@ -683,8 +687,9 @@ def footer(b):
             f = pg.evaluate(FOOT)
             tag = f'{w}×{h} {route} footer, scrolled to the end'
             foot_gaps[f'{w} {route}'] = f['gap']
-            check(f['texts'] == FOOT_LINKS[route] and f['h'] >= 44 and not f['over'] and f['gap'] >= 4,
-                  f'{tag}: {f["n"]} links, each 44 px tall ({f["h"]:.1f}), none overlapping, the closest two {f["gap"]} px apart {f["over"]}')
+            want = (FOOT_LINKS_NARROW if w < 375 else FOOT_LINKS)[route]
+            check(f['texts'] == want and f['h'] >= 44 and not f['over'] and f['gap'] >= 4,
+                  f'{tag}: {f["n"]} links {f["texts"]}, each 44 px tall ({f["h"]:.1f}), none overlapping, the closest two {f["gap"]} px apart {f["over"]}')
             check(not f['miss'] and f['clear'] >= 8, f'{tag}: a tap at each link\'s center and corners reaches it {f["miss"]}, the last row {f["clear"]} px above the tab bar')
         check(not errors, f'{w}×{h} footer: no page errors {errors[:2]}')
         pg.close()
@@ -696,7 +701,7 @@ def footer(b):
     pg.locator('#q').fill(draft)
     pg.evaluate('() => window.scrollTo(0, document.scrollingElement.scrollHeight)'); pg.wait_for_timeout(300)
     seen = []
-    for sel, dlg in [('#fine-note [data-open="privacy"]', '#privacy'), ('.foot [data-open="feedback"]', '#feedback')]:
+    for sel, dlg in [('.foot-ask [data-open="privacy"]', '#privacy'), ('.head-r .btn-mail', '#contact')]:
         pg.locator(sel).click(); pg.wait_for_selector(f'{dlg}[open]'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         seen.append(pg.evaluate(f"() => !document.querySelector('{dlg}').open && document.activeElement === document.querySelector('{sel}')"))
     pg.locator('#see-how').click(); pg.wait_for_timeout(500)
@@ -704,7 +709,7 @@ def footer(b):
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     seen.append(not pg.locator('#how-panel').is_visible())
     q = pg.locator('#q').input_value()
-    check(all(seen) and q == draft and not pg.evaluate("document.body.classList.contains('in-thread')"), f'390: Privacy (under the composer), Feedback and "See how" open and close, focus back on each, the draft kept ({q!r}) {seen}')
+    check(all(seen) and q == draft and not pg.evaluate("document.body.classList.contains('in-thread')"), f'390: Privacy (in the footer), Email Peter (header) and "See how" open and close, focus back on each, the draft kept ({q!r}) {seen}')
     pg.close()
     # Desktop: the footer is one line, its links side by side.
     for w, h in [(1440, 900), (1280, 720)]:
@@ -714,7 +719,8 @@ def footer(b):
         d = pg.evaluate("""() => { const f = document.querySelector('.foot').getBoundingClientRect(), r = [...document.querySelectorAll('.foot a, .foot button')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect());
           const mids = r.map(b => (b.top + b.bottom) / 2);
           return { h: Math.round(f.height), spread: Math.round(Math.max(...mids) - Math.min(...mids)), n: r.length, rows: getComputedStyle(document.querySelector('.foot-c')).display }; }""")
-        check(d['spread'] <= 4 and d['h'] <= 30 and d['rows'] == 'inline', f'{w}×{h}: the footer is one line ({d["n"]} links, {d["h"]} px tall) {d}')
+        check(d['spread'] <= 4 and d['h'] <= 30 and d['rows'] in ('inline', 'none'),   # Ask's intro: no left group (no Feedback or second Email Peter)
+               f'{w}×{h}: the footer is one line ({d["n"]} links, {d["h"]} px tall) {d}')
         pg.close()
 
 META = """() => { const m = [...document.querySelectorAll('#messages .msg.agent')].pop().querySelector('.msg-meta'), mid = b => (b.top + b.bottom) / 2;
@@ -749,8 +755,46 @@ def meta_rows(b):
     print(f'meta line at 390×844: {len(m["rows"])} rows, {m["h"]} px')
     pg.close()
 
+# Color restraint: a color's saturation (HSL, 0-1) and whether it's blue-ish; neutral text links and icons, a calm Ask box.
+PALETTE = """() => { const sat = c => { const m = c.match(/[\\d.]+/g); if (!m) return 0; if (m.length > 3 && +m[3] < 0.2) return 0;   // a faint tint (a soft shadow) reads as gray
+    const [r, g, b] = m.slice(0, 3).map(x => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); };
+  const vis = e => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0;
+  const links = [...document.querySelectorAll('a, .linkish, .more-q, .head-r .btn-icon')].filter(vis).filter(e => !e.closest('.chip, #eval-cta, .rail, .btn.primary'));
+  const loud = links.map(e => [e.textContent.trim().slice(0, 24) || e.getAttribute('aria-label'), getComputedStyle(e).color]).filter(([, c]) => sat(c) > 0.25);
+  const q = document.getElementById('q'), s = getComputedStyle(q);
+  return { n: links.length, loud, focused: document.activeElement === q, border: s.borderTopColor, borderSat: Math.round(sat(s.borderTopColor) * 100) / 100,
+           shadowSat: Math.max(0, ...(s.boxShadow.match(/rgba?\\([^)]*\\)/g) || []).map(sat)), outline: s.outlineStyle,
+           pass: getComputedStyle(document.documentElement).getPropertyValue('--pass-ink').trim() }; }"""
+
+def palette(b):
+    """Near-white, charcoal and gray: links and header icons aren't blue, the autofocused Ask box has no blue ring or glow,
+    and Tab still shows a clear (near-black) focus ring on it."""
+    for w, h in [(1440, 900), (390, 844)]:
+        pg = page(b, w, h)
+        pg.route('**/api/**', api_up)
+        ready(pg)
+        if w >= 900: pg.locator('#q').focus()   # as on load (autofocus), no keyboard
+        m = pg.evaluate(PALETTE)
+        check(not m['loud'] and m['n'] >= 5, f'{w}px Ask: its {m["n"]} links and header icons are neutral, none blue {m["loud"]}')
+        check(m['borderSat'] <= 0.25 and m['shadowSat'] <= 0.25 and m['outline'] == 'none', f'{w}px Ask: the Ask box at rest{" and focused on load" if m["focused"] else ""} has no blue border, ring or glow {m}')
+        for route, sel in [('#/fit', '#fit-priv'), ('#/resume', '#resume a')]:
+            pg.goto(BASE + route); pg.wait_for_selector(sel); pg.wait_for_timeout(300)
+            r = pg.evaluate(PALETTE)
+            check(not r['loud'], f'{w}px {route}: links neutral, none blue {r["loud"]}')
+        pg.close()
+    pg = page(b, 1440, 900)
+    pg.route('**/api/**', api_up)
+    ready(pg)
+    pg.locator('.head-r > *').last.focus(); pg.keyboard.press('Tab')
+    pg.wait_for_function("() => document.activeElement && document.activeElement.id === 'q'", timeout=3000)
+    ring = pg.evaluate("() => { const s = getComputedStyle(document.getElementById('q')); return [s.outlineStyle, s.outlineWidth, s.outlineColor]; }")
+    check(ring[0] == 'solid' and ring[1] != '0px' and ring[2] in ('rgb(22, 24, 29)',), f'1440px: Tab to the Ask box shows the near-black focus ring {ring}')
+    pg.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    palette(b)
     footer(b)
     meta_rows(b)
     wide(b)
@@ -782,16 +826,32 @@ with sync_playwright() as p:
                 tall = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
                 check(tall <= 0, f'{tag}: the page itself never scrolls on desktop, only its view inside the frame ({tall} px over)')
                 hd = pg.evaluate(HEADER)
-                gh = ['GitHub', 'GitHub', 44, 44, True, '_blank', 'https://github.com/jinllllll']
-                li = ['LinkedIn', 'LinkedIn', 44, 44, True, '_blank', 'https://www.linkedin.com/in/peter-jin-410a00200/']
-                check(hd['labels'] == ['Playground: A Little Off Center, a 3D physics toy', 'GitHub', 'LinkedIn', 'Résumé', 'Email Peter'] and hd['heights'] == [44] and hd['row'] and not hd['under'] and hd['icons'] == [gh, li],
-                      f'{tag}: the header actions are Playground, the GitHub and LinkedIn logos, Résumé and Email Peter, all 44 px, on the name\'s row, nothing under them {hd}')
+                gh = ['GitHub', 44, 44, True, '_blank', 'https://github.com/jinllllll']
+                li = ['LinkedIn', 44, 44, True, '_blank', 'https://www.linkedin.com/in/peter-jin-410a00200/']
+                check(hd['labels'] == HEAD_LABELS and hd['tips'] == HEAD_TIPS and hd['text'] == '' and hd['heights'] == [44] and hd['widths'] == [44] and hd['row'] and not hd['under']
+                      and len(hd['icons']) == 5 and hd['icons'][1:3] == [gh, li] and all(i[1:4] == [44, 44, True] for i in hd['icons']),
+                      f'{tag}: the header actions are five 44 px icons (Playground, GitHub, LinkedIn, the résumé, Email Peter), named and with labels, no visible text, on the name\'s row {hd}')
         pg.goto(BASE + '#/'); pg.wait_for_function("() => document.fonts.status === 'loaded'"); pg.wait_for_timeout(400)
         if w >= 900:
             # A logo button focused from the keyboard shows the focus ring.
-            pg.locator('.head-r .btn-icon').first.focus(); pg.keyboard.press('Shift+Tab'); pg.keyboard.press('Tab')
+            pg.locator('.head-r .btn-social').first.focus(); pg.keyboard.press('Shift+Tab'); pg.keyboard.press('Tab')
             ring = pg.evaluate("() => { const e = document.activeElement, s = getComputedStyle(e); return [e.getAttribute('aria-label'), s.outlineStyle, s.outlineWidth, e.matches(':focus-visible')]; }")
             check(ring[0] == 'GitHub' and ring[1] == 'solid' and ring[2] != '0px' and ring[3], f'{w}px: the GitHub logo button shows a focus ring from the keyboard {ring}')
+            # Each header icon shows its label on keyboard focus and on hover, inside the window; Esc hides it.
+            icons = pg.locator('.head-r > [data-tip]')
+            on_focus, on_hover = [], []
+            pg.locator('.head-r > [data-tip]').first.focus(); pg.keyboard.press('Shift+Tab')
+            for i in range(icons.count()):
+                pg.keyboard.press('Tab'); pg.wait_for_timeout(180)
+                on_focus.append(icons.nth(i).evaluate(TIP))
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(180)
+            esc = icons.last.evaluate(TIP)['on']
+            for i in range(icons.count()):
+                icons.nth(i).hover(); pg.wait_for_timeout(180)
+                on_hover.append(icons.nth(i).evaluate(TIP))
+            check([t['text'] for t in on_focus] == HEAD_TIPS and all(t['on'] and t['inside'] for t in on_focus) and not esc,
+                  f'{w}px: each header icon shows its label on keyboard focus, inside the window, and Esc hides it {on_focus}')
+            check([t['text'] for t in on_hover] == HEAD_TIPS and all(t['on'] and t['inside'] for t in on_hover), f'{w}px: and on hover {on_hover}')
             pads = pg.evaluate(RAIL_PADS)
             check(len(pads) == 5 and all(min(x['left'], x['right']) >= 8 for x in pads), f'{w}px: every rail label has 8 px or more on each side inside its item {pads}')
         if w < 900:
@@ -902,7 +962,6 @@ with sync_playwright() as p:
         pg.close()
     b.close()
 print('margins (px): ' + ', '.join(f'{k}: {v}' for k, v in margins.items()))
-print('privacy cue under the composer (px to its text): ' + ', '.join(f'{k}: {v}' for k, v in cue_gaps.items()))
 print('caption over the suggestions (px from its text): ' + ', '.join(f'{k}: {v}' for k, v in cap_gaps.items()))
 print('footer: closest targets (px): ' + ', '.join(f'{k}: {v}' for k, v in foot_gaps.items()))
 print('axis spread (px): ' + ', '.join(f'{k}: {v}' for k, v in axes.items()))
