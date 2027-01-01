@@ -556,7 +556,7 @@ test('sentinel: a marker in a judge rationale and in a withheld draft never reac
     assert.ok(!readFileSync(r.file, 'utf8').includes(SENTINEL), 'saved artifact');
     const summary = M.copySummary(take, { name: 'Peter Jin', title: 'Senior Software Engineer', permalink: 'https://peterjin.dev/#/mock/hero', resume: 'https://peterjin.dev/resume.pdf' });
     assert.ok(!summary.includes(SENTINEL), 'copied summary');
-    assert.match(summary, /^From peterjin\.dev · recorded Dec 2026 · AI-generated answers, checked by AI\n/);
+    assert.match(summary, /^From peterjin\.dev · recorded [A-Z][a-z]{2} \d{4} · AI-generated answers, checked by AI\n/);   // the month the take was recorded
     assert.ok(e.guards.checked.every(t => !t.includes(SENTINEL)), 'guard inputs');
   } finally { e.cleanup(); }
 });
