@@ -357,7 +357,8 @@ def no_wins(b, base, w):
     if w >= 900:
         check(m['inHead'] and m['pdf'] == 'Download résumé (PDF)' and m['pdfBesideMail'] and m['pdfH'] >= 44, f'{tag}: the résumé (PDF) icon, named "Download résumé (PDF)", sits beside Email Peter in the header ({m["pdfH"]:.0f} px)')
     else:
-        check(not m['inHead'] and m['pdf'] == 'Download résumé (PDF)', f'{tag}: on a phone, "Download résumé (PDF)" is in the footer ({m["pdf"]!r})')
+        check(m['inHead'] and m['pdf'] == 'Download résumé (PDF)' and m['pdfBesideMail'] and m['pdfH'] >= 44,
+              f'{tag}: on a phone, Ask\'s intro header has the résumé (PDF) icon beside Email Peter ({m["pdf"]!r}, {m["pdfH"]:.0f} px)')
     check(m['wide'] <= w, f'{tag}: nothing past the screen edge (page {m["wide"]} px)')
     pg.locator('#chips .chip').first.click()
     pg.wait_for_selector('body.in-thread #messages .msg', timeout=10000); pg.wait_for_timeout(300)

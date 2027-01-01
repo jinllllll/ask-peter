@@ -666,7 +666,7 @@ FOOT = """() => {
 }"""
 # No Feedback, no second Email Peter and no See how (it's in the suggestions' caption) (the header's is the one); Playground shows in the footer only where the header
 # has no room for it (under 375 px off Ask's intro).
-FOOT_LINKS = {'#/': ['Download résumé (PDF)', 'GitHub', 'LinkedIn', 'Privacy', 'Check fit for a role'],
+FOOT_LINKS = {'#/': ['Privacy', 'Check fit for a role'],   # Ask's intro: the header has the résumé, GitHub and LinkedIn (phone_header)
               '#/system-card': ['Privacy', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
 FOOT_LINKS_NARROW = {**FOOT_LINKS, '#/system-card': ['Privacy', 'Playground', 'Download résumé (PDF)', 'GitHub', 'LinkedIn']}
 foot_gaps = {}
@@ -792,8 +792,51 @@ def palette(b):
     check(ring[0] == 'solid' and ring[1] != '0px' and ring[2] in ('rgb(22, 24, 29)',), f'1440px: Tab to the Ask box shows the near-black focus ring {ring}')
     pg.close()
 
+# Ask's intro on phones and tablets: the header's icons beside the PJ mark, one row, and what the footer still lists.
+PHONE_HEAD = """() => { const vis = e => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0;
+  const icons = [...document.querySelectorAll('.head-r > *')].filter(vis), b = icons.map(e => e.getBoundingClientRect()), logo = document.querySelector('.head-l').getBoundingClientRect();
+  const foot = [...document.querySelectorAll('.foot a, .foot button')].filter(vis);
+  return { names: icons.map(e => e.getAttribute('aria-label')), sizes: b.map(x => [Math.round(x.width), Math.round(x.height)]), rows: new Set(b.map(x => Math.round(x.top))).size,
+           logoGap: Math.round(b[0].left - logo.right), minGap: Math.min(...b.slice(1).map((x, i) => x.left - b[i].right)), right: Math.round(innerWidth - b[b.length - 1].right),
+           wide: document.documentElement.scrollWidth - innerWidth, foot: foot.map(e => e.textContent.trim()),
+           hrefs: [...icons, ...foot].map(e => e.getAttribute('href') || e.dataset.open || '').filter(Boolean) }; }"""
+ALL_HEAD = ['Playground: A Little Off Center, a 3D physics toy', 'GitHub', 'LinkedIn', 'Download résumé (PDF)', 'Email Peter']
+NARROW_HEAD = ['Playground: A Little Off Center, a 3D physics toy', 'Download résumé (PDF)', 'Email Peter']
+
+def phone_header(b):
+    """Ask's intro on phones: the résumé, GitHub and LinkedIn join Playground and Email Peter as icons beside PJ (under
+    360 px the PDF and Email Peter, with Playground; GitHub and LinkedIn stay in the footer); one row, 44 px, no link in
+    both the header and the footer, each label on keyboard focus inside the screen; other routes keep their header."""
+    for w, h in [(320, 640), (360, 740), (375, 667), (390, 844), (430, 932), (768, 1024)]:
+        pg = page(b, w, h)
+        pg.route('**/api/**', api_up)
+        ready(pg)
+        m = pg.evaluate(PHONE_HEAD)
+        tag = f'{w}×{h} Ask intro header'
+        want = NARROW_HEAD if w < 360 else ALL_HEAD
+        check(m['names'] == want and all(s == [44, 44] for s in m['sizes']) and m['rows'] == 1 and m['minGap'] >= 8 and m['logoGap'] >= 12 and m['right'] >= 0 and m['wide'] <= 0,
+              f'{tag}: {len(want)} icons beside PJ on one row, 44 px, {m["minGap"]:.0f} px apart, {m["logoGap"]} px from PJ {m["names"]}')
+        dup = [x for x in set(m['hrefs']) if m['hrefs'].count(x) > 1]
+        check(not dup, f'{tag}: no destination both in the header and the footer {dup} (footer {m["foot"]})')
+        if w < 360:
+            check('GitHub' in m['foot'] and 'LinkedIn' in m['foot'], f'{tag}: GitHub and LinkedIn stay reachable in the footer {m["foot"]}')
+        if w in (320, 390):
+            icons = pg.locator('.head-r > [data-tip]:visible')
+            icons.first.focus(); pg.keyboard.press('Shift+Tab')
+            tips = []
+            for i in range(icons.count()):
+                pg.keyboard.press('Tab'); pg.wait_for_timeout(150); tips.append(icons.nth(i).evaluate(TIP))
+            check(all(t['on'] and t['inside'] for t in tips), f'{tag}: each icon\'s label shows on keyboard focus, inside the screen {tips}')
+        pg.goto(BASE + '#/resume'); pg.wait_for_selector('#resume .r-role'); pg.wait_for_timeout(400)
+        r = pg.evaluate(PHONE_HEAD)
+        if w < 640:
+            keep = ['Email Peter'] if w < 375 else ['Playground: A Little Off Center, a 3D physics toy', 'Email Peter']
+            check(r['names'] == keep and r['rows'] == 1, f'{w}×{h} #/resume: the header keeps the name with {r["names"]}')
+        pg.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    phone_header(b)
     palette(b)
     footer(b)
     meta_rows(b)
