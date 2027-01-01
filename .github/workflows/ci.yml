@@ -53,7 +53,8 @@ jobs:
   e2e:
     # Browser tests against a plain static server: /api/ask is intercepted, so no API, model or cost.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # about 25 min of suites (Jan 2027); headroom so a slow runner doesn't cancel a passing run
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
