@@ -177,8 +177,8 @@ def email_on(b, base, w):
     check(not panel.is_visible() and pg.locator('#contact').is_visible() and pg.locator('#cf-title').inner_text() == 'Email Peter',
           f'{tag}: "or send a message here" opens the message form')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
-    pg.locator('.foot [data-open="contact"]').click(); pg.wait_for_timeout(300)
-    check(panel.is_visible(), f'{tag}: the footer "Email Peter" opens the panel too')
+    check(pg.locator('.foot [data-open="contact"]').count() == 0 and pg.locator('[data-open="contact"]:visible').count() == 1,
+          f'{tag}: one "Email Peter", the header\'s (none in the footer)')
     check(not errors, f'{tag}: no page errors or CSP violations {errors[:2]}')
     ctx.close()
 
@@ -331,7 +331,7 @@ WINS = """() => {
   const social = [...document.querySelectorAll('a[href^="https://github.com/jinllllll"], a[href^="https://www.linkedin.com/in/"]')].filter(vis).map(a => a.href.includes('github') ? 'GitHub' : 'LinkedIn');
   return { strip: document.querySelectorAll('.pstrip, .pstrip-items, .pstrip-m').length, eyebrow: /^\\s*at microsoft copilot studio\\s*$/im.test(text),
            wins: ['founding engineer', 'sole architect', 'contributors'].filter(t => text.toLowerCase().includes(t)),
-           pdf: pdf ? pdf.textContent.trim() || pdf.title : null, inHead: !!pdf?.closest('.head-r'), pdfH: r ? r.height : 0,
+           pdf: pdf ? pdf.textContent.trim() || pdf.getAttribute('aria-label') || pdf.title : null, inHead: !!pdf?.closest('.head-r'), pdfH: r ? r.height : 0,
            pdfBesideMail: !!pdf && pdf.closest('.head-r') !== null && pdf.nextElementSibling?.classList.contains('btn-mail') && Math.abs(r.top - mail.top) < 1 && Math.round(r.height) === Math.round(mail.height),
            social: [...new Set(social)].sort(), headRole: document.querySelector('.head .role').textContent.trim(),
            wide: document.documentElement.scrollWidth };
@@ -355,7 +355,7 @@ def no_wins(b, base, w):
     check(m['headRole'] == ROLE, f'{tag}: the header\'s role line is the approved one ({m["headRole"]!r})')
     check(m['social'] == ['GitHub', 'LinkedIn'], f'{tag}: GitHub and LinkedIn are reachable {m["social"]}')
     if w >= 900:
-        check(m['inHead'] and m['pdf'] == 'Résumé' and m['pdfBesideMail'] and m['pdfH'] >= 44, f'{tag}: "Résumé" (the PDF) sits beside Email Peter in the header ({m["pdfH"]:.0f} px)')
+        check(m['inHead'] and m['pdf'] == 'Download résumé (PDF)' and m['pdfBesideMail'] and m['pdfH'] >= 44, f'{tag}: the résumé (PDF) icon, named "Download résumé (PDF)", sits beside Email Peter in the header ({m["pdfH"]:.0f} px)')
     else:
         check(not m['inHead'] and m['pdf'] == 'Download résumé (PDF)', f'{tag}: on a phone, "Download résumé (PDF)" is in the footer ({m["pdf"]!r})')
     check(m['wide'] <= w, f'{tag}: nothing past the screen edge (page {m["wide"]} px)')

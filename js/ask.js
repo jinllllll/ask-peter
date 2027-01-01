@@ -1518,14 +1518,17 @@ const CHIP = {
   run_building_now: { icon: '<path d="m14 6 4 4M4 20l10-10M15 3l1.5 3L20 7.5 16.5 9 15 12l-1.5-3L10 7.5 13.5 6z"/>' },
   default: { icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
 };
-// The intro's three suggested questions (newest work, impact, evaluation), each with a short cue its own recorded
-// answer states (tests/e2e/layout.py checks each cue against the recording); the questions themselves are the recordings'.
-const INTRO_CHIPS = ['run_building_now', 'run_impact', 'run_eval_agents'];
+// The intro's three suggested questions (newest work, evaluation, what he built from zero), the first two with a short
+// cue its own recorded answer states (tests/e2e/layout.py checks each cue against the recording); the questions
+// themselves are the recordings'.
+const INTRO_CHIPS = ['run_building_now', 'run_eval_agents', 'run_built_zero'];
 export const CHIP_CUE = {
   run_building_now: 'Millions of conversations a day',
-  run_impact: 'Weeks to minutes',
   run_eval_agents: 'Offline, online, replay',
 };
+// Recorded runs no longer offered as suggestions. Their recordings, traces and evidence stay (data/traces), so
+// earlier links, the canary and the evals keep working; they just aren't a chip.
+export const RETIRED_CHIPS = ['run_impact'];
 
 // Recorded runs: a small index loads with the page; each run's full trace loads when it's played.
 const RUN_FILES = new Map();
@@ -1549,10 +1552,11 @@ export async function initChips(index) {
 
   const chips = $('#chips');
   chips.querySelectorAll('.chip-skel').forEach(s => s.remove());
-  // The intro shows the three suggested questions on the newest work, impact and evaluation, the others behind
-  // "More questions"; in the thread the row has all five.
-  const intro = TRACES.runs.filter(t => INTRO_CHIPS.includes(t.id));
-  const runs = [...intro, ...TRACES.runs.filter(t => !intro.includes(t))];
+  // The intro shows the three suggested questions on the newest work, evaluation and what he built from zero, the
+  // others behind "More questions"; in the thread the row has all of them (four). Retired runs aren't offered.
+  const offered = TRACES.runs.filter(t => !RETIRED_CHIPS.includes(t.id));
+  const intro = INTRO_CHIPS.map(id => offered.find(t => t.id === id)).filter(Boolean);
+  const runs = [...intro, ...offered.filter(t => !intro.includes(t))];
   for (const t of runs) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1587,7 +1591,7 @@ export async function initChips(index) {
   }
   indexDone.res(TRACES);
   // A chip shows its recorded answer the moment it's pressed, so the recordings load while the page is idle.
-  const prefetch = () => { TRACES.runs.forEach(t => loadRun(t.id).catch(() => {})); loadNext(); };
+  const prefetch = () => { runs.forEach(t => loadRun(t.id).catch(() => {})); loadNext(); };
   if ('requestIdleCallback' in window) requestIdleCallback(prefetch, { timeout: 3000 }); else setTimeout(prefetch, 1500);
   // The row fades at its right end while there are more chips that way, and at its left end once scrolled, so it reads
   // as scrollable. It snaps chip by chip, so the first chip in view always starts at the row's edge, never cut off; the
