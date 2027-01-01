@@ -1124,8 +1124,8 @@ export async function playLive(question, opts = {}) {
 /* ---------------- the Ask page's two states: the intro column, then the thread ---------------- */
 
 // Before anything is in the chat, Ask is one centered column (styles.css body:not(.in-thread)): the name, the role
-// line, the Ask box, "See how" (the judge's map in a disclosure), three suggested questions with More, and the Watch
-// card. The moment a thread exists (a question, chip or typed, a map box's replay, a permalink or an agent eval's card
+// line, the Ask box, the suggestions' caption with "See how they're checked" (the judge's map in a disclosure), three
+// suggested questions with More, and the Watch card. The moment a thread exists (a question, chip or typed, a map box's replay, a permalink or an agent eval's card
 // in the chat) it switches at once to the chat and judge/trace panes, with the chips in their one scrolling row, so
 // the answer has its room from its first paint.
 const ctaHome = $('#eval-cta-home'), ctaPillHome = $('.ask-top > .try');
@@ -1158,9 +1158,9 @@ export function placeCta() {
 new MutationObserver(syncThread).observe(messagesEl, { childList: true });
 syncThread();
 
-// "See how" (in the footer, beside the privacy line): the judge's map ("Every answer is fact-checked", the checks, the
-// proof line, its links) as a disclosure at the end of the intro column, drawn on first open (js/site-map.js). The
-// panel comes before its button in the page, so opening it takes focus there. It starts nothing; the map's boxes still
+// "See how they're checked" (in the suggestions' caption, "Recorded answers · …"; the intro only): the judge's map
+// ("Every answer is fact-checked", the checks, the proof line, its links) as a disclosure at the end of the intro
+// column, under the Watch card, drawn on first open (js/site-map.js). Opening it takes focus there. It starts nothing; the map's boxes still
 // replay a recorded run, which opens the thread. Esc or ✕ closes it, focus going back to "See how" only if it was
 // inside the panel, so a draft in the Ask box and its focus are kept.
 const howBtn = $('#see-how'), howPanel = $('#how-panel');
